@@ -5,6 +5,7 @@ import ContextPanel from './ContextPanel';
 import ContextModal from './ContextModal';
 import useSelectedLocation from '../../hooks/useSelectedLocation';
 import UserLocationInit from './UserLocationInit';
+import LocationPromptModal from './LocationPromptModal';
 /**
  * Main application layout with shared Navbar.
  *
@@ -35,6 +36,7 @@ const DashboardLayout = ({ children }) => {
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-slate-50 font-sans">
       <UserLocationInit />
+      <LocationPromptModal />
       {/* ── Top Navigation ───────────────────────────────────────── */}
       <Navbar />
       {/* ── Main App Area ─────────────────────────────────────────── */}
