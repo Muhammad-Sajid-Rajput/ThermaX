@@ -69,13 +69,6 @@ export default function LiveWeatherCard({ className = '' }) {
           <div>
             <p className="font-medium">Location unavailable</p>
             <p className="mt-0.5">{locationError}</p>
-            <button
-              type="button"
-              onClick={() => requestLocation({ force: true })}
-              className="mt-2 font-medium text-green-700 hover:underline"
-            >
-              Enable location
-            </button>
           </div>
         </div>
       )}
