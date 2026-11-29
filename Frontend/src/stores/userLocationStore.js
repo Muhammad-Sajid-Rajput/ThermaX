@@ -11,14 +11,18 @@ async function reverseGeocodeCity(latitude, longitude) {
     );
     if (!res.ok) return null;
     const data = await res.json();
-    return (
+    const raw =
       data.address?.city ||
       data.address?.town ||
+      data.address?.municipality ||
+      data.address?.village ||
       data.address?.county ||
       data.address?.state_district ||
       data.address?.state ||
-      null
-    );
+      null;
+    return raw
+      ? raw.replace(/\s+(District|Tehsil|Taluka|Sub-Division)$/i, '').trim()
+      : null;
   } catch {
     return null;
   } finally {

@@ -4,7 +4,7 @@ import SatelliteAnalysis from '../models/SatelliteAnalysis.js';
 import AIAnalysis from '../models/AIAnalysis.js';
 import { ROLES } from '../models/User.js';
 import { REPORT_CATEGORIES } from '../constants/categories.js';
-import { resolveDistrictAndCity, resolveCity, getCities } from '../services/boundaryService.js';
+import { resolveDistrictAndCityAsync } from '../services/boundaryService.js';
 import { enrichAndSaveSnapshot } from '../services/weatherService.js';
 import { triggerReportEnrichment } from '../services/mlServiceClient.js';
 import { snapToGrid } from '../services/anonymizationService.js';
@@ -204,7 +204,7 @@ export const submitReport = async (req, res) => {
       }
     }
 
-    const { location, severity, severityLevel, description, areaName, temperature, category, causes, observedAt } =
+    const { location, severity, severityLevel, description, areaName, city: clientCity, temperature, category, causes, observedAt } =
       data;
     const user = req.user || { _id: null, name: 'Anonymous', email: '', role: 'USER' };
 
@@ -270,22 +270,17 @@ export const submitReport = async (req, res) => {
       });
     }
 
-    // Server-side boundary & district resolution. The city is resolved
-    // from coordinates against the canonical city polygons — the client
-    // never decides its own city. Reports outside every supported city
-    // are rejected: silently accepting them would corrupt per-city
-    // analytics with unattributable points.
-    const city = resolveCity(latNum, lngNum);
-    if (!city) {
+    // Server-side Pakistan boundary & city resolution. Any location inside
+    // Pakistan is accepted and resolved to its actual city/town; coordinates
+    // outside Pakistan are rejected.
+    const geofence = await resolveDistrictAndCityAsync(latNum, lngNum, clientCity);
+    if (!geofence.city) {
       return res.status(400).json({
         error: 'Validation failed',
-        message:
-          'Report location is outside our supported cities (' +
-          getCities().map((c) => c.name).join(', ') +
-          ').',
+        message: 'Report location is outside Pakistan.',
       });
     }
-    const geofence = resolveDistrictAndCity(latNum, lngNum);
+    const city = geofence.city;
     const snappedCoords = snapToGrid(latNum, lngNum);
 
     const reportData = {

@@ -3,8 +3,11 @@ import { optionalAuth } from '../middleware/auth.js';
 import Hotspot from '../models/Hotspot.js';
 import HotspotPublication from '../models/HotspotPublication.js';
 import { currentHotspotRunFilter } from '../utils/currentHotspotRunFilter.js';
-import { getCities } from '../services/boundaryService.js';
 import { dbFailureStatus } from '../utils/dbErrors.js';
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 const router = express.Router();
 
@@ -89,17 +92,6 @@ export function toDto(h) {
   };
 }
 
-const CITY_ALIASES = {
-  kotri: 'Hyderabad',
-  jamshoro: 'Hyderabad',
-  pindi: 'Rawalpindi',
-  isb: 'Islamabad',
-  lhr: 'Lahore',
-  khi: 'Karachi',
-  fsd: 'Faisalabad',
-  fbd: 'Faisalabad',
-};
-
 router.get('/', optionalAuth, async (req, res) => {
   try {
     // Reader path for the Phase 5 publication pointer: resolve each city's
@@ -107,23 +99,11 @@ router.get('/', optionalAuth, async (req, res) => {
     // still being inserted (pointer not yet flipped) is invisible here.
     const cityParam = req.query.city;
     let runSelectors;
-    if (cityParam) {
-      const lower = String(cityParam).trim().toLowerCase();
-      const supportedCities = getCities();
-      const matchedCity =
-        CITY_ALIASES[lower] ||
-        supportedCities.find((c) => c.name.toLowerCase() === lower)?.name;
-
-      if (!matchedCity) {
-        return res.json({
-          message: 'Hotspots retrieved successfully',
-          hotspots: [],
-          total: 0,
-          lastUpdated: new Date().toISOString(),
-        });
-      }
-
-      const pub = await HotspotPublication.findOne({ city: matchedCity });
+    if (typeof cityParam === 'string' && cityParam.trim()) {
+      const trimmed = cityParam.trim();
+      const pub = await HotspotPublication.findOne({
+        city: { $regex: `^${escapeRegex(trimmed)}$`, $options: 'i' },
+      });
       if (!pub) {
         return res.json({
           message: 'Hotspots retrieved successfully',
@@ -132,7 +112,7 @@ router.get('/', optionalAuth, async (req, res) => {
           lastUpdated: new Date().toISOString(),
         });
       }
-      runSelectors = [{ city: matchedCity, runId: pub.currentRunId }];
+      runSelectors = [{ city: pub.city, runId: pub.currentRunId }];
     } else {
       const pubs = await HotspotPublication.find({});
       runSelectors = pubs.map((p) => ({ city: p.city, runId: p.currentRunId }));

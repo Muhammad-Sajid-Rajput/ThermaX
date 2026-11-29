@@ -4,7 +4,8 @@ import Hotspot from '../models/Hotspot.js';
 import HotspotPublication from '../models/HotspotPublication.js';
 import AdminNotification from '../models/AdminNotification.js';
 import { currentHotspotRunFilter } from '../utils/currentHotspotRunFilter.js';
-import { getCities } from './boundaryService.js';
+import { getCities, normalizeCityName } from './boundaryService.js';
+import { fetchAreaPopulation } from './populationHeadcountService.js';
 import { toDto } from '../routes/hotspots.js';
 
 /**
@@ -388,15 +389,13 @@ function parseQuery({ city, province, area, days } = {}) {
   const rawCity = typeof city === 'string' ? city.trim() : null;
 
   if (!rawProv && !rawCity) {
-    throw new InsightsValidationError(
-      `city is required. Supported cities: ${supported.join(', ')}.`
-    );
+    throw new InsightsValidationError('city is required.');
   }
 
   let provConfig = null;
   if (rawProv && PROVINCES_CONFIG[rawProv.toLowerCase()]) {
     provConfig = PROVINCES_CONFIG[rawProv.toLowerCase()];
-  } else if (rawCity && PROVINCES_CONFIG[rawCity.toLowerCase()]) {
+  } else if (!rawProv && rawCity && PROVINCES_CONFIG[rawCity.toLowerCase()]) {
     provConfig = PROVINCES_CONFIG[rawCity.toLowerCase()];
   }
 
@@ -408,22 +407,6 @@ function parseQuery({ city, province, area, days } = {}) {
     areaTerm = area.trim() || null;
     if (areaTerm && areaTerm.length > MAX_AREA_LENGTH) {
       throw new InsightsValidationError(`area must be at most ${MAX_AREA_LENGTH} characters.`);
-    }
-  }
-
-  // If a known non-capital city was passed without a province, resolve its province
-  const isDirectSupportedCity = rawCity && supported.some((s) => s.toLowerCase() === rawCity.toLowerCase());
-  if (!provConfig && rawCity && !isDirectSupportedCity) {
-    const provName =
-      CITY_TO_PROVINCE[rawCity] ||
-      Object.entries(CITY_TO_PROVINCE).find(
-        ([k]) => k.toLowerCase() === rawCity.toLowerCase()
-      )?.[1];
-    if (provName && PROVINCES_CONFIG[provName.toLowerCase()]) {
-      provConfig = PROVINCES_CONFIG[provName.toLowerCase()];
-      if (!areaTerm) {
-        areaTerm = rawCity;
-      }
     }
   }
 
@@ -449,7 +432,7 @@ function parseQuery({ city, province, area, days } = {}) {
     }
     cityDef = resolvedCityName ? cities.find((c) => c.name.toLowerCase() === resolvedCityName.toLowerCase()) : null;
     if (!cityDef) {
-      throw new InsightsValidationError(`Unknown city. Supported cities: ${supported.join(', ')}.`);
+      resolvedCityName = normalizeCityName(resolvedCityName) || resolvedCityName;
     }
   }
 
@@ -1285,8 +1268,9 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
       ],
     };
   } else {
+    const cityRegex = { $regex: `^${escapeRegex(city)}$`, $options: 'i' };
     const cityScope = {
-      city,
+      city: cityRegex,
     };
     const areaRegex = areaTerm ? { $regex: escapeRegex(areaTerm), $options: 'i' } : null;
     areaScope = {
@@ -1346,22 +1330,44 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
     : null;
 
   // Hotspots: current published run only, regardless of the days window.
-  // Fix 1: Province queries must aggregate hotspots across ALL province cities
-  const provinceCities = isProvinceQuery
-    ? Object.keys(CITY_TO_PROVINCE).filter((c) => CITY_TO_PROVINCE[c] === provinceConfig.name)
-    : [city];
-  if (isProvinceQuery && provinceConfig?.canonicalCity && !provinceCities.includes(provinceConfig.canonicalCity)) {
-    provinceCities.push(provinceConfig.canonicalCity);
-  }
-  const hotspotCities = isProvinceQuery ? provinceCities : [city];
+  // Province queries aggregate across every city in the province (including non-seeded towns).
   const runFilter = await currentHotspotRunFilter();
-  const [hotspotDocs, publications] = await Promise.all([
-    Hotspot.find({ status: 'active', city: { $in: hotspotCities }, ...runFilter }).lean(),
-    HotspotPublication.find({ city: { $in: hotspotCities } }).lean(),
-  ]);
+  let hotspotDocs;
+  let publications;
+  if (isProvinceQuery) {
+    const provinceCities = Object.keys(CITY_TO_PROVINCE).filter(
+      (c) => CITY_TO_PROVINCE[c] === provinceConfig.name
+    );
+    if (provinceConfig?.canonicalCity && !provinceCities.includes(provinceConfig.canonicalCity)) {
+      provinceCities.push(provinceConfig.canonicalCity);
+    }
+    const provinceHotspotQuery = {
+      status: 'active',
+      ...runFilter,
+      $or: [
+        { city: { $in: provinceCities } },
+        { city: provinceConfig.citiesRegex },
+        {
+          'centroid.lat': { $gte: provinceConfig.bounds.minLat, $lte: provinceConfig.bounds.maxLat },
+          'centroid.lng': { $gte: provinceConfig.bounds.minLng, $lte: provinceConfig.bounds.maxLng },
+        },
+      ],
+    };
+    hotspotDocs = await Hotspot.find(provinceHotspotQuery).lean();
+    const matchedCities = [...new Set([...provinceCities, ...hotspotDocs.map((h) => h.city).filter(Boolean)])];
+    publications = await HotspotPublication.find({
+      $or: [{ city: { $in: matchedCities } }, { city: provinceConfig.citiesRegex }],
+    }).lean();
+  } else {
+    const cityRegex = { $regex: `^${escapeRegex(city)}$`, $options: 'i' };
+    [hotspotDocs, publications] = await Promise.all([
+      Hotspot.find({ status: 'active', city: cityRegex, ...runFilter }).lean(),
+      HotspotPublication.find({ city: cityRegex }).lean(),
+    ]);
+  }
 
   const validPublications = publications.filter((p) => p && p.currentRunId);
-  const singlePub = publications.find((p) => p.city === city);
+  const singlePub = publications.find((p) => String(p.city || '').toLowerCase() === String(city || '').toLowerCase());
 
   const needle = areaTerm ? areaTerm.toLowerCase() : null;
   const hotspots = hotspotDocs
@@ -1403,7 +1409,14 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
     areaTerm,
     { cityAvgTemp: citySummary.avgTemp, areaAvgTempDelta }
   );
-  const escalation = await buildEscalationWatch(verified, now);
+  const [escalation, areaPopulation] = await Promise.all([
+    buildEscalationWatch(verified, now),
+    fetchAreaPopulation({
+      city: isProvinceQuery ? (areaTerm || provinceConfig.name) : city,
+      provinceName: isProvinceQuery ? provinceConfig.name : null,
+      isProvinceQuery: isProvinceQuery && !areaTerm,
+    }).catch(() => null),
+  ]);
   const causeBreakdown = buildCauseBreakdown(verified, minReports);
   const criticalHotspotsCount = hotspots.filter((h) => h.riskTier === 'critical').length;
   const ministerBrief = buildMinisterParagraph({
@@ -1435,6 +1448,7 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
       days,
       from: from.toISOString(),
       to: to.toISOString(),
+      population: areaPopulation,
     },
     dataQuality: {
       reportCount: windowReports.length,

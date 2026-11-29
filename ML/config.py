@@ -107,11 +107,14 @@ TVI_REPORT_DENSITY_CAP = float(os.getenv("TVI_REPORT_DENSITY_CAP", 20.0))
 # popDensity = persons/km² at the hotspot centroid from the static WorldPop
 # 2020 1km grid (Backend/data/pop_grids/); 50,000+/km² saturates at 1.0.
 TVI_POP_DENSITY_CAP = float(os.getenv("TVI_POP_DENSITY_CAP", 50000.0))
-# Directory holding <city-slug>.json population grids (see pop_grid.py).
+# Directory holding <city-slug>.json / pakistan_1km.npz population grids (see pop_grid.py).
 POP_GRID_DIR = os.getenv(
     "POP_GRID_DIR",
     os.path.join(BASE_DIR, "..", "Backend", "data", "pop_grids"),
 )
+# Optional live GEE WorldPop 100m projection (2015–2030) via WorldPop/GP/100m/R2025A/v1/pop.
+WORLDPOP_USE_GEE = os.getenv("WORLDPOP_USE_GEE", "false").strip().lower() in ("1", "true", "yes")
+WORLDPOP_GEE_YEAR = int(os.getenv("WORLDPOP_GEE_YEAR", 2025))
 
 # ─── Phase 6: riskTier thresholds + advisory bands ──────────────────────────
 # riskTier is derived from the TVI-lite score (0–1). These are operational

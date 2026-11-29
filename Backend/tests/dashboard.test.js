@@ -129,9 +129,10 @@ describe('hotspots — no fabricated confidence', () => {
     expect(res.body.hotspots[0].tvi).toBeCloseTo(0.85);
   });
 
-  it('returns 400 for an unknown city and empty for a city with no run yet', async () => {
-    const bad = await request(app).get('/api/v1/hotspots?city=Atlantis');
-    expect(bad.status).toBe(400);
+  it('returns 200 with empty hotspots for any city without a published run', async () => {
+    const nonSeeded = await request(app).get('/api/v1/hotspots?city=Jamshoro');
+    expect(nonSeeded.status).toBe(200);
+    expect(nonSeeded.body.hotspots).toEqual([]);
     const empty = await request(app).get('/api/v1/hotspots?city=Lahore');
     expect(empty.status).toBe(200);
     expect(empty.body.hotspots).toEqual([]);

@@ -117,11 +117,12 @@ describe('insights — validation', () => {
     expect(res.body.message).toMatch(/city is required/i);
   });
 
-  it('rejects an unknown city with 400', async () => {
+  it('returns 200 with empty summary for any Pakistani city with no reports yet', async () => {
     const token = await adminToken();
-    const res = await authed(token, '/api/v1/insights', { city: 'Atlantis' });
-    expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/Supported cities/);
+    const res = await authed(token, '/api/v1/insights', { city: 'Sukkur' });
+    expect(res.status).toBe(200);
+    expect(res.body.scope.city).toBe('Sukkur');
+    expect(res.body.summary.totalReports).toBe(0);
   });
 
   it('rejects days outside 7/30/90 with 400', async () => {

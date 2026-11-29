@@ -144,3 +144,60 @@ def test_extract_satellite_metrics_timeout_enforced():
     fast_data = svc.extract_satellite_metrics(24.8, 67.0, timeout_s=1.0)
     assert fast_data["status"] == "ok"
     assert fast_data["lst"] == round(15800 * 0.02 - 273.15, 1)
+
+
+def test_get_population_density_gee_worldpop():
+    svc = GEEService()
+    svc.gee_available = True
+
+    class StubReducer:
+        @staticmethod
+        def sum():
+            return "sum"
+
+    class StubPoint:
+        def buffer(self, radius):
+            return ("buffer", radius)
+
+    class StubGeometry:
+        @staticmethod
+        def Point(coords):
+            return StubPoint()
+
+    class StubFilter:
+        @staticmethod
+        def eq(k, v):
+            return (k, v)
+
+    class StubRegion:
+        def getInfo(self):
+            return {"population": 17076.34}
+
+    class StubImage:
+        def reduceRegion(self, *a, **kw):
+            return StubRegion()
+
+    class StubCollection:
+        def filter(self, *a):
+            return self
+
+        def first(self):
+            return StubImage()
+
+    class StubEE:
+        Reducer = StubReducer
+        Geometry = StubGeometry
+        Filter = StubFilter
+
+        def ImageCollection(self, name):
+            assert name == "WorldPop/GP/100m/R2025A/v1/pop"
+            return StubCollection()
+
+    svc.ee = StubEE()
+    density = svc.get_population_density(25.4304, 68.2809, year=2025, timeout_s=1.0)
+    assert density == 17076.3
+    # Cached hit even if ee is detached
+    svc.ee = None
+    assert svc.get_population_density(25.4304, 68.2809, year=2025) is None
+    svc.ee = StubEE()
+    assert svc.get_population_density(25.4304, 68.2809, year=2025) == 17076.3

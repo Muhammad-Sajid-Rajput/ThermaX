@@ -1,15 +1,8 @@
-// Phase 5: canonical server-side city resolution.
+// Canonical server-side Pakistan boundary & city resolution.
 //
-// The supported cities (name, center, bbox, timezone) are
-// defined ONCE in Backend/data/cities.json — the same file the ML service
-// reads — so the backend and ML can never disagree about what "Karachi"
-// means.
-//
-// Uniform Bounding Box model (Pakistan-wide scope, 14 cities):
-// All cities resolve via their metropolitan bounding boxes. Points inside
-// a bbox resolve to that city. In cases of overlapping metro bboxes
-// (e.g. nearby Gujranwala / Sialkot), ties are broken deterministically
-// by the nearest city center. Points outside every bbox are rejected (HTTP 400).
+// Accepts any coordinate inside Pakistan (23.0–37.5°N, 60.5–78.0°E),
+// resolving the actual city/town name via client-supplied city or OpenStreetMap
+// reverse geocoding, with cities.json bboxes/centers as an offline/test fallback.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -34,9 +27,22 @@ function loadCities() {
 
 loadCities();
 
+export function normalizeCityName(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\s+(District|Tehsil|Taluka|Sub-Division)$/i, '')
+    .trim();
+  if (!cleaned) return null;
+  return cleaned
+    .split(' ')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
 /**
  * Standard ray-casting point-in-polygon helper. Point is [lng, lat].
- * Kept for GIS utility / backwards compatibility.
  */
 export function isPointInPolygon(point, polygon) {
   const [lng, lat] = point;
@@ -52,7 +58,7 @@ export function isPointInPolygon(point, polygon) {
 }
 
 /**
- * Supported city definitions (name, slug, center, bbox, timezone).
+ * Known seed/reference city definitions (name, slug, center, bbox, timezone).
  */
 export function getCities() {
   return cityDefs.map((c) => ({
@@ -64,15 +70,7 @@ export function getCities() {
   }));
 }
 
-/**
- * Resolve (lat, lng) to a supported city name, or null when the point is
- * outside every known city bounding box. Server-side only — the client never
- * decides its own city.
- *
- * Checks all 12 cities against their metro bounding boxes. Overlapping
- * bboxes resolve deterministically to the nearest city center.
- */
-const PAKISTAN_BOUNDS = {
+export const PAKISTAN_BOUNDS = {
   minLat: 23.0,
   maxLat: 37.5,
   minLng: 60.5,
@@ -91,10 +89,15 @@ export function isLocationInPakistan(lat, lng) {
   );
 }
 
+/**
+ * Synchronous fallback resolution using cities.json bounding boxes / centers
+ * when reverse geocoding is skipped or unavailable.
+ */
 export function resolveCity(lat, lng) {
   const latNum = Number(lat);
   const lngNum = Number(lng);
   if (Number.isNaN(latNum) || Number.isNaN(lngNum)) return null;
+  if (!isLocationInPakistan(latNum, lngNum)) return null;
 
   let best = null;
   for (const city of cityDefs) {
@@ -113,8 +116,7 @@ export function resolveCity(lat, lng) {
     }
   }
 
-  // If outside all metro bboxes but within Pakistan, resolve to nearest supported city center
-  if (!best && isLocationInPakistan(latNum, lngNum)) {
+  if (!best) {
     for (const city of cityDefs) {
       const dLat = latNum - (city.center?.lat ?? 0);
       const dLng = lngNum - (city.center?.lng ?? 0);
@@ -126,11 +128,56 @@ export function resolveCity(lat, lng) {
   return best ? best.name : null;
 }
 
+async function reverseGeocodeCity(lat, lng) {
+  if (process.env.NODE_ENV === 'test') return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&accept-language=en`,
+      {
+        headers: { 'User-Agent': 'ThermaX-Backend/1.0' },
+        signal: controller.signal,
+      }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const addr = data?.address || {};
+    const candidate =
+      addr.city ||
+      addr.town ||
+      addr.municipality ||
+      addr.village ||
+      addr.county ||
+      addr.state_district ||
+      null;
+    return normalizeCityName(candidate);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Backwards-compatible district/area resolution. District-level boundaries
- * are not shipped in Phase 5, so district is honestly null; areaName falls
- * back to the matched city name.
+ * Async Pakistan-wide city resolution.
+ * Preserves the real city/town (e.g. Jamshoro, Kotri, Sukkur, Swat) via clientCity
+ * or Nominatim reverse geocoding, falling back to resolveCity() only offline.
  */
+export async function resolveCityAsync(lat, lng, clientCity = null) {
+  const latNum = Number(lat);
+  const lngNum = Number(lng);
+  if (!isLocationInPakistan(latNum, lngNum)) return null;
+
+  const normalizedClient = normalizeCityName(clientCity);
+  if (normalizedClient) return normalizedClient;
+
+  const geocoded = await reverseGeocodeCity(latNum, lngNum);
+  if (geocoded) return geocoded;
+
+  return resolveCity(latNum, lngNum);
+}
+
 export function resolveDistrictAndCity(lat, lng) {
   const city = resolveCity(lat, lng);
   if (!city) {
@@ -139,4 +186,21 @@ export function resolveDistrictAndCity(lat, lng) {
   return { district: null, areaName: city, city, outsideKnownBoundaries: false };
 }
 
-export default { getCities, resolveCity, resolveDistrictAndCity, isPointInPolygon };
+export async function resolveDistrictAndCityAsync(lat, lng, clientCity = null) {
+  const city = await resolveCityAsync(lat, lng, clientCity);
+  if (!city) {
+    return { district: null, areaName: null, city: null, outsideKnownBoundaries: true };
+  }
+  return { district: null, areaName: city, city, outsideKnownBoundaries: false };
+}
+
+export default {
+  getCities,
+  isLocationInPakistan,
+  normalizeCityName,
+  resolveCity,
+  resolveCityAsync,
+  resolveDistrictAndCity,
+  resolveDistrictAndCityAsync,
+  isPointInPolygon,
+};

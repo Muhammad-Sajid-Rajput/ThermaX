@@ -85,5 +85,19 @@ def test_pop_grid_sea_point_returns_none():
     assert pop_grid.pop_density_at("Karachi", 24.0, 66.0) is None
 
 
-def test_pop_grid_unknown_city_returns_none():
-    assert pop_grid.pop_density_at("Atlantis", 24.86, 67.0) is None
+def test_pop_grid_outside_pakistan_returns_none():
+    assert pop_grid.pop_density_at("New York", 40.7128, -74.0060) is None
+    assert pop_grid.pop_density_at("Null Island", 0.0, 0.0) is None
+
+
+def test_pop_grid_any_pakistan_city_lookup():
+    for city, lat, lng in (
+        ("Jamshoro", 25.4304, 68.2809),
+        ("Sukkur", 27.7052, 68.8574),
+        ("Peshawar", 34.0151, 71.5249),
+        ("Quetta", 30.1798, 66.9750),
+        ("Swat", 34.7717, 72.3602),
+        ("Gwadar", 25.1216, 62.3254),
+    ):
+        density = pop_grid.pop_density_at(city, lat, lng)
+        assert density is not None and density > 0, f"missing density for {city}"

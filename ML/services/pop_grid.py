@@ -1,28 +1,32 @@
-"""Phase 5 static population-density grid lookup.
+"""Phase 5 static population-density grid lookup (Pakistan-wide).
 
-Each supported city has a precomputed grid at
-``Backend/data/pop_grids/<city-slug>.json``: row-major persons/km² derived
-from the WorldPop 2020 1km UN-adjusted population raster
-(``pak_ppp_2020_1km_Aggregated.tif``, https://www.worldpop.org/), covering
-the metropolitan bounding box raster, with per-row latitude area correction.
-``null`` cells are outside the raster coverage.
+Looks up persons/km² at any (lat, lng) inside Pakistan:
+  1. Per-city precomputed grid at ``Backend/data/pop_grids/<city-slug>.json`` when present.
+  2. Country-wide 1 km WorldPop raster at ``Backend/data/pop_grids/pakistan_1km.npz``
+     covering all cities, towns, and rural areas across Pakistan.
 
-The grids are STATIC assets (sampled 2026-09-27) — the pipeline does a pure
-local lookup, no network, no GEE call at tick time. Source and sampling
-date are recorded inside each grid file.
+``null`` / ``NaN`` cells are outside landmass coverage (ocean / cross-border) and
+return ``None`` so TVI cleanly renormalizes over the remaining components without
+inventing a value.
 """
 import json
 import math
 import os
 
-from config import POP_GRID_DIR, CITY_SLUGS
+import numpy as np
+
+from config import POP_GRID_DIR, CITY_SLUGS, WORLDPOP_USE_GEE
 
 _cache = {}
+_PAKISTAN_KEY = "__pakistan_1km__"
 
 
-def _load_grid(city_name):
-    if city_name in _cache:
-        return _cache[city_name]
+def _load_city_grid(city_name):
+    if not city_name:
+        return {"error": "no city name"}
+    cache_key = (POP_GRID_DIR, city_name)
+    if cache_key in _cache:
+        return _cache[cache_key]
     slug = CITY_SLUGS.get(city_name, city_name.lower())
     path = os.path.join(POP_GRID_DIR, f"{slug}.json")
     try:
@@ -30,17 +34,57 @@ def _load_grid(city_name):
             grid = json.load(f)
     except (OSError, ValueError) as exc:
         grid = {"error": str(exc)}
-    _cache[city_name] = grid
+    _cache[cache_key] = grid
     return grid
 
 
-def pop_density_at(city_name, lat, lng):
-    """Persons/km² at (lat, lng) from the city's static grid.
+def _load_pakistan_grid():
+    cache_key = (POP_GRID_DIR, _PAKISTAN_KEY)
+    if cache_key in _cache:
+        return _cache[cache_key]
+    path = os.path.join(POP_GRID_DIR, "pakistan_1km.npz")
+    try:
+        with np.load(path, allow_pickle=False) as data:
+            grid = {
+                "density": data["density"],
+                "bbox": tuple(float(x) for x in data["bbox"]),
+                "rows": int(data["density"].shape[0]),
+                "cols": int(data["density"].shape[1]),
+            }
+    except (OSError, ValueError, KeyError) as exc:
+        grid = {"error": str(exc)}
+    _cache[cache_key] = grid
+    return grid
 
-    O(1) row-major index. Returns None when the city has no grid, the point
-    falls outside the grid window, or the cell is null (outside the city
-    polygon) — the TVI service then excludes the population component
-    instead of inventing one.
+
+def _grid_indices(bbox, rows, cols, lat, lng):
+    min_lng, min_lat, max_lng, max_lat = bbox
+    if not (min_lng <= lng <= max_lng and min_lat <= lat <= max_lat):
+        return None
+    col = int((lng - min_lng) / (max_lng - min_lng) * cols)
+    row = int((max_lat - lat) / (max_lat - min_lat) * rows)
+    col = max(0, min(cols - 1, col))
+    row = max(0, min(rows - 1, row))
+    return row, col
+
+
+def _clean_density(value):
+    if value is None:
+        return None
+    try:
+        v = float(value)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v >= 0 else None
+
+
+def pop_density_at(city_name, lat, lng, allow_gee=None):
+    """Persons/km² at (lat, lng) anywhere in Pakistan.
+
+    Checks an optional live GEE WorldPop 100 m query (when ``WORLDPOP_USE_GEE``
+    or ``allow_gee=True``), then the optional per-city JSON grid, then the
+    Pakistan-wide 1 km WorldPop raster (``pakistan_1km.npz``). Returns ``None``
+    when no grids are present or the coordinate lies outside Pakistan.
     """
     try:
         lat = float(lat)
@@ -49,23 +93,33 @@ def pop_density_at(city_name, lat, lng):
         return None
     if not (math.isfinite(lat) and math.isfinite(lng)):
         return None
-    grid = _load_grid(city_name)
-    if grid.get("error") or "values" not in grid:
+
+    use_gee = WORLDPOP_USE_GEE if allow_gee is None else bool(allow_gee)
+    if use_gee:
+        try:
+            from services.gee_service import gee_service
+            live_val = gee_service.get_population_density(lat, lng)
+            if live_val is not None:
+                return live_val
+        except Exception:
+            pass
+
+    # 1. Optional per-city JSON grid
+    city_grid = _load_city_grid(city_name)
+    if not city_grid.get("error") and "values" in city_grid:
+        idx = _grid_indices(city_grid["bbox"], city_grid["rows"], city_grid["cols"], lat, lng)
+        if idx is not None:
+            row, col = idx
+            val = _clean_density(city_grid["values"][row * city_grid["cols"] + col])
+            if val is not None:
+                return val
+
+    # 2. Country-wide Pakistan 1 km WorldPop raster
+    pk_grid = _load_pakistan_grid()
+    if pk_grid.get("error") or "density" not in pk_grid:
         return None
-    min_lng, min_lat, max_lng, max_lat = grid["bbox"]
-    rows, cols = grid["rows"], grid["cols"]
-    if not (min_lng <= lng <= max_lng and min_lat <= lat <= max_lat):
+    idx = _grid_indices(pk_grid["bbox"], pk_grid["rows"], pk_grid["cols"], lat, lng)
+    if idx is None:
         return None
-    # Row 0 is the northernmost row.
-    col = int((lng - min_lng) / (max_lng - min_lng) * cols)
-    row = int((max_lat - lat) / (max_lat - min_lat) * rows)
-    col = max(0, min(cols - 1, col))
-    row = max(0, min(rows - 1, row))
-    value = grid["values"][row * cols + col]
-    if value is None:
-        return None
-    try:
-        v = float(value)
-    except (TypeError, ValueError):
-        return None
-    return v if math.isfinite(v) and v >= 0 else None
+    row, col = idx
+    return _clean_density(pk_grid["density"][row, col])

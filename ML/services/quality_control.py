@@ -52,6 +52,11 @@ TEMP_TOLERANCE_C = QC_TEMP_TOLERANCE_C
 ANOMALY_TOLERANCE_C = QC_ANOMALY_TOLERANCE_C
 SCORE_PENALTY_PER_FAILURE = QC_SCORE_PENALTY_PER_FAILURE
 
+PAKISTAN_BOUNDS = {
+    "lat": (23.0, 37.5),
+    "lng": (60.5, 78.0),
+}
+
 # Expected surface-air temperature excess (°C) per severity band.
 # Heuristic bands for South-Asian summer daytime urban heat: a "mild"
 # report should show the surface only slightly warmer than the air,
@@ -106,7 +111,6 @@ def run_quality_checks(report, weather_snapshot=None, satellite_data=None, city_
     report = report or {}
     weather_snapshot = weather_snapshot or {}
     satellite_data = satellite_data or {}
-    bounds = city_bounds or CITY_BOUNDS
 
     checks = []
     failures = 0
@@ -192,13 +196,17 @@ def run_quality_checks(report, weather_snapshot=None, satellite_data=None, city_
     elif lat == 0 and lng == 0:
         gps_detail = "null-island coordinates (0, 0)"
     else:
-        city = (report.get("city") or "").strip()
-        if city and city in bounds:
-            inside = _inside_bounds(lat, lng, bounds[city])
-            gps_detail = None if inside else f"outside {city} bounds"
+        if city_bounds is not None:
+            city = (report.get("city") or "").strip()
+            if city and city in city_bounds:
+                inside = _inside_bounds(lat, lng, city_bounds[city])
+                gps_detail = None if inside else f"outside {city} bounds"
+            else:
+                inside_any = any(_inside_bounds(lat, lng, b) for b in city_bounds.values())
+                gps_detail = None if inside_any else "outside all known city bounds"
         else:
-            inside_any = any(_inside_bounds(lat, lng, b) for b in bounds.values())
-            gps_detail = None if inside_any else "outside all known city bounds"
+            inside_pk = _inside_bounds(lat, lng, PAKISTAN_BOUNDS)
+            gps_detail = None if inside_pk else "outside Pakistan bounds"
 
     if gps_detail is None:
         checks.append(_check("gps_plausibility", "pass", f"({lat}, {lng}) plausible"))

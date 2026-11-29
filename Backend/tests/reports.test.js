@@ -150,15 +150,31 @@ describe('Report submit — causes, observedAt, category (Phase 3)', () => {
     expect(res.body.message).toMatch(/Category must be one of/);
   });
 
-  it('rejects reports outside the supported cities instead of inventing a city', async () => {
+  it('rejects reports outside Pakistan instead of inventing a city', async () => {
     const citizen = await makeUser(ROLES.USER, 'causes4');
     const res = await request(app)
       .post('/api/v1/reports')
       .set('Authorization', `Bearer ${citizen.token}`)
       .send({ location: { lat: 0.5, lng: 0.5 }, severity: 2 });
     expect(res.status).toBe(400);
-    expect(res.body.message).toMatch(/outside our supported cities/);
+    expect(res.body.message).toMatch(/outside Pakistan/);
     expect(await Report.countDocuments()).toBe(0);
+  });
+
+  it('preserves real city names anywhere in Pakistan (e.g. Sukkur, Jamshoro)', async () => {
+    const citizen = await makeUser(ROLES.USER, 'causes-sukkur');
+    const res = await request(app)
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${citizen.token}`)
+      .send({
+        location: { lat: 27.7052, lng: 68.8574 },
+        city: 'Sukkur',
+        areaName: 'Barrage Colony, Sukkur',
+        severity: 4,
+      });
+    expect(res.status).toBe(201);
+    const stored = await Report.findById(res.body.report._id);
+    expect(stored.city).toBe('Sukkur');
   });
 
   it('resolves the city server-side for coordinates inside a supported city', async () => {

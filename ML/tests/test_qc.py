@@ -160,6 +160,22 @@ def test_gps_null_island_and_out_of_city_fail():
     assert nyc["verdict"] == "suspect"
 
 
+def test_gps_non_seeded_pakistan_cities_pass():
+    for city, lat, lng in (
+        ("Sukkur", 27.7052, 68.8574),
+        ("Jamshoro", 25.4304, 68.2809),
+        ("Swat", 34.7717, 72.3602),
+        ("Gwadar", 25.1216, 62.3254),
+    ):
+        qc = run_quality_checks(
+            _report(city=city, latitude=lat, longitude=lng),
+            _weather(),
+            _sat(),
+        )
+        assert _check_result(qc, "gps_plausibility")["result"] == "pass", city
+        assert qc["verdict"] == "pass", city
+
+
 def test_photo_presence_is_soft():
     qc = run_quality_checks(_report(images=[]), _weather(), _sat())
     photo = _check_result(qc, "photo_presence")

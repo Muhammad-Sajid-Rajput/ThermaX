@@ -7,10 +7,11 @@ fusion excludes the satellite term.
 """
 import os
 import json
+import math
 import datetime
 import importlib
 import threading
-from config import GEE_PROJECT_ID
+from config import GEE_PROJECT_ID, WORLDPOP_GEE_YEAR
 
 # Credentials: set GOOGLE_APPLICATION_CREDENTIALS to the GEE service-account
 # JSON key path (Secure Vault -> env). ee.Initialize() picks it up via
@@ -53,6 +54,7 @@ class GEEService:
         self.ee = None
         self.gee_available = False
         self.project_id = GEE_PROJECT_ID
+        self._pop_cache = {}
         try:
             ee_mod = importlib.import_module("ee")
             # 1) Default credentials (user OAuth via `earthengine authenticate`).
@@ -121,6 +123,63 @@ class GEEService:
                 print(f"[GEE Service] Satellite query failed: {e}")
 
         return dict(UNAVAILABLE)
+
+    def get_population_density(
+        self,
+        lat: float,
+        lng: float,
+        year: int | None = None,
+        timeout_s: float = 8.0,
+    ) -> float | None:
+        """Estimate persons/km² at (lat, lng) from GEE WorldPop/GP/100m/R2025A/v1/pop.
+
+        Sums 100 m pixel counts within a 1 km² circular buffer (r = 564.19 m).
+        Returns None when GEE is unavailable, times out, or returns non-positive/null.
+        """
+        if not (self.gee_available and self.ee):
+            return None
+        try:
+            lat_f = float(lat)
+            lng_f = float(lng)
+        except (TypeError, ValueError):
+            return None
+        if not (math.isfinite(lat_f) and math.isfinite(lng_f)):
+            return None
+
+        target_year = min(2030, max(2015, int(year if year is not None else WORLDPOP_GEE_YEAR)))
+        cache_key = (round(lat_f, 2), round(lng_f, 2), target_year)
+        if cache_key in self._pop_cache:
+            return self._pop_cache[cache_key]
+
+        try:
+            point = self.ee.Geometry.Point([lng_f, lat_f])
+            region = point.buffer(564.19)  # pi * 0.56419^2 ≈ 1.0 km²
+            image = (
+                self.ee.ImageCollection("WorldPop/GP/100m/R2025A/v1/pop")
+                .filter(self.ee.Filter.eq("country", "PAK"))
+                .filter(self.ee.Filter.eq("year", target_year))
+                .first()
+            )
+
+            def _fetch():
+                return image.reduceRegion(self.ee.Reducer.sum(), region, 100).getInfo()
+
+            res = _call_with_timeout(_fetch, timeout_s=timeout_s)
+            if res is _TIMEOUT or not isinstance(res, dict):
+                return None
+
+            raw = res.get("population")
+            if raw is None:
+                return None
+            val = float(raw)
+            if not math.isfinite(val) or val <= 0:
+                return None
+            density = round(val, 1)
+            self._pop_cache[cache_key] = density
+            return density
+        except Exception as e:
+            print(f"[GEE Service] Population density query failed: {e}")
+            return None
 
     @staticmethod
     def _classify(lst_c: float) -> str:

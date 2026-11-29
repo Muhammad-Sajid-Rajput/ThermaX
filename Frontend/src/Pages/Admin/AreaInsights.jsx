@@ -27,6 +27,7 @@ import {
   Building2,
   Radio,
   Copy,
+  Users,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -1197,6 +1198,18 @@ export default function AreaInsights() {
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
                       <Clock className="w-3.5 h-3.5 text-rose-600" />
                       <span>Peak Danger Hours: <strong className="text-slate-900 font-semibold">{data.dangerWindow.window}</strong></span>
+                    </span>
+                  )}
+
+                  {data.scope?.population?.count != null && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
+                      <Users className="w-3.5 h-3.5 text-sky-600" />
+                      <span>
+                        Population:{' '}
+                        <strong className="text-slate-900 font-semibold">
+                          {Number(data.scope.population.count).toLocaleString()}
+                        </strong>
+                      </span>
                     </span>
                   )}
                 </div>

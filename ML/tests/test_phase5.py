@@ -113,6 +113,19 @@ def test_two_cities_produce_separate_hotspot_sets(monkeypatch):
     assert {h["city"] for h in khi} == {"Karachi"}
 
 
+def test_dynamic_discovery_clusters_non_seeded_cities(monkeypatch):
+    holder = _install_mongo_stubs(monkeypatch)
+    db = holder["get_db"]()
+    _seed_verified(db, "j", "Jamshoro", [(25.4304, 68.2809)])
+
+    result = run_pipeline_once(db=db)
+    assert result["status"] == "COMPLETED"
+    assert result["cities"]["Jamshoro"]["clustersFound"] == 1
+    jam = current_hotspots(db, "Jamshoro")
+    assert len(jam) == 1
+    assert jam[0]["city"] == "Jamshoro"
+
+
 # ── TVI wiring ─────────────────────────────────────────────────────────────
 
 def test_hotspot_tvi_matches_hand_computation(monkeypatch):

@@ -336,6 +336,32 @@ def run_city_pipeline(db, city):
             return {"status": "FAILED", "city": city, "reason": str(exc)}
 
 
+def _discover_pipeline_cities(db):
+    """Collect seed cities plus every distinct city present in verified reports/publications."""
+    seen = set()
+    ordered = []
+    for city in CITY_NAMES:
+        c = (city or "").strip()
+        if c and c.lower() not in seen:
+            seen.add(c.lower())
+            ordered.append(c)
+    for collection, query in (
+        (db.reports, {"status": "verified"}),
+        (db.hotspot_publications, None),
+    ):
+        try:
+            names = collection.distinct("city", query) if query is not None else collection.distinct("city")
+        except Exception:
+            names = []
+        for name in names or []:
+            if isinstance(name, str):
+                c = name.strip()
+                if c and c.lower() not in seen:
+                    seen.add(c.lower())
+                    ordered.append(c)
+    return ordered
+
+
 def run_pipeline_once(db=None, mongo_uri=MONGO_URI):
     """Execute one full scheduled tick. Returns a summary dict."""
     started = _utcnow()
@@ -346,7 +372,7 @@ def run_pipeline_once(db=None, mongo_uri=MONGO_URI):
     try:
         enrichment = enrich_pending_reports(db)
         cities = {}
-        for city in CITY_NAMES:
+        for city in _discover_pipeline_cities(db):
             cities[city] = run_city_pipeline(db, city)
         return {
             "status": "COMPLETED",
