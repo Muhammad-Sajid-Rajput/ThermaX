@@ -238,20 +238,20 @@ export default function Analytics() {
           icon={CheckCircle}
           iconColor="green"
         >
-          <div className="grid grid-cols-3 gap-3 mb-5">
-            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-100 text-center">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
+            <div className="p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-100 text-center">
               <p className="text-xl font-bold text-amber-700">{stats.pendingReports}</p>
               <p className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider mt-0.5">
                 Pending
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 text-center">
+            <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 text-center">
               <p className="text-xl font-bold text-emerald-700">{stats.approvedReports}</p>
               <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider mt-0.5">
                 Verified
               </p>
             </div>
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-100 text-center">
+            <div className="p-3 sm:p-3.5 rounded-xl bg-red-50 border border-red-100 text-center">
               <p className="text-xl font-bold text-red-700">{stats.rejectedReports}</p>
               <p className="text-[11px] font-semibold text-red-800 uppercase tracking-wider mt-0.5">
                 Rejected

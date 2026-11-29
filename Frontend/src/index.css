@@ -76,6 +76,9 @@ Unified light theme for both User and Admin
     flex-direction: column;
     min-height: 100%;
     margin: 0;
+    /* Backstop against page-level horizontal scrolling: wide tables and
+       panels scroll inside their own cards instead of pushing the page. */
+    overflow-x: clip;
   }
   #root {
     display: flex;
