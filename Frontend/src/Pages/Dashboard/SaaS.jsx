@@ -203,7 +203,7 @@ const SaaSDashboard = () => {
                 {/* Hotspot breakdown */}
                 <div className="lg:col-span-1 h-[380px] sm:h-[460px] lg:h-[75vh] flex flex-col overflow-hidden">
                   <div className="rounded-2xl transition-shadow bg-white border border-slate-200 shadow-sm p-6 space-y-4 h-full flex flex-col min-h-0">
-                    <div eyebrow="Priority Zones" description="Clusters ranked by severity and report density.">
+                    <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <h2 className="font-semibold text-gray-900 text-xl flex items-center gap-2">
                           <Flame className="w-5 h-5 text-orange-500" />

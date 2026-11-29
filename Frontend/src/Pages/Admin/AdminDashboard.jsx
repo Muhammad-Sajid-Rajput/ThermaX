@@ -246,7 +246,7 @@ function AdminDashboard() {
         />
 
         <KPICard
-          title="REGISTERED CITIZENS"
+          title="TOTAL USERS"
           value={stats.totalUsers}
           change={`${stats.activeUsers} active accounts`}
           changeType="up"
