@@ -191,44 +191,36 @@ export default function LocationPromptModal() {
             <p className="font-semibold">Device location is turned off</p>
             <p className="text-[11px] text-amber-900 leading-relaxed">
               {error ||
-                'Turn on Location / GPS in your Windows, Mac, Android, or iPhone settings, then tap the button below.'}
+                'Turn on Location / GPS in your Windows, Mac, Android, or iPhone settings, then return to this tab.'}
             </p>
           </div>
         )}
 
-        {/* Action Buttons */}
-        <div className="mt-6 flex flex-col gap-2">
-          <button
-            type="button"
-            onClick={handleEnableLocation}
-            disabled={isEnabling}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-emerald-700 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
-          >
-            {isEnabling ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Enabling Location…</span>
-              </>
-            ) : (
-              <>
-                <MapPin className="w-4 h-4" />
-                <span>
-                  {status === 'denied' || status === 'unavailable'
-                    ? 'Try Enabling Location Again'
-                    : 'Enable Location'}
-                </span>
-              </>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setPromptDismissed(true)}
-            className="text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline cursor-pointer py-1"
-          >
-            Remind me later
-          </button>
-        </div>
+        {/* Action Button — shown only when browser can still prompt */}
+        {status !== 'denied' &&
+          status !== 'unavailable' &&
+          status !== 'unsupported' && (
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={handleEnableLocation}
+                disabled={isEnabling}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-emerald-700 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
+              >
+                {isEnabling ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Enabling Location…</span>
+                  </>
+                ) : (
+                  <>
+                    <MapPin className="w-4 h-4" />
+                    <span>Enable Location</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
       </div>
     </div>
   );
