@@ -120,7 +120,7 @@ export default function LocationPromptModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto p-4 bg-slate-900/60 backdrop-blur-xs"
+      className="fixed inset-0 z-9999 flex items-center justify-center overflow-y-auto p-4 bg-slate-900/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="location-prompt-title"
