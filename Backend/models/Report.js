@@ -179,6 +179,8 @@ reportSchema.pre('validate', function (next) {
 
 reportSchema.index({ latitude: 1, longitude: 1 });
 reportSchema.index({ createdAt: -1 });
+// Compound index to speed up insights queries (city, status, createdAt)
+reportSchema.index({ city: 1, status: 1, createdAt: -1 });
 
 export const Report = mongoose.model('Report', reportSchema);
 export default Report;

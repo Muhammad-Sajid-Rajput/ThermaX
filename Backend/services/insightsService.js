@@ -1293,6 +1293,8 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
     status: { $in: ['verified', 'flagged'] },
     createdAt: { $gte: from, $lte: to },
   })
+    .maxTimeMS(60000)
+    .hint({ city: 1, status: 1, createdAt: -1 })
     .select(REPORT_FIELDS)
     .lean();
   const verified = windowReports.filter((r) => r.status === 'verified');
@@ -1311,7 +1313,7 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
       status: 'verified',
       createdAt: { $gte: from, $lte: to },
     })
-      .select(REPORT_FIELDS)
+      .maxTimeMS(30000).select(REPORT_FIELDS)
       .lean();
   }
   const citySummary = areaTerm ? summarizeReports(cityReports) : summary;
