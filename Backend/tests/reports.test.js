@@ -205,16 +205,19 @@ describe('Report submit — causes, observedAt, category (Phase 3)', () => {
     expect(stored.city).toBe('Lahore');
   });
 
-  it('does not resolve cross-border coordinates to a non-Pakistani city (Zahedan)', async () => {
+  it('rejects cross-border coordinates far from any canonical city (Zahedan)', async () => {
     const citizen = await makeUser(ROLES.USER, 'causes-zahedan');
     const res = await request(app)
       .post('/api/v1/reports')
       .set('Authorization', `Bearer ${citizen.token}`)
       .send({ location: { lat: 29.49, lng: 60.86 }, severity: 3 });
-    expect(res.status).toBe(201);
-    const stored = await Report.findById(res.body.report._id);
-    expect(stored.city).not.toBe('Zahedan');
-    expect(stored.city).toBe('Quetta');
+    // Zahedan (Iran) is ~597 km from the nearest centre (Quetta), beyond
+    // the 120 km fallback cap, so the report is rejected instead of being
+    // silently assigned to a city it is nowhere near. No non-Pakistani
+    // city is ever stored.
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/outside Pakistan/);
+    expect(await Report.countDocuments()).toBe(0);
   });
 
   it('resolves the city server-side for coordinates inside a supported city', async () => {

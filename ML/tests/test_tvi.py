@@ -3,8 +3,10 @@
 The worked example here doubles as the README's documented example —
 if these numbers change, the README must change with them.
 """
+import json
 import math
 
+import numpy as np
 import pytest
 
 from services.tvi_service import compute_tvi
@@ -101,3 +103,85 @@ def test_pop_grid_any_pakistan_city_lookup():
     ):
         density = pop_grid.pop_density_at(city, lat, lng)
         assert density is not None and density > 0, f"missing density for {city}"
+
+
+# ─── Population grid failure handling (corrupt files degrade, never crash) ──
+
+def test_pop_grid_corrupt_npz_returns_none_and_logs(monkeypatch, tmp_path, caplog):
+    # A present-but-corrupt Pakistan grid (a 0-d density array) must degrade
+    # to None with a visible warning, not raise IndexError into the pipeline.
+    np.savez(
+        tmp_path / "pakistan_1km.npz",
+        density=np.array(5.0),
+        bbox=np.array([60.5, 23.0, 78.0, 37.5]),
+    )
+    monkeypatch.setattr(pop_grid, "POP_GRID_DIR", str(tmp_path))
+    pop_grid._cache.clear()
+    try:
+        with caplog.at_level("WARNING", logger="services.pop_grid"):
+            assert pop_grid.pop_density_at("Sukkur", 27.7052, 68.8574) is None
+        assert "Pakistan grid" in caplog.text
+    finally:
+        pop_grid._cache.clear()
+
+
+def test_pop_grid_garbage_npz_returns_none(monkeypatch, tmp_path):
+    # A file that is not an npz at all must degrade to None, not raise
+    # into the pipeline. (numpy reports this one as ValueError, so the old
+    # code already caught it — this is a regression guard.)
+    (tmp_path / "pakistan_1km.npz").write_bytes(b"this is not a zip file")
+    monkeypatch.setattr(pop_grid, "POP_GRID_DIR", str(tmp_path))
+    pop_grid._cache.clear()
+    try:
+        assert pop_grid.pop_density_at("Sukkur", 27.7052, 68.8574) is None
+    finally:
+        pop_grid._cache.clear()
+
+
+def test_pop_grid_truncated_npz_returns_none(monkeypatch, tmp_path):
+    # A truncated npz (valid zip, cut short) raises BadZipFile, which the
+    # old narrow except clause did not catch — it must degrade to None.
+    full = tmp_path / "full.npz"
+    np.savez(
+        full,
+        density=np.ones((2, 2)),
+        bbox=np.array([60.5, 23.0, 78.0, 37.5]),
+    )
+    raw = full.read_bytes()
+    (tmp_path / "pakistan_1km.npz").write_bytes(raw[: len(raw) // 2])
+    monkeypatch.setattr(pop_grid, "POP_GRID_DIR", str(tmp_path))
+    pop_grid._cache.clear()
+    try:
+        assert pop_grid.pop_density_at("Sukkur", 27.7052, 68.8574) is None
+    finally:
+        pop_grid._cache.clear()
+
+
+def test_pop_grid_truncated_city_grid_returns_none(monkeypatch, tmp_path):
+    # A per-city JSON whose values list is shorter than rows*cols must
+    # degrade to None, not raise IndexError in the lookup.
+    grid = {
+        "bbox": [66.2862312, 24.4273517, 67.5827753, 25.676796],
+        "rows": 2,
+        "cols": 2,
+        "values": [100.0, 200.0],  # truncated: 2 values for a 2x2 grid
+    }
+    (tmp_path / "karachi.json").write_text(json.dumps(grid), encoding="utf-8")
+    monkeypatch.setattr(pop_grid, "POP_GRID_DIR", str(tmp_path))
+    pop_grid._cache.clear()
+    try:
+        assert pop_grid.pop_density_at("Karachi", 24.8607, 67.0011) is None
+    finally:
+        pop_grid._cache.clear()
+
+
+def test_pop_grid_city_grid_missing_bbox_returns_none(monkeypatch, tmp_path):
+    # A per-city JSON without a bbox must degrade, not raise KeyError.
+    grid = {"rows": 2, "cols": 2, "values": [100.0, 200.0, 300.0, 400.0]}
+    (tmp_path / "karachi.json").write_text(json.dumps(grid), encoding="utf-8")
+    monkeypatch.setattr(pop_grid, "POP_GRID_DIR", str(tmp_path))
+    pop_grid._cache.clear()
+    try:
+        assert pop_grid.pop_density_at("Karachi", 24.8607, 67.0011) is None
+    finally:
+        pop_grid._cache.clear()

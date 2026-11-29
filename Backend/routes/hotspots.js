@@ -2,6 +2,7 @@ import express from 'express';
 import { optionalAuth } from '../middleware/auth.js';
 import Hotspot from '../models/Hotspot.js';
 import HotspotPublication from '../models/HotspotPublication.js';
+import { CITY_ALIASES } from '../services/boundaryService.js';
 import { currentHotspotRunFilter } from '../utils/currentHotspotRunFilter.js';
 import { dbFailureStatus } from '../utils/dbErrors.js';
 
@@ -101,8 +102,12 @@ router.get('/', optionalAuth, async (req, res) => {
     let runSelectors;
     if (typeof cityParam === 'string' && cityParam.trim()) {
       const trimmed = cityParam.trim();
+      // Alias-fold the query (Jamshoro/Kotri → Hyderabad, etc.) so the
+      // advisory/hotspot lookup finds the canonical city's published run
+      // instead of answering empty for a known suburb.
+      const matchedCity = CITY_ALIASES[trimmed.toLowerCase()] || trimmed;
       const pub = await HotspotPublication.findOne({
-        city: { $regex: `^${escapeRegex(trimmed)}$`, $options: 'i' },
+        city: { $regex: `^${escapeRegex(matchedCity)}$`, $options: 'i' },
       });
       if (!pub) {
         return res.json({

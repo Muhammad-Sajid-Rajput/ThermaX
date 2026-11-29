@@ -138,6 +138,26 @@ describe('hotspots — no fabricated confidence', () => {
     expect(empty.body.hotspots).toEqual([]);
   });
 
+  it('folds an alias city to its canonical city for the hotspot lookup', async () => {
+    await Hotspot.create({
+      clusterId: 'c-hyd-alias', city: 'Hyderabad', centroid: { lat: 25.4, lng: 68.37 },
+      severity: 'high', status: 'active', reportCount: 6,
+      runId: 'run-hyd', tvi: 0.75,
+    });
+    await HotspotPublication.create({ city: 'Hyderabad', currentRunId: 'run-hyd' });
+
+    // Jamshoro is an alias of Hyderabad: the advisory lookup must find
+    // Hyderabad's published run instead of answering empty.
+    const res = await request(app).get('/api/v1/hotspots?city=Jamshoro');
+    expect(res.status).toBe(200);
+    expect(res.body.hotspots).toHaveLength(1);
+    expect(res.body.hotspots[0].clusterId).toBe('c-hyd-alias');
+
+    // Alias matching is case-insensitive.
+    const lower = await request(app).get('/api/v1/hotspots?city=jamshoro');
+    expect(lower.body.hotspots).toHaveLength(1);
+  });
+
   it('survives a writer crash mid-publication: readers keep seeing the old complete run', async () => {
     // Run A is published and current (real MongoDB, not a mock).
     await Hotspot.create({

@@ -94,6 +94,64 @@ export function isLocationInPakistan(lat, lng) {
 }
 
 /**
+ * Nearest-city fallback cap (haversine km) for resolveCity().
+ *
+ * The fallback exists for points inside Pakistan but outside every
+ * canonical city bbox (smaller towns, suburbs, rural areas). Without a
+ * cap it assigns ANY in-rectangle point to the nearest centre however
+ * far away — Zahedan (Iran) resolved to Quetta, ~597 km away. The cap
+ * is anchored to the code's own geometry in cities.json: the farthest a
+ * point can sit from its city centre while still inside that city's
+ * bbox is Karachi's bbox corner, ~116 km. A 120 km cap therefore keeps
+ * the fallback generous for every real metro orbit (a suburb just
+ * outside a bbox, e.g. Kasur ~45 km from Lahore) while rejecting
+ * points hundreds of kilometres from any canonical city. It cannot
+ * tell a cross-border point 50 km from Lahore (Amritsar) from a genuine
+ * Lahore suburb at the same distance — that needs a precise Pakistan
+ * boundary polygon, which we do not have.
+ */
+export const NEAREST_CITY_MAX_KM = 120;
+
+export function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371.0088;
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dPhi = ((lat2 - lat1) * Math.PI) / 180;
+  const dLambda = ((lng2 - lng1) * Math.PI) / 180;
+  const a =
+    Math.sin(dPhi / 2) * Math.sin(dPhi / 2) +
+    Math.cos(p1) * Math.cos(p2) * Math.sin(dLambda / 2) * Math.sin(dLambda / 2);
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * Canonical-city aliases, recovered verbatim from commit 94905a5
+ * ("fix(hotspots & geo): resolve Kotri/Jamshoro city queries gracefully"),
+ * which 585807f dropped. These are known alternate names / suburbs of a
+ * canonical city, not distinct towns: Jamshoro and Kotri sit inside
+ * Hyderabad's metro area (Jamshoro is ~12 km from Hyderabad centre, and
+ * inside its bbox), so they fold into Hyderabad for resolution and
+ * lookup — a Jamshoro user gets Hyderabad's hotspots and advisory
+ * instead of an empty answer. Genuine non-canonical towns (e.g. Sukkur,
+ * ~261 km from Hyderabad) are NOT aliases and keep their own name.
+ */
+export const CITY_ALIASES = {
+  kotri: 'Hyderabad',
+  jamshoro: 'Hyderabad',
+  pindi: 'Rawalpindi',
+  isb: 'Islamabad',
+  lhr: 'Lahore',
+  khi: 'Karachi',
+  fsd: 'Faisalabad',
+  fbd: 'Faisalabad',
+};
+
+export function resolveCityAlias(name) {
+  if (!name || typeof name !== 'string') return null;
+  return CITY_ALIASES[name.trim().toLowerCase()] || null;
+}
+
+/**
  * Synchronous fallback resolution using cities.json bounding boxes / centers
  * when reverse geocoding is skipped or unavailable.
  */
@@ -120,16 +178,24 @@ export function resolveCity(lat, lng) {
     }
   }
 
-  if (!best) {
-    for (const city of cityDefs) {
-      const dLat = latNum - (city.center?.lat ?? 0);
-      const dLng = lngNum - (city.center?.lng ?? 0);
-      const distSq = dLat * dLat + dLng * dLng;
-      if (!best || distSq < best.distSq) best = { name: city.name, distSq };
+  if (best) return best.name;
+
+  // Outside every bbox: nearest centre, but only within the cap — a point
+  // hundreds of kilometres from any canonical city is not that city.
+  let nearest = null;
+  for (const city of cityDefs) {
+    const distKm = haversineKm(
+      latNum,
+      lngNum,
+      city.center?.lat ?? 0,
+      city.center?.lng ?? 0
+    );
+    if (distKm <= NEAREST_CITY_MAX_KM && (!nearest || distKm < nearest.distKm)) {
+      nearest = { name: city.name, distKm };
     }
   }
 
-  return best ? best.name : null;
+  return nearest ? nearest.name : null;
 }
 
 /**
@@ -236,19 +302,27 @@ async function reverseGeocodeCity(lat, lng) {
  * Anything else falls back to the server-side resolution, so Karachi
  * coordinates with city "Lahore" resolve to Karachi, and cross-border
  * coordinates never resolve to a non-Pakistani city.
+ *
+ * Known aliases (CITY_ALIASES: Jamshoro/Kotri → Hyderabad, etc.) are
+ * folded to their canonical city before any comparison, on both the
+ * geocoded name and the client hint — an alias is never treated as a
+ * distinct town, so a Jamshoro report resolves to Hyderabad.
  */
 export async function resolveCityAsync(lat, lng, clientCity = null) {
   const latNum = Number(lat);
   const lngNum = Number(lng);
   if (!isLocationInPakistan(latNum, lngNum)) return null;
 
-  const normalizedClient = normalizeCityName(clientCity);
+  const normalizedClient =
+    resolveCityAlias(normalizeCityName(clientCity)) || normalizeCityName(clientCity);
 
   // Server-side resolution first: Nominatim (Pakistan only), then the
-  // cities.json fallback.
+  // cities.json fallback. The geocoded name is alias-folded too, so a
+  // Nominatim answer of "Jamshoro" resolves to Hyderabad.
   const geocodingAvailable = process.env.NODE_ENV !== 'test';
   const geocoded = geocodingAvailable ? await reverseGeocodeCity(latNum, lngNum) : null;
-  const serverCity = geocoded || resolveCity(latNum, lngNum);
+  const foldedGeocoded = geocoded ? resolveCityAlias(geocoded) || geocoded : null;
+  const serverCity = foldedGeocoded || resolveCity(latNum, lngNum);
 
   if (!normalizedClient) return serverCity;
 
@@ -301,4 +375,8 @@ export default {
   resolveDistrictAndCityAsync,
   isPointInPolygon,
   clearReverseGeocodeCache,
+  CITY_ALIASES,
+  resolveCityAlias,
+  haversineKm,
+  NEAREST_CITY_MAX_KM,
 };
