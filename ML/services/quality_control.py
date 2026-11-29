@@ -13,7 +13,11 @@ Four base checks:
    band (documented below); the ±8 °C tolerance keeps this a spoof filter,
    not a precision instrument.
 3. ``gps_plausibility`` — coordinates present, in range, not null-island,
-   and inside a known demo-city bounding box (config.CITY_BOUNDS).
+   and inside the bounding box of the city the report is labelled with
+   (config.CITY_BOUNDS). A city with no known box (a non-seeded town such
+   as Sukkur or Jamshoro) falls back to the Pakistan rectangle. The
+   rectangle alone is never enough for a known city, so a Karachi label
+   at Lahore coordinates, or a point at sea inside the rectangle, fails.
 4. ``photo_presence`` — SOFT check: recorded for the record, never flips
    the verdict on its own.
 
@@ -196,14 +200,19 @@ def run_quality_checks(report, weather_snapshot=None, satellite_data=None, city_
     elif lat == 0 and lng == 0:
         gps_detail = "null-island coordinates (0, 0)"
     else:
-        if city_bounds is not None:
-            city = (report.get("city") or "").strip()
-            if city and city in city_bounds:
-                inside = _inside_bounds(lat, lng, city_bounds[city])
-                gps_detail = None if inside else f"outside {city} bounds"
-            else:
-                inside_any = any(_inside_bounds(lat, lng, b) for b in city_bounds.values())
-                gps_detail = None if inside_any else "outside all known city bounds"
+        # City-bbox check is primary: a report labelled with a known city
+        # must sit inside that city's box: a Karachi label at Lahore
+        # coordinates is a spoof, not a rounding error. The Pakistan
+        # rectangle is only the fallback for a city we have no box for
+        # (non-seeded towns such as Sukkur, Jamshoro, Swat, Gwadar).
+        # An explicit `city_bounds` argument (callers with their own
+        # bounds) takes precedence; an empty dict means "no bounds
+        # given" and falls back to CITY_BOUNDS.
+        bounds = city_bounds if city_bounds else CITY_BOUNDS
+        city = (report.get("city") or "").strip()
+        if city and city in bounds:
+            inside = _inside_bounds(lat, lng, bounds[city])
+            gps_detail = None if inside else f"outside {city} bounds"
         else:
             inside_pk = _inside_bounds(lat, lng, PAKISTAN_BOUNDS)
             gps_detail = None if inside_pk else "outside Pakistan bounds"

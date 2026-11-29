@@ -6,7 +6,9 @@ proxy (which laundered a 1–5 severity into a fake temperature).
 
 Part 2 — a seeded, deterministic evaluation: 20 honest reports and 10
 spoofed reports are run through QC and scored as a binary classifier
-(positive class = "suspect"). Target: precision ≥ 0.8.
+(positive class = "suspect"). Target: precision, recall, accuracy and F1
+all exactly 1.00. The thresholds are exact on purpose: a weaker bound
+(≥ 0.8) once let a real GPS regression through unnoticed.
 
 Part 3 — enrichment idempotency: running the pipeline twice must leave
 exactly one satellite-analysis row and one AI-analysis row per report.
@@ -176,6 +178,37 @@ def test_gps_non_seeded_pakistan_cities_pass():
         assert qc["verdict"] == "pass", city
 
 
+def test_gps_sea_point_fails():
+    # Spoof #7 in the seeded set: coordinates at sea, inside the Pakistan
+    # rectangle but outside every city box. The rectangle alone must never
+    # pass a report whose city label is a known city.
+    qc = run_quality_checks(
+        _report(latitude=24.0, longitude=64.0), _weather(), _sat()
+    )
+    assert _check_result(qc, "gps_plausibility")["result"] == "fail"
+    assert qc["verdict"] == "suspect"
+
+
+def test_gps_city_label_must_match_coordinates():
+    # A Karachi label at Lahore coordinates is a spoof, not a rounding
+    # error: the label must sit inside its own city's box.
+    qc = run_quality_checks(
+        _report(city="Karachi", latitude=31.5204, longitude=74.3587),
+        _weather(),
+        _sat(),
+    )
+    assert _check_result(qc, "gps_plausibility")["result"] == "fail"
+    assert qc["verdict"] == "suspect"
+    # The same coordinates honestly labelled Lahore pass.
+    qc_ok = run_quality_checks(
+        _report(city="Lahore", latitude=31.5204, longitude=74.3587),
+        _weather(),
+        _sat(),
+    )
+    assert _check_result(qc_ok, "gps_plausibility")["result"] == "pass"
+    assert qc_ok["verdict"] == "pass"
+
+
 def test_photo_presence_is_soft():
     qc = run_quality_checks(_report(images=[]), _weather(), _sat())
     photo = _check_result(qc, "photo_presence")
@@ -285,14 +318,23 @@ def test_seeded_evaluation_precision_recall():
 
     precision = tp / (tp + fp) if (tp + fp) else 0.0
     recall = tp / (tp + fn) if (tp + fn) else 0.0
+    accuracy = (tp + tn) / (tp + tn + fp + fn) if (tp + tn + fp + fn) else 0.0
+    f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
 
     print(
         f"\nQC evaluation — honest: {len(honest)}, spoofed: {len(spoofed)} | "
         f"TP={tp} FP={fp} TN={tn} FN={fn} | "
-        f"precision={precision:.2f} recall={recall:.2f}"
+        f"precision={precision:.2f} recall={recall:.2f} "
+        f"accuracy={accuracy:.2f} f1={f1:.2f}"
     )
-    assert precision >= 0.8, f"precision {precision:.2f} below target 0.8"
-    assert recall >= 0.8, f"recall {recall:.2f} below target 0.8"
+    # Exact 1.00 on all four, on purpose: a looser bound (≥ 0.8) once let
+    # a GPS regression through: one spoofed report slipping past is a
+    # broken headline claim, not a rounding error.
+    assert (tp, fp, tn, fn) == (10, 0, 20, 0), f"TP={tp} FP={fp} TN={tn} FN={fn}"
+    assert precision == 1.0, f"precision {precision:.2f} is not 1.00"
+    assert recall == 1.0, f"recall {recall:.2f} is not 1.00"
+    assert accuracy == 1.0, f"accuracy {accuracy:.2f} is not 1.00"
+    assert f1 == 1.0, f"f1 {f1:.2f} is not 1.00"
 
 
 # ─── Part 3: enrichment idempotency ──────────────────────────────────────────

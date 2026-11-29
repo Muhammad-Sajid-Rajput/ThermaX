@@ -177,6 +177,46 @@ describe('Report submit — causes, observedAt, category (Phase 3)', () => {
     expect(stored.city).toBe('Sukkur');
   });
 
+  it('does not store a client-supplied city that contradicts the coordinates', async () => {
+    const citizen = await makeUser(ROLES.USER, 'causes-mismatch');
+    const res = await request(app)
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${citizen.token}`)
+      .send({
+        location: { lat: 24.86, lng: 67.0 },
+        city: 'Lahore',
+        severity: 3,
+      });
+    expect(res.status).toBe(201);
+    const stored = await Report.findById(res.body.report._id);
+    expect(stored.city).toBe('Karachi');
+    expect(stored.city).not.toBe('Lahore');
+  });
+
+  it('does not resolve cross-border coordinates to a non-Pakistani city (Amritsar)', async () => {
+    const citizen = await makeUser(ROLES.USER, 'causes-amritsar');
+    const res = await request(app)
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${citizen.token}`)
+      .send({ location: { lat: 31.63, lng: 74.87 }, severity: 3 });
+    expect(res.status).toBe(201);
+    const stored = await Report.findById(res.body.report._id);
+    expect(stored.city).not.toBe('Amritsar');
+    expect(stored.city).toBe('Lahore');
+  });
+
+  it('does not resolve cross-border coordinates to a non-Pakistani city (Zahedan)', async () => {
+    const citizen = await makeUser(ROLES.USER, 'causes-zahedan');
+    const res = await request(app)
+      .post('/api/v1/reports')
+      .set('Authorization', `Bearer ${citizen.token}`)
+      .send({ location: { lat: 29.49, lng: 60.86 }, severity: 3 });
+    expect(res.status).toBe(201);
+    const stored = await Report.findById(res.body.report._id);
+    expect(stored.city).not.toBe('Zahedan');
+    expect(stored.city).toBe('Quetta');
+  });
+
   it('resolves the city server-side for coordinates inside a supported city', async () => {
     const citizen = await makeUser(ROLES.USER, 'causes5');
     const res = await request(app)

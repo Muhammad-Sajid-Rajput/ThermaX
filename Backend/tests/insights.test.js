@@ -549,9 +549,15 @@ describe('insights — database failures', () => {
   it('answers 503, not an empty payload, when the database is unreachable', async () => {
     const token = await adminToken();
     const err = Object.assign(new Error('connection refused'), { name: 'MongoNetworkError' });
-    vi.spyOn(Report, 'find').mockImplementation(() => ({
+    // Mirror the production query chain (find -> maxTimeMS -> hint -> select -> lean);
+    // the rejection must come from lean() as a MongoNetworkError, not from a
+    // missing chain method (that would surface as a 500, not a 503).
+    const chain = {
+      maxTimeMS: () => chain,
+      hint: () => chain,
       select: () => ({ lean: () => Promise.reject(err) }),
-    }));
+    };
+    vi.spyOn(Report, 'find').mockImplementation(() => chain);
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
     const res = await authed(token, '/api/v1/insights', { city: 'Karachi' });
@@ -823,6 +829,26 @@ describe('insights — empty report fixes (Fixes 1–7)', () => {
     );
     expect(res.body.dataQuality.hotspotRunId).toBeNull(); // null for province query
     expect(res.body.dataQuality.hotspotEmptyReason).toBeNull();
+  });
+
+  it('Fix 1b: province briefing only sees the current published run, never stale runs', async () => {
+    const token = await adminToken();
+    await seedReports(15, { city: 'Lahore', latitude: 31.52, longitude: 74.35 });
+    // Current published runs for two Punjab cities.
+    await publish('run-lahore-new', 'Lahore');
+    await publish('run-rwp-new', 'Rawalpindi');
+    // One hotspot in the current Lahore run.
+    await seedHotspot({ clusterId: 'CL-LHR-NEW', city: 'Lahore', runId: 'run-lahore-new', area: 'Gulberg' });
+    // Hotspots from superseded runs: same cities, old runIds. The
+    // publication pointer has moved on, so these must not appear in the
+    // briefing even though their cities are in the province.
+    await seedHotspot({ clusterId: 'CL-LHR-OLD', city: 'Lahore', runId: 'run-lahore-old', area: 'Old Gulberg' });
+    await seedHotspot({ clusterId: 'CL-RWP-OLD', city: 'Rawalpindi', runId: 'run-rwp-old', area: 'Saddar' });
+
+    const res = await authed(token, '/api/v1/insights', { city: 'Punjab', days: 30 });
+    expect(res.status).toBe(200);
+    expect(res.body.hotspots).toHaveLength(1);
+    expect(res.body.hotspots.map((h) => h.clusterId)).toEqual(['CL-LHR-NEW']);
   });
 
   it('Fix 2: sets hotspotEmptyReason to "no-published-run" when no publications exist', async () => {

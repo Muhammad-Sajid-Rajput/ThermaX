@@ -1,8 +1,12 @@
 // Canonical server-side Pakistan boundary & city resolution.
 //
 // Accepts any coordinate inside Pakistan (23.0–37.5°N, 60.5–78.0°E),
-// resolving the actual city/town name via client-supplied city or OpenStreetMap
-// reverse geocoding, with cities.json bboxes/centers as an offline/test fallback.
+// resolving the actual city/town name server-side via OpenStreetMap
+// reverse geocoding (restricted to Pakistan) with cities.json
+// bboxes/centers as an offline/test fallback. A client-supplied city is
+// only ever a hint: it is accepted when it agrees with the server-side
+// resolution for those coordinates, never on its own: the client never
+// decides its own city.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -128,19 +132,67 @@ export function resolveCity(lat, lng) {
   return best ? best.name : null;
 }
 
+/**
+ * The canonical city whose bounding box contains the coordinates, or
+ * null when the point is outside every known city box. Unlike
+ * resolveCity() this never falls back to the nearest centre: containment
+ * is the only thing a client-supplied city can be checked against.
+ */
+function canonicalCityContaining(lat, lng) {
+  for (const city of cityDefs) {
+    const b = city.bbox;
+    if (
+      b &&
+      lng >= b.minLng &&
+      lng <= b.maxLng &&
+      lat >= b.minLat &&
+      lat <= b.maxLat
+    ) {
+      return city.name;
+    }
+  }
+  return null;
+}
+
+// ─── Reverse-geocode cache ──────────────────────────────────────────────
+// Nominatim is a shared public service (1 req/s); every report submission
+// must not cost a fresh call for coordinates we just resolved. Names are
+// stable, so they cache for 15 minutes; a null (no Pakistani place, or a
+// failed call) caches for only 60 seconds so an outage does not poison
+// later submissions.
+const GEOCODE_NAME_TTL_MS = 15 * 60 * 1000;
+const GEOCODE_NULL_TTL_MS = 60 * 1000;
+const _geocodeCache = new Map();
+
+export function clearReverseGeocodeCache() {
+  _geocodeCache.clear();
+}
+
+function _geocodeCacheKey(lat, lng) {
+  return `${Number(lat).toFixed(4)},${Number(lng).toFixed(4)}`;
+}
+
 async function reverseGeocodeCity(lat, lng) {
   if (process.env.NODE_ENV === 'test') return null;
+  const key = _geocodeCacheKey(lat, lng);
+  const cached = _geocodeCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  if (cached) _geocodeCache.delete(key);
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 3000);
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&accept-language=en`,
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=10&accept-language=en&countrycodes=pk`,
       {
         headers: { 'User-Agent': 'ThermaX-Backend/1.0' },
         signal: controller.signal,
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      _geocodeCache.set(key, { value: null, expiresAt: Date.now() + GEOCODE_NULL_TTL_MS });
+      return null;
+    }
     const data = await res.json();
     const addr = data?.address || {};
     const candidate =
@@ -151,8 +203,14 @@ async function reverseGeocodeCity(lat, lng) {
       addr.county ||
       addr.state_district ||
       null;
-    return normalizeCityName(candidate);
+    const name = normalizeCityName(candidate);
+    _geocodeCache.set(key, {
+      value: name,
+      expiresAt: Date.now() + (name ? GEOCODE_NAME_TTL_MS : GEOCODE_NULL_TTL_MS),
+    });
+    return name;
   } catch {
+    _geocodeCache.set(key, { value: null, expiresAt: Date.now() + GEOCODE_NULL_TTL_MS });
     return null;
   } finally {
     clearTimeout(timer);
@@ -161,8 +219,23 @@ async function reverseGeocodeCity(lat, lng) {
 
 /**
  * Async Pakistan-wide city resolution.
- * Preserves the real city/town (e.g. Jamshoro, Kotri, Sukkur, Swat) via clientCity
- * or Nominatim reverse geocoding, falling back to resolveCity() only offline.
+ *
+ * The server resolves the city; the client-supplied city is only a hint
+ * and is accepted only when it agrees with the server-side resolution
+ * for these coordinates:
+ *   1. it matches the server-resolved city (Nominatim, else the
+ *      cities.json fallback), or
+ *   2. it names a canonical city whose bounding box contains the
+ *      coordinates, or
+ *   3. it names a genuine non-seeded town (not a canonical city) whose
+ *      coordinates are outside every canonical bbox, and the server
+ *      has no contradicting answer: either Nominatim returned the
+ *      same name, or geocoding is unavailable in this environment
+ *      (the test suite bypasses Nominatim). When Nominatim was
+ *      consulted and stayed silent, the client name is not trusted.
+ * Anything else falls back to the server-side resolution, so Karachi
+ * coordinates with city "Lahore" resolve to Karachi, and cross-border
+ * coordinates never resolve to a non-Pakistani city.
  */
 export async function resolveCityAsync(lat, lng, clientCity = null) {
   const latNum = Number(lat);
@@ -170,12 +243,36 @@ export async function resolveCityAsync(lat, lng, clientCity = null) {
   if (!isLocationInPakistan(latNum, lngNum)) return null;
 
   const normalizedClient = normalizeCityName(clientCity);
-  if (normalizedClient) return normalizedClient;
 
-  const geocoded = await reverseGeocodeCity(latNum, lngNum);
-  if (geocoded) return geocoded;
+  // Server-side resolution first: Nominatim (Pakistan only), then the
+  // cities.json fallback.
+  const geocodingAvailable = process.env.NODE_ENV !== 'test';
+  const geocoded = geocodingAvailable ? await reverseGeocodeCity(latNum, lngNum) : null;
+  const serverCity = geocoded || resolveCity(latNum, lngNum);
 
-  return resolveCity(latNum, lngNum);
+  if (!normalizedClient) return serverCity;
+
+  const sameName = (a, b) =>
+    a && b && String(a).toLowerCase() === String(b).toLowerCase();
+
+  // 1. Client agrees with the server resolution.
+  if (sameName(normalizedClient, serverCity)) return normalizedClient;
+
+  // 2. Client names a canonical city and the coordinates are inside it.
+  const containing = canonicalCityContaining(latNum, lngNum);
+  if (containing && sameName(normalizedClient, containing)) return normalizedClient;
+
+  // 3. Genuine non-seeded town outside every canonical bbox.
+  const isCanonical = cityDefs.some((c) => sameName(c.name, normalizedClient));
+  if (
+    !containing &&
+    !isCanonical &&
+    (!geocodingAvailable || (geocoded && sameName(normalizedClient, geocoded)))
+  ) {
+    return normalizedClient;
+  }
+
+  return serverCity;
 }
 
 export function resolveDistrictAndCity(lat, lng) {
@@ -203,4 +300,5 @@ export default {
   resolveDistrictAndCity,
   resolveDistrictAndCityAsync,
   isPointInPolygon,
+  clearReverseGeocodeCache,
 };

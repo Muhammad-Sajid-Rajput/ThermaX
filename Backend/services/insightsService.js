@@ -1343,15 +1343,22 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
     if (provinceConfig?.canonicalCity && !provinceCities.includes(provinceConfig.canonicalCity)) {
       provinceCities.push(provinceConfig.canonicalCity);
     }
+    // runFilter carries the current-run $or; it must be ANDed with the
+    // province match, not spread next to a second $or, because the later key
+    // would overwrite it and leak stale runs into the briefing.
     const provinceHotspotQuery = {
       status: 'active',
-      ...runFilter,
-      $or: [
-        { city: { $in: provinceCities } },
-        { city: provinceConfig.citiesRegex },
+      $and: [
+        runFilter,
         {
-          'centroid.lat': { $gte: provinceConfig.bounds.minLat, $lte: provinceConfig.bounds.maxLat },
-          'centroid.lng': { $gte: provinceConfig.bounds.minLng, $lte: provinceConfig.bounds.maxLng },
+          $or: [
+            { city: { $in: provinceCities } },
+            { city: provinceConfig.citiesRegex },
+            {
+              'centroid.lat': { $gte: provinceConfig.bounds.minLat, $lte: provinceConfig.bounds.maxLat },
+              'centroid.lng': { $gte: provinceConfig.bounds.minLng, $lte: provinceConfig.bounds.maxLng },
+            },
+          ],
         },
       ],
     };
