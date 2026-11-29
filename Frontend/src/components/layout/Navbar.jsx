@@ -60,7 +60,7 @@ const Navbar = () => {
         <div className="flex items-center gap-2">
           <NavLink
             to="/login"
-            className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 transition-colors"
+            className="hidden sm:block text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 transition-colors"
           >
             Login
           </NavLink>
@@ -229,7 +229,7 @@ const Navbar = () => {
             className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
             onClick={() => setIsMobileMenuOpen(false)}
           />
-          <div className="fixed inset-y-0 right-0 w-70 bg-white shadow-2xl flex flex-col border-l border-slate-200">
+          <div className="fixed inset-y-0 right-0 w-70 max-w-[85vw] bg-white shadow-2xl flex flex-col border-l border-slate-200">
             <div className="flex items-center justify-between p-4 border-b border-slate-100">
               <span className="font-bold text-lg text-slate-900">Menu</span>
               <button

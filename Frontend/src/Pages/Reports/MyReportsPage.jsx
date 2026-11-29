@@ -244,11 +244,11 @@ function MyReports() {
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <p className="font-bold text-slate-900 text-base">
+                      <p className="font-bold text-slate-900 text-base truncate min-w-0">
                         {report.area}
                       </p>
                       <span
-                        className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${getSeverityColor(
+                        className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 ${getSeverityColor(
                           report.severity
                         )}`}
                       >

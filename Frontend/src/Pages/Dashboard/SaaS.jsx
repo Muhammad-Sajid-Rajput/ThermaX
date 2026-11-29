@@ -188,7 +188,7 @@ const SaaSDashboard = () => {
               {/* Map + Recommendations */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Map */}
-                <div className="lg:col-span-2 h-[60vh] lg:h-[75vh] min-h-125 flex flex-col overflow-hidden">
+                <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-[75vh] flex flex-col overflow-hidden">
                   <MapSection
                     heatmap={heatmap}
                     reports={reports}
@@ -201,7 +201,7 @@ const SaaSDashboard = () => {
                   />
                 </div>
                 {/* Hotspot breakdown */}
-                <div className="lg:col-span-1 h-[60vh] lg:h-[75vh] min-h-125 flex flex-col overflow-hidden">
+                <div className="lg:col-span-1 h-[380px] sm:h-[460px] lg:h-[75vh] flex flex-col overflow-hidden">
                   <div className="rounded-2xl transition-shadow bg-white border border-slate-200 shadow-sm p-6 space-y-4 h-full flex flex-col min-h-0">
                     <div eyebrow="Priority Zones" description="Clusters ranked by severity and report density.">
                       <div className="flex items-center justify-between gap-2 mb-1">
