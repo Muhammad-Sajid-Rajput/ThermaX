@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { AdminPanel, HotspotDetailPanel } from '../../components/admin';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { AdminPanel } from '../../components/admin';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -9,6 +9,8 @@ import {
   Activity,
   Zap,
   MapPin,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { fetchHeatmap, fetchHotspots, fetchReports } from '../../services/api';
 
@@ -82,8 +84,26 @@ function HeatmapControl() {
   const [heatmapData, setHeatmapData] = useState([]);
   const [hotspotsData, setHotspotsData] = useState([]);
   const [reportsData, setReportsData] = useState([]);
-  // Phase 6: which hotspot's TVI + directive detail is expanded in the feed.
-  const [expandedHotspotId, setExpandedHotspotId] = useState(null);
+  const [provinceMenuOpen, setProvinceMenuOpen] = useState(false);
+  const provinceMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!provinceMenuOpen) return;
+    const handleClickOutside = (e) => {
+      if (provinceMenuRef.current && !provinceMenuRef.current.contains(e.target)) {
+        setProvinceMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setProvinceMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [provinceMenuOpen]);
 
   // Stable identity (module-level PROVINCES) so dependent useMemos work.
   const provinces = PROVINCES;
@@ -220,19 +240,53 @@ function HeatmapControl() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 min-w-0 max-w-full">
-            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <select
-              value={selectedProvince}
-              onChange={(e) => handleSelectProvince(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none focus:border-emerald-600 shadow-2xs min-w-0 max-w-full"
+          <div className="relative" ref={provinceMenuRef}>
+            <button
+              type="button"
+              onClick={() => setProvinceMenuOpen((o) => !o)}
+              aria-haspopup="listbox"
+              aria-expanded={provinceMenuOpen}
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-400 text-xs text-slate-700 font-semibold focus:outline-none focus:border-emerald-600 shadow-2xs transition-colors cursor-pointer"
             >
-              {provinces.map((prov) => (
-                <option key={prov.id} value={prov.id}>
-                  {prov.name}
-                </option>
-              ))}
-            </select>
+              <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <span className="truncate max-w-45">{currentProvince.name}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                  provinceMenuOpen ? 'rotate-180 text-emerald-600' : ''
+                }`}
+              />
+            </button>
+
+            {provinceMenuOpen && (
+              <ul
+                role="listbox"
+                aria-label="Select province"
+                className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-1000 overflow-hidden"
+              >
+                {provinces.map((prov) => {
+                  const isSelected = prov.id === selectedProvince;
+                  return (
+                    <li key={prov.id} role="option" aria-selected={isSelected}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectProvince(prov.id);
+                          setProvinceMenuOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-emerald-50 text-emerald-700 font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 font-medium'
+                        }`}
+                      >
+                        <span className="truncate">{prov.name}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
           <button
             onClick={loadData}
@@ -248,7 +302,7 @@ function HeatmapControl() {
       {/* Main Grid: Map (2 Cols) + Active Hotspots (1 Col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map */}
-        <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-140 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
+        <div className="lg:col-span-2 h-95 sm:h-115 lg:h-140 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
           <MapSection
             key={`${currentProvince.id}-${activeCenter.join(',')}`}
             heatmap={filteredHeatmap}
@@ -276,7 +330,7 @@ function HeatmapControl() {
           subtitle={`${filteredHotspots.length} clusters in ${currentProvince.name}`}
           icon={Flame}
           iconColor="orange"
-          className="flex flex-col h-[420px] sm:h-[480px] lg:h-140"
+          className="flex flex-col h-105 sm:h-120 lg:h-140"
         >
           <div className="space-y-3 overflow-y-auto flex-1 pr-1">
             {filteredHotspots.length === 0 ? (
@@ -293,14 +347,10 @@ function HeatmapControl() {
                     ? 'bg-orange-50 text-orange-700 border-orange-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200';
                 const hsKey = hs.id || hs._id || idx;
-                const isExpanded = expandedHotspotId === hsKey;
                 return (
                   <div
                     key={hsKey}
-                    onClick={() => {
-                      handleFocusHotspot(hs);
-                      setExpandedHotspotId(isExpanded ? null : hsKey);
-                    }}
+                    onClick={() => handleFocusHotspot(hs)}
                     className="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-white hover:bg-slate-50/50 transition-all duration-150 cursor-pointer shadow-2xs group"
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -317,8 +367,6 @@ function HeatmapControl() {
                         {hs.avgTemp ?? hs.avgTemperature ? `${hs.avgTemp ?? hs.avgTemperature}°C` : 'Elevated'}
                       </span>
                     </div>
-                    {/* Phase 6: TVI breakdown + directive checklist */}
-                    {isExpanded && <HotspotDetailPanel hotspot={hs} />}
                   </div>
                 );
               })
