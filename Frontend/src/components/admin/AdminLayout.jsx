@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import AdminSidebar from './AdminSidebar';
 import AdminHeader from './AdminHeader';
 /**
@@ -10,23 +11,29 @@ import AdminHeader from './AdminHeader';
  * │ │ Main Content Area (scrollable) │
  * │ │ │
  * └──────────┴─────────────────────────────────────────┘
+ *
+ * Responsive behaviour: on mobile/tablet the sidebar is a slide-in
+ * drawer (opened from the hamburger button in AdminHeader); from lg
+ * up it is the static column it has always been.
  */
 const AdminLayout = ({ children }) => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 print:h-auto print:min-h-0 print:overflow-visible print:block print:bg-white print:p-0 print:m-0">
       {/* Left Sidebar - Fixed */}
       <div className="no-print print:hidden">
-        <AdminSidebar />
+        <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       </div>
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden print:h-auto print:min-h-0 print:overflow-visible print:block print:p-0 print:m-0">
         {/* Admin Header */}
         <div className="no-print print:hidden">
-          <AdminHeader />
+          <AdminHeader onMenuClick={() => setSidebarOpen(true)} />
         </div>
         {/* Scrollable Main Content */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth print:h-auto print:min-h-0 print:overflow-visible print:block print:p-0 print:m-0">
-          <div className="p-6 lg:p-8 print:p-0 print:m-0">{children}</div>
+          <div className="p-4 sm:p-6 lg:p-8 print:p-0 print:m-0">{children}</div>
         </main>
       </div>
     </div>

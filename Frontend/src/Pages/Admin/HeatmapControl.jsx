@@ -219,13 +219,13 @@ function HeatmapControl() {
             Live urban heat intensity, cluster hotspots, and geolocated citizen reports
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-3.5 h-3.5 text-slate-400" />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 min-w-0 max-w-full">
+            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <select
               value={selectedProvince}
               onChange={(e) => handleSelectProvince(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none focus:border-emerald-600 shadow-2xs"
+              className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 font-semibold focus:outline-none focus:border-emerald-600 shadow-2xs min-w-0 max-w-full"
             >
               {provinces.map((prov) => (
                 <option key={prov.id} value={prov.id}>
@@ -248,7 +248,7 @@ function HeatmapControl() {
       {/* Main Grid: Map (2 Cols) + Active Hotspots (1 Col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map */}
-        <div className="lg:col-span-2 h-140 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
+        <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-140 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
           <MapSection
             key={`${currentProvince.id}-${activeCenter.join(',')}`}
             heatmap={filteredHeatmap}
@@ -276,7 +276,7 @@ function HeatmapControl() {
           subtitle={`${filteredHotspots.length} clusters in ${currentProvince.name}`}
           icon={Flame}
           iconColor="orange"
-          className="flex flex-col h-140"
+          className="flex flex-col h-[420px] sm:h-[480px] lg:h-140"
         >
           <div className="space-y-3 overflow-y-auto flex-1 pr-1">
             {filteredHotspots.length === 0 ? (

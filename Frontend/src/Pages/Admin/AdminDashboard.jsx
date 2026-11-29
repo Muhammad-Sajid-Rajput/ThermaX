@@ -314,7 +314,7 @@ function AdminDashboard() {
       {/* Row 2: Visual Command Center (Interactive Map + Hotspots Feed) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map (2 Cols) */}
-        <div className="lg:col-span-2 h-135 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
+        <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-135 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
           <MapSection
             heatmap={mapHeatmap}
             hotspots={mapHotspots}
@@ -342,7 +342,7 @@ function AdminDashboard() {
             subtitle={`${mapHotspots.length} active spatial clusters`}
             icon={Flame}
             iconColor="orange"
-            className="h-135 flex flex-col"
+            className="h-[420px] sm:h-[480px] lg:h-135 flex flex-col"
           >
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {mapHotspots.length === 0 ? (

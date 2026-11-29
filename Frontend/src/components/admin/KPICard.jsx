@@ -67,7 +67,7 @@ const KPICard = ({
     <div
       onClick={onClick}
       className={`
-relative overflow-hidden rounded-2xl border p-6 bg-white
+relative overflow-hidden rounded-2xl border p-4 sm:p-6 bg-white
 ${config.border}
 transition-all duration-300 ease-out
 hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-lg
@@ -79,25 +79,25 @@ ${onClick ? 'cursor-pointer' : ''}`}
         className={`absolute -top-10 -right-10 w-32 h-32 rounded-full ${config.bg} blur-3xl opacity-60`}
       ></div>
       <div className="relative z-10">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <p className="text-sm font-medium text-slate-500 uppercase tracking-wider">
+        <div className="flex items-start justify-between gap-2 mb-4">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-medium text-slate-500 uppercase tracking-wider">
               {title}
             </p>
-            <p className="text-3xl font-bold text-slate-900 mt-1 tracking-tight">
+            <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight break-words">
               {value}
             </p>
           </div>
           <div
-            className={`p-3 rounded-xl ${config.iconBg} ${config.iconColor}`}
+            className={`p-2.5 sm:p-3 rounded-xl ${config.iconBg} ${config.iconColor} shrink-0`}
           >
-            <Icon className="w-6 h-6" />
+            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
         </div>
         {change && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span
-              className={`flex items-center gap-1 text-sm font-medium ${getTrendColor()}`}
+              className={`flex items-center gap-1 text-sm font-medium break-words ${getTrendColor()}`}
             >
               {getTrendIcon()}
               {change}
