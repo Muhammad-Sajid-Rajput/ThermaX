@@ -1075,7 +1075,7 @@ export default function AreaInsights() {
             </div>
 
             {/* Directive & 48-Hour Activity Grid */}
-            <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start print:p-3.5 print:gap-3.5">
+            <div className="p-5 grid grid-cols-1 lg:grid-cols-12 print:grid-cols-12 gap-5 items-start print:p-3.5 print:gap-3.5">
               {/* Left Column: Primary Directive */}
               <div className="lg:col-span-7 xl:col-span-8 space-y-3 print:col-span-7 print:space-y-2">
                 <div>
@@ -1130,14 +1130,14 @@ export default function AreaInsights() {
               {/* Right Column: 48-Hour Surveillance Detail */}
               {data.escalation && (
                 <div className="lg:col-span-5 xl:col-span-4 bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3 print:col-span-5 print:p-2.5 print:space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between flex-wrap gap-1">
                     <div className="flex items-center gap-2">
                       <Radio className="w-4 h-4 text-emerald-600 animate-pulse" />
                       <span className="text-xs font-bold text-slate-900 uppercase tracking-wider print:text-[10.5px]">
                         Recent Activity (Past 48 Hours)
                       </span>
                     </div>
-                    <span className="text-[10px] text-slate-500 font-mono">
+                    <span className="text-[10px] text-slate-500 font-mono whitespace-nowrap shrink-0">
                       {data.escalation.last48hCount ?? 0} reports in 48h
                     </span>
                   </div>
@@ -1181,11 +1181,11 @@ export default function AreaInsights() {
                     {data.escalation.outlierNotifications &&
                       (data.escalation.outlierNotifications.extreme_contradiction > 0 ||
                         data.escalation.outlierNotifications.enrichment_failed > 0) ? (
-                      <span className="text-amber-700 font-mono">
+                      <span className="text-amber-700 font-mono whitespace-nowrap shrink-0">
                         {(data.escalation.outlierNotifications.extreme_contradiction || 0) + (data.escalation.outlierNotifications.enrichment_failed || 0)} Flagged
                       </span>
                     ) : (
-                      <span className="text-slate-600 font-mono font-medium">
+                      <span className="text-slate-600 font-mono font-medium whitespace-nowrap shrink-0">
                         {data.escalation.outlierNotifications ? '0 Outlier Flags Detected' : 'No Flags Detected'}
                       </span>
                     )}
@@ -1406,7 +1406,7 @@ export default function AreaInsights() {
           </section>
 
           {/* SECTION 4: Visual Analytics & Meteorological Trajectory */}
-          <section className="space-y-4 print:space-y-2.5 print-break-inside-avoid">
+          <section className="space-y-4 print:space-y-2.5">
             {/* Visual Analytics 3 Cards */}
             <AnalyticsSection
               charts={analyticsCharts}
@@ -1765,7 +1765,7 @@ export default function AreaInsights() {
 
           {/* SECTION 6: Unified Operational Municipal Heat Action Plan */}
           {synthesizedPlan.length > 0 && (
-            <section className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs print:border-slate-300 print:shadow-none print-break-inside-avoid">
+            <section className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs print:border-slate-300 print:shadow-none">
               <header className="p-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-slate-900 text-xs font-bold flex items-center gap-2">

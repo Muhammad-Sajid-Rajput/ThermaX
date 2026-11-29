@@ -106,7 +106,7 @@ const TrendChart = ({ trend = [], onBarClick }) => {
       </div>
       <div className="hidden print:block w-full">
         <AreaChart
-          width={210}
+          width={325}
           height={125}
           data={data}
           margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
@@ -209,7 +209,7 @@ const SeverityChart = ({ severity = [], onBarClick }) => {
         </ResponsiveContainer>
       </div>
       <div className="hidden print:block w-full">
-        {renderBarChart(210)}
+        {renderBarChart(325)}
       </div>
     </>
   );
