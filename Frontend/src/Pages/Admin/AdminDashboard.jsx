@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  KPICard,
-  AdminPanel,
-  StatusBadge,
-} from '../../components/admin';
+import { KPICard, AdminPanel } from '../../components/admin';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -32,33 +28,6 @@ import {
   markNotificationRead,
   formatTimestamp,
 } from '../../services/api';
-
-// Sparkline chart component
-const Sparkline = ({ data = [10, 15, 12, 18, 20, 25], color = '#10B981' }) => {
-  const safeData = data.length > 1 ? data : [data[0] || 0, data[0] || 1];
-  const max = Math.max(...safeData);
-  const min = Math.min(...safeData);
-  const range = max - min || 1;
-  const points = safeData
-    .map((value, index) => {
-      const x = (index / (safeData.length - 1)) * 100;
-      const y = 100 - ((value - min) / range) * 100;
-      return `${x},${y}`;
-    })
-    .join(' ');
-  return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-12">
-      <polyline
-        fill="none"
-        stroke={color}
-        strokeWidth="2.5"
-        points={points}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-};
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -159,7 +128,7 @@ function AdminDashboard() {
       });
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
-      toast.error('Failed to synchronize with server.');
+      toast.error('Could not load dashboard data.');
     } finally {
       setLoading(false);
     }
@@ -231,11 +200,7 @@ function AdminDashboard() {
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200">
               <Shield className="w-5 h-5" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Admin Command Center</h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Live Monitoring
-            </span>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Admin Dashboard</h1>
             {unreadNotifications.length > 0 && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
@@ -264,39 +229,30 @@ function AdminDashboard() {
           title="PENDING AUTO-QC"
           value={stats.pendingReports}
           change={stats.pendingReports > 0 ? 'Queued for automated QC' : 'Queue clear'}
-          changeType={stats.pendingReports > 0 ? 'up' : 'down'}
-          trend="awaiting scheduler tick"
+          changeType="neutral"
           icon={FileText}
           color="orange"
           glow={stats.pendingReports > 0}
-        >
-          <Sparkline data={[5, 8, 4, 10, stats.pendingReports]} color="#f97316" />
-        </KPICard>
+        />
 
         <KPICard
-          title="CRITICAL HOTSPOTS (TEMP-SEVERITY)"
+          title="CRITICAL HOTSPOTS (BY SEVERITY)"
           value={stats.criticalHotspots}
           change={`${stats.activeHotspots} total active · ${stats.criticalRiskTierHotspots ?? 0} TVI-critical`}
           changeType="neutral"
-          trend="spatial clusters"
           icon={Flame}
           color="red"
           glow={stats.criticalHotspots > 0}
-        >
-          <Sparkline data={[2, 4, 3, stats.criticalHotspots]} color="#ef4444" />
-        </KPICard>
+        />
 
         <KPICard
           title="REGISTERED CITIZENS"
           value={stats.totalUsers}
           change={`${stats.activeUsers} active accounts`}
           changeType="up"
-          trend="verified users"
           icon={Users}
           color="green"
-        >
-          <Sparkline data={[stats.activeUsers, stats.totalUsers]} color="#10B981" />
-        </KPICard>
+        />
 
         <KPICard
           title="TOTAL CITIZEN REPORTS"
@@ -306,12 +262,10 @@ function AdminDashboard() {
           trend="all time"
           icon={Activity}
           color="blue"
-        >
-          <Sparkline data={[stats.rejectedReports, stats.approvedReports, stats.totalReports]} color="#3b82f6" />
-        </KPICard>
+        />
       </div>
 
-      {/* Row 2: Visual Command Center (Interactive Map + Hotspots Feed) */}
+      {/* Row 2: Map + Hotspots Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map (2 Cols) */}
         <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-135 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
@@ -319,7 +273,7 @@ function AdminDashboard() {
             heatmap={mapHeatmap}
             hotspots={mapHotspots}
             reports={mapReports}
-            title="Urban Heat Map: Pakistan (All)"
+            title="Urban Heat Map: Pakistan"
             initialCenter={[30.3753, 69.3451]}
             initialZoom={5.5}
             showHeatmap={true}
@@ -350,7 +304,7 @@ function AdminDashboard() {
                   <Flame className="w-10 h-10 stroke-1 text-slate-300 mb-2" />
                   <p className="text-sm font-semibold text-slate-600">No Active Hotspots</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    No critical heat clusters detected in current spatial monitoring.
+                    No critical heat clusters detected.
                   </p>
                 </div>
               ) : (
@@ -441,7 +395,7 @@ function AdminDashboard() {
           {notifications.length > 0 && (
             <AdminPanel
               title={`Outlier Review Queue (${unreadNotifications.length} unread)`}
-              subtitle="Autonomous pipeline flagged outlier reports for human review (extreme temperature gaps or enrichment errors)."
+              subtitle="Reports flagged for human review: extreme temperature gaps or enrichment errors."
               icon={AlertTriangle}
               iconColor="red"
               action
@@ -511,7 +465,7 @@ function AdminDashboard() {
           {enrichmentFailures.length > 0 && (
             <AdminPanel
               title={`ML Enrichment Failures (${enrichmentFailures.length})`}
-              subtitle="Reports whose enrichment trigger failed after 3 retries. The ML scheduler will pick up pending reports on its next tick; retry now or dismiss."
+              subtitle="Reports whose enrichment failed after 3 attempts. The scheduler will pick them up on its next run. Retry now or dismiss."
               icon={AlertTriangle}
               iconColor="yellow"
             >
@@ -572,7 +526,7 @@ function AdminDashboard() {
           ) : pendingReports.length === 0 ? (
             <div className="text-center py-10 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
               <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
-              <p className="text-sm text-slate-800 font-bold">Queue is Clean!</p>
+              <p className="text-sm text-slate-800 font-bold">Queue is clear</p>
               <p className="text-xs text-slate-500 mt-0.5">
                 All community heat reports have been processed.
               </p>
@@ -613,9 +567,6 @@ function AdminDashboard() {
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 ml-3">
-                      <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">
-                        Awaiting Auto-QC
-                      </span>
                       <button
                         onClick={() =>
                           navigate('/admin/reports', {
