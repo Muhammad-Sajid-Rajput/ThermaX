@@ -696,9 +696,9 @@ export default function AreaInsights() {
     );
   }, [data, priorityActions, scopeMode]);
 
-  // Mapped data for the 3 visual analytics cards: Report Trend, Severity Mix, Area Heat Index
+  // Mapped data for the 2 visual analytics cards: Report Trend, Severity Mix
   const analyticsCharts = useMemo(() => {
-    if (!data) return { trend: [], severity: [], hotspotGrowth: [] };
+    if (!data) return { trend: [], severity: [] };
 
     // 1. Trend: map volumeSeries
     const trend = (data.volumeSeries || []).map((v) => ({
@@ -713,32 +713,7 @@ export default function AreaInsights() {
       count: s.count ?? 0,
     }));
 
-    // 3. Hotspot Growth / Area Heat Index: map top hotspots
-    const hotspotGrowth = (data.hotspots || []).slice(0, 6).map((h) => {
-      const tier = (h.riskTier || 'unknown').toLowerCase();
-      const priority =
-        tier === 'critical'
-          ? 'Critical'
-          : tier === 'high'
-            ? 'High'
-            : tier === 'moderate'
-              ? 'Moderate'
-              : tier === 'low'
-                ? 'Low'
-                : 'Unscored';
-
-      const isUnscored = h.tvi == null;
-      const score = !isUnscored ? Math.round(h.tvi * 100) : null;
-
-      return {
-        area: formatClusterLocation(h, h.clusterId || 'Zone', scopeMode),
-        growth: score,
-        isUnscored,
-        priority: isUnscored ? 'Unscored' : priority,
-      };
-    });
-
-    return { trend, severity, hotspotGrowth };
+    return { trend, severity };
   }, [data, scopeMode]);
 
   const receptorMap = useMemo(() => {
@@ -783,9 +758,6 @@ export default function AreaInsights() {
               Area Heat Insights &amp; Action Plan
             </h1>
           </div>
-          <p className="text-xs text-slate-500">
-            Clear heat risk summaries, danger zones, and practical steps for local authorities.
-          </p>
         </div>
 
         <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -832,14 +804,6 @@ export default function AreaInsights() {
             >
               Province Scope
             </button>
-          </div>
-
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
-              {scopeMode === 'city'
-                ? 'Search any city or district across Pakistan'
-                : 'Showing combined heat data across the entire province'}
-            </span>
           </div>
         </div>
 
@@ -1058,9 +1022,6 @@ export default function AreaInsights() {
                 {data.scope?.province}
               </span>
             )}
-            <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-medium">
-              Past {data?.scope?.days || days} days
-            </span>
           </div>
         </div>
       </section>
@@ -1111,48 +1072,6 @@ export default function AreaInsights() {
                   </p>
                 </div>
               </div>
-
-              {/* 48-Hour Surveillance Status Chip */}
-              {data.escalation && (
-                <div
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-2 shadow-2xs print:border-slate-300 ${
-                    data.escalation.status === 'ESCALATE'
-                      ? 'bg-red-50 border-red-200 text-red-900'
-                      : data.escalation.status === 'WATCH'
-                        ? 'bg-amber-50 border-amber-200 text-amber-900'
-                        : data.escalation.status === 'NO_RECENT_DATA'
-                          ? 'bg-slate-100 border-slate-200 text-slate-700'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    {data.escalation.status === 'ESCALATE' ? (
-                      <>
-                        <span className="animate-ping absolute inline-flex h-3 w-3 rounded-full bg-red-400 opacity-75" />
-                        <ShieldAlert className="w-4 h-4 text-red-600 relative z-10" />
-                      </>
-                    ) : data.escalation.status === 'WATCH' ? (
-                      <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    ) : (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    )}
-                  </div>
-                  <div className="flex flex-col text-left">
-                    <span className="text-[10px] uppercase tracking-wider leading-none text-slate-500">
-                      48-Hour Alert
-                    </span>
-                    <span className="text-xs leading-tight font-extrabold text-slate-900">
-                      {data.escalation.status === 'ESCALATE'
-                        ? 'High Surge Alert'
-                        : data.escalation.status === 'WATCH'
-                          ? 'Watch Status Active'
-                          : data.escalation.status === 'NO_RECENT_DATA'
-                            ? 'All Quiet (0 recent reports)'
-                            : 'Normal Baseline'}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Directive & 48-Hour Activity Grid */}
@@ -1184,13 +1103,6 @@ export default function AreaInsights() {
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
                       <Building2 className="w-3.5 h-3.5 text-emerald-600" />
                       <span>Suggested lead: <strong className="text-slate-900 font-semibold">{data.actionPlan[0].owner}</strong></span>
-                    </span>
-                  )}
-
-                  {data.actionPlan?.[0]?.costBand && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
-                      <Activity className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Budget: <strong className="text-slate-900 font-semibold uppercase">{data.actionPlan[0].costBand} Cost</strong></span>
                     </span>
                   )}
 
@@ -1321,9 +1233,6 @@ export default function AreaInsights() {
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
                   {data.summary?.totalReports ?? 0}
                 </p>
-                <p className="text-[10px] print:text-[9px] text-slate-400 mt-1 print:mt-0.5 truncate">
-                  Verified citizen reports
-                </p>
               </div>
 
               {/* Average Temperature */}
@@ -1360,9 +1269,7 @@ export default function AreaInsights() {
                     <span className="text-[10px] print:text-[9px] text-slate-400">
                       Province baseline: {data.baseline.cityAvgTemp}°C
                     </span>
-                  ) : (
-                    <span className="text-[10px] print:text-[9px] text-slate-400">Observed mean reading</span>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
@@ -1375,9 +1282,6 @@ export default function AreaInsights() {
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
                   {data.summary?.peakTemp != null ? `${data.summary.peakTemp}°C` : 'N/A'}
                 </p>
-                <p className="text-[10px] print:text-[9px] text-slate-400 mt-1 print:mt-0.5 truncate">
-                  Highest verified reading
-                </p>
               </div>
 
               {/* Active Hotspots */}
@@ -1389,9 +1293,6 @@ export default function AreaInsights() {
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
                   {data.summary?.activeHotspots ?? 0}
                 </p>
-                <p className="text-[10px] print:text-[9px] text-slate-400 mt-1 print:mt-0.5 truncate">
-                  High-heat clusters identified
-                </p>
               </div>
 
               {/* Critical Hotspots */}
@@ -1402,9 +1303,6 @@ export default function AreaInsights() {
                 </div>
                 <p className="text-2xl print:text-xl font-extrabold text-red-600 font-mono">
                   {data.summary?.criticalHotspots ?? 0}
-                </p>
-                <p className="text-[10px] print:text-[9px] text-slate-400 mt-1 print:mt-0.5 truncate">
-                  Severe risk zones
                 </p>
               </div>
             </div>
@@ -1426,13 +1324,10 @@ export default function AreaInsights() {
                   </p>
                 </div>
               </div>
-              <span className="no-print text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100/80 text-emerald-800 border border-emerald-300/60 uppercase tracking-wider">
-                Key Priorities
-              </span>
             </header>
 
             {/* 3 Operational Focus Pillars */}
-            <div className="grid grid-cols-1 md:grid-cols-3 print-grid-3 gap-3.5 print:gap-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 print-grid-2 gap-3.5 print:gap-2">
               {/* Pillar 1: Spatial Epicenter */}
               <article className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs space-y-2.5 print:space-y-1 flex flex-col justify-between print:border-slate-300">
                 <div>
@@ -1454,9 +1349,6 @@ export default function AreaInsights() {
                       'Heat reports are scattered across the area without one single extreme danger cluster.'
                     )}
                   </p>
-                </div>
-                <div className="pt-2 print:pt-1 border-t border-slate-100 text-[11px] print:text-[10px] font-medium text-emerald-800 bg-emerald-50/60 p-2 print:p-1.5 rounded-lg">
-                  🎯 <strong>What to do:</strong> Send water tankers and set up shaded drinking stations here first.
                 </div>
               </article>
 
@@ -1487,40 +1379,6 @@ export default function AreaInsights() {
                       'No sustained 2-hour window above 38°C detected in the current observation period.'
                     )}
                   </p>
-                </div>
-                <div className="pt-2 print:pt-1 border-t border-slate-100 text-[11px] print:text-[10px] font-medium text-amber-800 bg-amber-50/60 p-2 print:p-1.5 rounded-lg">
-                  ⏱️ <strong>Safety Rule:</strong> {data.dangerWindow?.window
-                    ? 'Provide shade and water breaks for outdoor workers; avoid outdoor school activities during peak heat.'
-                    : 'Continue routine heat monitoring across standard operational shifts.'}
-                </div>
-              </article>
-
-              {/* Pillar 3: Sensitive Receptors & Places at Risk */}
-              <article className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs space-y-2.5 print:space-y-1 flex flex-col justify-between print:border-slate-300">
-                <div>
-                  <div className="flex items-center justify-between mb-2 print:mb-1">
-                    <span className="text-[10px] print:text-[9px] font-extrabold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200">
-                      Places at Risk
-                    </span>
-                    <Building2 className="w-4 h-4 print:w-3 print:h-3 text-sky-600" />
-                  </div>
-                  <h3 className="text-sm print:text-xs font-bold text-slate-900">
-                    {data.receptorFlags && data.receptorFlags.length > 0
-                      ? `${data.receptorFlags.length} Crowded Public Places Nearby`
-                      : 'General Public Safety'}
-                  </h3>
-                  <p className="text-xs print:text-[10.5px] text-slate-600 mt-1 leading-relaxed">
-                    {data.receptorFlags && data.receptorFlags.length > 0 ? (
-                      <>
-                        Heat zones are close to public schools, medical clinics, bus terminals, and busy labor markets.
-                      </>
-                    ) : (
-                      'No direct school or hospital overlaps detected in active clusters. Focus remains on general outdoor workers and commuters.'
-                    )}
-                  </p>
-                </div>
-                <div className="pt-2 print:pt-1 border-t border-slate-100 text-[11px] print:text-[10px] font-medium text-sky-800 bg-sky-50/60 p-2 print:p-1.5 rounded-lg">
-                  🛡️ <strong>Key Action:</strong> Ensure backup generators are ready at clinics, and set up shaded drinking water stands at bus stops.
                 </div>
               </article>
             </div>
@@ -1565,12 +1423,6 @@ export default function AreaInsights() {
                   </h3>
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
-                  {data.dangerWindow?.window && (
-                    <span className="inline-flex items-center gap-1.5 text-[11px] print:text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-100/90 text-red-800 border border-red-300">
-                      <Clock className="w-3 h-3 text-red-600" />
-                      Peak Heat Hours: {data.dangerWindow.window} (High of {data.dangerWindow.peakMeanTemp}°C)
-                    </span>
-                  )}
                   {data.dangerWindow?.reason === 'insufficient-data' && (
                     <span className="text-[10px] text-slate-400 italic">
                       Not enough readings to determine peak hours
@@ -1662,14 +1514,6 @@ export default function AreaInsights() {
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
                       Daily Average Temperature
                     </span>
-                    {data.baseline?.areaAvgTempDelta != null && (
-                      <span className="text-[11px] print:text-[10px] font-medium text-slate-600">
-                        Difference vs {data.scope?.province || data.scope?.city} baseline:{' '}
-                        <strong className={data.baseline.areaAvgTempDelta > 0 ? 'text-red-600' : 'text-blue-600'}>
-                          {data.baseline.areaAvgTempDelta > 0 ? `+${data.baseline.areaAvgTempDelta}` : data.baseline.areaAvgTempDelta}°C
-                        </strong>
-                      </span>
-                    )}
                   </div>
                 </>
               )}
@@ -1733,9 +1577,6 @@ export default function AreaInsights() {
                   <p className="text-[11px] text-slate-500">
                     Sorted from highest to lowest heat risk.
                   </p>
-                </div>
-                <div className="text-[11px] print:text-[10px] text-slate-500 font-mono bg-slate-50 border border-slate-200 px-2.5 py-1 print:py-0.5 rounded-lg">
-                  Active Model: <strong className="text-slate-800">{data.dataQuality?.hotspotRunId ? 'Active' : 'Live Report Run'}</strong>
                 </div>
               </div>
 
@@ -1889,13 +1730,7 @@ export default function AreaInsights() {
                       <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
                       Detailed Area Summaries &amp; Safety Instructions
                     </h3>
-                    <p className="text-[11px] text-slate-500">
-                      Clear action guidelines for city teams and public safety advice for each active heat zone.
-                    </p>
                   </div>
-                  <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100/70 text-emerald-800 border border-emerald-300">
-                    {data.hotspots.length} Active {data.hotspots.length === 1 ? 'Heat Zone' : 'Heat Zones'}
-                  </span>
                 </header>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 dossier-grid print-grid-2 gap-4 print:gap-2.5">
@@ -1937,13 +1772,7 @@ export default function AreaInsights() {
                     <Activity className="w-4 h-4 text-emerald-600" />
                     City Heat Action Plan
                   </h3>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Step-by-step actions for municipal teams, emergency workers, and health departments.
-                  </p>
                 </div>
-                <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0">
-                  {synthesizedPlan.length} Action {synthesizedPlan.length === 1 ? 'Step' : 'Steps'}
-                </span>
               </header>
 
               <div className="p-4 print:p-2.5">
@@ -1996,23 +1825,15 @@ export default function AreaInsights() {
                               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                                 {action.text}
                               </p>
-                              {action.evidence && (
-                                <p className="text-[10.5px] text-slate-500 italic mt-1.5 leading-snug">
-                                  {action.evidence}
-                                </p>
-                              )}
                             </div>
                           </div>
 
                           {/* Geographic Target Locations & Timing */}
                           <div className="pt-2.5 border-t border-slate-100 space-y-1.5 text-xs">
-                            <div className="flex items-center justify-between text-slate-700">
+                            <div className="flex items-center text-slate-700">
                               <span className="flex items-center gap-1 font-bold">
                                 <MapPin className="w-3.5 h-3.5 text-red-500 shrink-0" />
                                 Target Areas ({action.hotspotCount}):
-                              </span>
-                              <span className="text-[11px] font-medium text-slate-500 font-mono">
-                                {action.timeline}
                               </span>
                             </div>
                             {action.targetLocations.length > 0 ? (
@@ -2041,18 +1862,6 @@ export default function AreaInsights() {
                   })}
                 </div>
 
-                {/* Operational Guidance Footnote */}
-                <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] print:text-[9.5px] text-slate-500">
-                  <span className="flex items-center gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>Actions are prioritized by heat severity and population density. Cost estimates are provided for planning.</span>
-                  </span>
-                  {data.dangerWindow && data.dangerWindow.window && (
-                    <span className="font-mono text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 shrink-0">
-                      Peak Danger Hours: {data.dangerWindow.window} (Pause outdoor labor)
-                    </span>
-                  )}
-                </div>
               </div>
             </section>
           )}
@@ -2068,18 +1877,8 @@ export default function AreaInsights() {
                 <div>
                   <h4 className="text-xs font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
                     <span>Data Summary &amp; Verification Notes</span>
-                    <span className="text-[10px] font-normal text-slate-400 print:hidden">• Quality Control Audit</span>
                   </h4>
                 </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 text-[10px] print:text-[8.5px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
-                  100% Verified Citizen Reports
-                </span>
-                <span className="text-[10px] print:text-[8.5px] font-medium px-2 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 hidden sm:inline-block">
-                  Quality Checked
-                </span>
               </div>
             </div>
 
@@ -2113,9 +1912,6 @@ export default function AreaInsights() {
                     {data.scope?.briefRef || 'HTX-BRIEF'}
                   </strong>
                 </div>
-                <span className="text-[9px] text-slate-400 block mt-1.5">
-                  Official Brief Reference
-                </span>
               </div>
 
               {/* Tile 2: Total Reports */}
@@ -2165,9 +1961,6 @@ export default function AreaInsights() {
                     <span>100% Verified Reports</span>
                   </div>
                 </div>
-                <span className="text-[9px] text-slate-400 block mt-1.5">
-                  Quality Checked
-                </span>
               </div>
 
               {/* Tile 5: Analysis Run */}
@@ -2198,9 +1991,6 @@ export default function AreaInsights() {
                     {data.dataQuality?.hotspotRunId || 'Live Pipeline'}
                   </strong>
                 </div>
-                <span className="text-[9px] text-slate-400 block mt-1.5">
-                  Cluster Model Pipeline
-                </span>
               </div>
             </div>
 
@@ -2213,11 +2003,6 @@ export default function AreaInsights() {
                 </strong>{' '}
                 across {data.scope?.province || data.scope?.city || 'Sindh'} during the same time period.
               </p>
-              <div className="flex items-center gap-1.5 font-mono text-[9.5px] print:text-[8px] text-slate-400 shrink-0">
-                <span>ThermaX Intelligence</span>
-                <span>•</span>
-                <span>Official Verification Stamp</span>
-              </div>
             </div>
           </footer>
         </main>

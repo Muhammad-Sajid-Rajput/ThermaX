@@ -451,14 +451,14 @@ const MapSection = ({
   const [layers, setLayers] = useState({
     heat: showHeatmap && (focus === 'heatmap' || !focus),
     hotspots: showHotspots && (focus === 'hotspots' || !focus),
-    reports: showMarkers && (!focus || focus === 'reports'),
+    reports: showMarkers && focus === 'reports',
   });
 
   useEffect(() => {
     setLayers({
       heat: showHeatmap && (focus === 'heatmap' || !focus),
       hotspots: showHotspots && (focus === 'hotspots' || !focus),
-      reports: showMarkers && (!focus || focus === 'reports'),
+      reports: showMarkers && focus === 'reports',
     });
   }, [showHeatmap, showHotspots, showMarkers, focus]);
 
