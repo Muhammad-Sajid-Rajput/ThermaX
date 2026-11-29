@@ -144,15 +144,16 @@ export const AuthProvider = ({ children }) => {
     return unsubscribe;
   }, []);
 
-  // Persist session & prompt for location on login
+  // Persist session & sync location only if already permitted (modal handles prompting)
   useEffect(() => {
     if (state.isAuthenticated && state.token && state.user) {
       authStorage.setToken(state.token);
       authStorage.setCurrentUser(state.user);
-      // Immediately prompt for location after login
-      useUserLocationStore.getState().requestLocation({ force: true });
+      useUserLocationStore.getState().openPrompt();
+      useUserLocationStore.getState().requestLocation({ onlyIfGranted: true });
     } else if (!state.isAuthenticated && !state.isLoading) {
       authStorage.clearAuth();
+      useUserLocationStore.getState().clearLocation();
     }
   }, [state.isAuthenticated, state.isLoading, state.token, state.user]);
 

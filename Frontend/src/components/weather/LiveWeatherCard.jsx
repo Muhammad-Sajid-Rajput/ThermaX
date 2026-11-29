@@ -8,6 +8,7 @@ import {
   MapPinOff,
 } from 'lucide-react';
 import useLocationWeather from '../../hooks/data/useLocationWeather';
+import useUserLocationStore from '../../stores/userLocationStore';
 
 export default function LiveWeatherCard({ className = '' }) {
   const {
@@ -47,9 +48,15 @@ export default function LiveWeatherCard({ className = '' }) {
         <button
           type="button"
           onClick={() =>
-            requestLocation({ force: true }).then(() => refetchWeather())
+            requestLocation({ force: true }).then((res) => {
+              if (res?.lat) {
+                refetchWeather();
+              } else {
+                useUserLocationStore.getState().openPrompt();
+              }
+            })
           }
-          className="shrink-0 p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"
+          className="shrink-0 p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
           title="Refresh location and weather"
         >
           <Navigation className="w-4 h-4" />

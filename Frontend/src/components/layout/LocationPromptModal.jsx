@@ -1,102 +1,135 @@
 import React, { useState, useEffect } from 'react';
-import { Navigation, MapPin, Lock, Loader2, X } from 'lucide-react';
+import {
+  Navigation,
+  MapPin,
+  SlidersHorizontal,
+  Loader2,
+  X,
+  Smartphone,
+  Laptop,
+} from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import useUserLocationStore from '../../stores/userLocationStore';
 
 /**
  * Post-login location prompt modal.
- * Only displays for authenticated users when their location is off / not yet granted.
- * Clicking "Enable Location" invokes native browser geolocation to prompt the user
- * and automatically enables coordinates.
+ * Shows only for authenticated users when location is off / not yet enabled.
+ * Works across mobile (iOS Safari, Android Chrome) and desktop/laptop browsers.
  */
 export default function LocationPromptModal() {
   const { isAuthenticated } = useAuth();
   const lat = useUserLocationStore((s) => s.lat);
   const lng = useUserLocationStore((s) => s.lng);
   const status = useUserLocationStore((s) => s.status);
+  const error = useUserLocationStore((s) => s.error);
+  const promptDismissed = useUserLocationStore((s) => s.promptDismissed);
+  const setPromptDismissed = useUserLocationStore((s) => s.setPromptDismissed);
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
 
-  const [isDismissed, setIsDismissed] = useState(() => {
-    return sessionStorage.getItem('thermax_location_prompt_dismissed') === 'true';
-  });
   const [isEnabling, setIsEnabling] = useState(false);
 
   const hasCoords = lat != null && lng != null;
+  const shouldShow =
+    isAuthenticated && !(hasCoords && status === 'ready') && !promptDismissed;
 
-  // Listen for browser permission change (e.g. user toggles 🔒 lock icon to Allow)
+  // Listen for browser permission toggles (e.g. toggling Location ON in URL bar menu)
+  // and tab focus return (e.g. turning ON phone/Windows GPS in Settings and returning).
   useEffect(() => {
+    if (!shouldShow) return undefined;
+
+    let permStatus = null;
+    const handlePermChange = () => {
+      if (permStatus?.state === 'granted') {
+        requestLocation({ force: true });
+      } else if (permStatus?.state === 'denied') {
+        useUserLocationStore.setState({
+          status: 'denied',
+          error: 'Location permission denied',
+        });
+      }
+    };
+
     if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
-      let permStatus;
       navigator.permissions
         .query({ name: 'geolocation' })
         .then((perm) => {
           permStatus = perm;
-          const handleChange = () => {
-            if (perm.state === 'granted') {
-              requestLocation({ force: true });
-            }
-          };
-          perm.addEventListener('change', handleChange);
+          if (perm.state === 'granted') {
+            requestLocation({ force: true });
+          } else if (perm.state === 'denied') {
+            useUserLocationStore.setState({
+              status: 'denied',
+              error: 'Location permission denied',
+            });
+          }
+          perm.addEventListener('change', handlePermChange);
         })
         .catch(() => {});
-
-      return () => {
-        if (permStatus) {
-          permStatus.onchange = null;
-        }
-      };
     }
-  }, [requestLocation]);
 
-  // Only display for authenticated users whose location is off / not ready
-  if (!isAuthenticated) return null;
-  if (hasCoords && status === 'ready') return null;
-  if (isDismissed) return null;
+    const handleReturnToTab = () => {
+      if (document.visibilityState === 'hidden') return;
+      requestLocation({ onlyIfGranted: true });
+    };
+
+    window.addEventListener('focus', handleReturnToTab);
+    document.addEventListener('visibilitychange', handleReturnToTab);
+
+    return () => {
+      if (permStatus) {
+        permStatus.removeEventListener('change', handlePermChange);
+      }
+      window.removeEventListener('focus', handleReturnToTab);
+      document.removeEventListener('visibilitychange', handleReturnToTab);
+    };
+  }, [shouldShow, requestLocation]);
+
+  if (!shouldShow) return null;
 
   const handleEnableLocation = async () => {
     setIsEnabling(true);
     try {
       const res = await requestLocation({ force: true });
-      if (res?.lat && res?.lng) {
+      if (res?.lat != null && res?.lng != null) {
         toast.success(
           res.cityName
             ? `Location enabled: ${res.cityName}`
             : 'Location enabled successfully!',
           { icon: '📍', id: 'geo-enabled-toast' }
         );
-      } else {
-        if (status === 'denied') {
-          toast.error(
-            'Location is blocked in browser settings. Please allow access via the 🔒 lock icon.',
-            { id: 'geo-denied-toast' }
-          );
-        }
+        return;
       }
-    } catch (err) {
-      console.error('Error enabling location:', err);
+
+      const latest = useUserLocationStore.getState();
+      if (latest.status === 'denied') {
+        toast.error(
+          'Location is set to "Not allowed" in your browser. Turn on Location in the address bar icon.',
+          { id: 'geo-denied-toast', duration: 5000 }
+        );
+      } else if (latest.status === 'unavailable' || latest.status === 'unsupported') {
+        toast.error(
+          latest.error || 'Please turn on Location Services in your device settings.',
+          { id: 'geo-unavailable-toast', duration: 5000 }
+        );
+      }
     } finally {
       setIsEnabling(false);
     }
   };
 
-  const handleDismiss = () => {
-    setIsDismissed(true);
-    sessionStorage.setItem('thermax_location_prompt_dismissed', 'true');
-  };
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto p-4 bg-slate-900/60 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="location-prompt-title"
     >
-      <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 text-center">
+      <div className="relative my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 text-center">
         {/* Close Button */}
         <button
           type="button"
-          onClick={handleDismiss}
+          onClick={() => setPromptDismissed(true)}
           className="absolute top-4 right-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer"
           title="Dismiss for now"
           aria-label="Close"
@@ -104,12 +137,11 @@ export default function LocationPromptModal() {
           <X className="h-5 w-5" />
         </button>
 
-        {/* Pulse Beacon Icon */}
+        {/* Beacon Icon */}
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 shadow-inner mb-4">
           <Navigation className="h-7 w-7 text-emerald-600" />
         </div>
 
-        {/* Content */}
         <h3
           id="location-prompt-title"
           className="text-lg font-bold text-slate-900"
@@ -117,24 +149,54 @@ export default function LocationPromptModal() {
           Enable Location Access
         </h3>
         <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-          ThermaX needs your device location to provide real-time neighborhood heat
-          warnings, live weather conditions, and microclimate hotspots around your area.
+          Your location is currently off. Turn on location access to see real-time
+          heat alerts, local weather conditions, and nearby hotspots.
         </p>
 
-        {/* Browser Blocked Warning Guide */}
+        {/* Browser Blocked / "Not allowed" Help */}
         {status === 'denied' && (
-          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-left text-xs text-amber-900 space-y-1.5">
-            <div className="flex items-center gap-1.5 font-semibold text-amber-900">
-              <Lock className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Location is blocked in your browser</span>
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-left text-xs text-amber-950 space-y-2">
+            <div className="flex items-center gap-1.5 font-semibold">
+              <SlidersHorizontal className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Browser Location is “Not allowed”</span>
             </div>
-            <p className="text-[11px] text-amber-800 leading-relaxed">
-              To allow access: click the <strong>🔒 lock / site settings</strong> icon next to the URL in your browser address bar, set <strong>Location</strong> to <strong>Allow</strong>, and then click below.
+            <p className="text-[11px] text-amber-900 leading-relaxed">
+              Your browser blocked automatic location popups. Turn it on once:
+            </p>
+            <div className="space-y-1.5 text-[11px] text-amber-900">
+              <div className="flex items-start gap-1.5">
+                <Laptop className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Desktop / Laptop:</strong> Click the{' '}
+                  <strong>site settings icon</strong> (left of the URL) or{' '}
+                  <strong>pin icon</strong> (right of URL), switch{' '}
+                  <strong>Location</strong> ON, and ensure Windows/Mac Location is ON.
+                </span>
+              </div>
+              <div className="flex items-start gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Mobile:</strong> Tap the URL bar icon (
+                  <strong>⚙️ / aA</strong>) → <strong>Permissions / Settings</strong> →{' '}
+                  allow <strong>Location</strong>, and turn ON phone GPS.
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* OS / Device GPS Turned Off Help */}
+        {(status === 'unavailable' || status === 'unsupported') && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-left text-xs text-amber-950 space-y-1.5">
+            <p className="font-semibold">Device location is turned off</p>
+            <p className="text-[11px] text-amber-900 leading-relaxed">
+              {error ||
+                'Turn on Location / GPS in your Windows, Mac, Android, or iPhone settings, then tap the button below.'}
             </p>
           </div>
         )}
 
-        {/* Action Button */}
+        {/* Action Buttons */}
         <div className="mt-6 flex flex-col gap-2">
           <button
             type="button"
@@ -150,14 +212,18 @@ export default function LocationPromptModal() {
             ) : (
               <>
                 <MapPin className="w-4 h-4" />
-                <span>{status === 'denied' ? 'Try Enabling Location Again' : 'Enable Location'}</span>
+                <span>
+                  {status === 'denied' || status === 'unavailable'
+                    ? 'Try Enabling Location Again'
+                    : 'Enable Location'}
+                </span>
               </>
             )}
           </button>
 
           <button
             type="button"
-            onClick={handleDismiss}
+            onClick={() => setPromptDismissed(true)}
             className="text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline cursor-pointer py-1"
           >
             Remind me later

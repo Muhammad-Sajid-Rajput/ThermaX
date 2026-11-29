@@ -20,7 +20,7 @@ export default function useLocationWeather({
 
   useEffect(() => {
     if (autoLocate) {
-      requestLocation();
+      requestLocation({ onlyIfGranted: true });
     }
   }, [autoLocate, requestLocation]);
 

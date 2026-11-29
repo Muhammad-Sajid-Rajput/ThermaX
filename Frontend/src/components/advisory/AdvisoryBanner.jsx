@@ -49,7 +49,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
       return;
     }
     let cancelled = false;
-    requestLocation().then((loc) => {
+    requestLocation({ onlyIfGranted: true }).then((loc) => {
       if (!cancelled && loc?.cityName) setCity(normalizeCity(loc.cityName));
     });
     return () => {

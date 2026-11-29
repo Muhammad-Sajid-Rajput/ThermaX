@@ -8,7 +8,7 @@ export default function UserLocationInit() {
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
 
   useEffect(() => {
-    requestLocation();
+    requestLocation({ onlyIfGranted: true });
   }, [requestLocation]);
 
   return null;

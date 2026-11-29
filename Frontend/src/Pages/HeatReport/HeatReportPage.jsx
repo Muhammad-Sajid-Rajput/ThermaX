@@ -168,7 +168,7 @@ function HeatReport() {
     }));
 
   useEffect(() => {
-    requestLocation();
+    requestLocation({ onlyIfGranted: true });
   }, [requestLocation]);
 
   useEffect(() => {
