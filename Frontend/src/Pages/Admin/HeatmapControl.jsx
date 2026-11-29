@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { fetchHeatmap, fetchHotspots, fetchReports } from '../../services/api';
 
-// Static province list — module-level so its identity is stable across
+// Static province list, module-level so its identity is stable across
 // renders. (Defined inside the component it would be a fresh array every
 // render, defeating the useMemo hooks that depend on it.)
 const PROVINCES = [
@@ -254,7 +254,7 @@ function HeatmapControl() {
             heatmap={filteredHeatmap}
             hotspots={filteredHotspots}
             reports={filteredReports}
-            title={`Urban Heat Map — ${currentProvince.name}`}
+            title={`Urban Heat Map: ${currentProvince.name}`}
             initialCenter={activeCenter}
             initialZoom={activeZoom}
             showHeatmap={true}

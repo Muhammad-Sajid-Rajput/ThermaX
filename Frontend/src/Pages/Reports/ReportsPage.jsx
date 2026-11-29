@@ -20,7 +20,7 @@ import {
 // ── Priority helpers ──────────────────────────────────────────────────────────
 // Keyed by the backend hotspot DTO's `priority` vocabulary
 // (Critical | High | Moderate | Low | Unknown). 'Medium' is kept only as a
-// legacy alias — the current API never emits it.
+// legacy alias: the current API never emits it.
 const PRIORITY_BADGE = {
   Critical: 'critical',
   High: 'high',
@@ -90,11 +90,11 @@ function ReportsPage() {
             Active Hotspot Reports
           </h1>
           <p className="text-slate-500 mt-1 max-w-xl leading-snug">
-            Real-time heat vulnerability data across Pakistan — sourced from
-            citizen reports and satellite correlation.
+            Heat vulnerability data across Pakistan, from citizen reports
+            and satellite data.
           </p>
         </div>
-        {/* CTA — auth-aware */}
+        {/* CTA (auth-aware) */}
         <button
           onClick={() =>
             isAuthenticated
@@ -145,7 +145,7 @@ function ReportsPage() {
                       data.reports.reduce((s, r) => s + r.severity, 0) /
                       data.reports.length
                     ).toFixed(1)
-                  : '—'
+                  : 'N/A'
               }
               icon={ThermometerSun}
               color="text-amber-500"

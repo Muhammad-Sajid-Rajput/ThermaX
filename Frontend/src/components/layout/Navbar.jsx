@@ -9,7 +9,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-// Navigation items — visible only to authenticated users
+// Navigation items: visible only to authenticated users
 const getNavItems = (isAuthenticated) => {
   if (!isAuthenticated) return [];
   return [
@@ -280,7 +280,7 @@ const Navbar = () => {
                 </NavLink>
               )}
             </div>
-            {/* Mobile menu bottom — auth actions */}
+            {/* Mobile menu bottom: auth actions */}
             {!user ? (
               <div className="p-4 border-t border-slate-100 space-y-2">
                 <button

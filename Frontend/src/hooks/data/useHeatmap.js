@@ -4,7 +4,7 @@ import { fetchHeatmap } from '../../services/api';
  * Thin wrapper around fetchHeatmap using the same pattern as useHotspots/useReports.
  * Returns { data, loading, error, reload }.
  *
- * `params` is usually an inline object literal — the effect keys on its
+ * `params` is usually an inline object literal, the effect keys on its
  * serialization so identical filter values don't refetch in a loop.
  */
 const useHeatmap = (params = {}) => {

@@ -60,25 +60,25 @@ const KpiCards = ({ kpis = [] }) => {
       : [
           {
             label: 'Total Reports',
-            value: '—',
+            value: '…',
             change: 'Loading...',
             tone: 'neutral',
           },
           {
             label: 'Active Hotspots',
-            value: '—',
+            value: '…',
             change: 'Loading...',
             tone: 'warm',
           },
           {
             label: 'Avg Severity',
-            value: '—',
+            value: '…',
             change: 'Loading...',
             tone: 'hot',
           },
           {
             label: 'Satellite Correlation',
-            value: '—',
+            value: '…',
             change: 'Loading...',
             tone: 'cool',
           },

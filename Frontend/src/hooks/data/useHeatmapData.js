@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchHeatmap } from '../../services/api.js';
 
 /**
- * `filters` defaults to `{}` — a fresh object every render. Depending on it
+ * `filters` defaults to `{}`, a fresh object every render. Depending on it
  * directly (e.g. `useCallback(..., [filters])`) would change the callback
  * identity every render and re-fire the fetch effect in a loop. Instead the
  * effect keys on the serialized filters and the loader reads them via ref.

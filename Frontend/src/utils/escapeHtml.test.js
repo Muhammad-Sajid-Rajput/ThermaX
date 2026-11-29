@@ -23,6 +23,6 @@ describe('escapeHtml', () => {
   });
 
   it('leaves plain text untouched', () => {
-    expect(escapeHtml('Karachi — Gulshan-e-Iqbal')).toBe('Karachi — Gulshan-e-Iqbal');
+    expect(escapeHtml('Karachi, Gulshan-e-Iqbal')).toBe('Karachi, Gulshan-e-Iqbal');
   });
 });

@@ -14,12 +14,12 @@ import AuthLayout from './AuthLayout';
  */
 const AppLayout = ({ children }) => {
   const location = useLocation();
-  // Auth routes — simple centered layout, no global Navbar
+  // Auth routes: simple centered layout, no global Navbar
   const authRoutes = ['/login', '/signup', '/auth'];
   const isAuthRoute = authRoutes.some((route) =>
     location.pathname.startsWith(route)
   );
-  // Landing page only — has its own standalone inline header
+  // Landing page only: has its own standalone inline header
   const isLandingPage = location.pathname === '/';
   if (isAuthRoute) {
     return <AuthLayout>{children}</AuthLayout>;

@@ -169,7 +169,7 @@ function AdminDashboard() {
     loadDashboardData();
   }, [loadDashboardData]);
 
-  // Phase 4: enrichment dead letters — retry or dismiss, then refresh.
+  // Phase 4: enrichment dead letters: retry or dismiss, then refresh.
   const handleFailureRetry = async (failureId) => {
     try {
       setActionLoadingId(failureId);
@@ -244,7 +244,7 @@ function AdminDashboard() {
             )}
           </div>
           <p className="text-xs text-slate-500 font-medium">
-            Real-time heat risk oversight, incident moderation dispatch, and national system governance
+            Heat risk as it stands, the reports waiting for review, and the system behind them
           </p>
         </div>
 
@@ -319,7 +319,7 @@ function AdminDashboard() {
             heatmap={mapHeatmap}
             hotspots={mapHotspots}
             reports={mapReports}
-            title="Urban Heat Map — Pakistan (All)"
+            title="Urban Heat Map: Pakistan (All)"
             initialCenter={[30.3753, 69.3451]}
             initialZoom={5.5}
             showHeatmap={true}

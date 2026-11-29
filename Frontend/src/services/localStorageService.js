@@ -16,19 +16,19 @@ export const authStorage = {
     } catch { return null; }
   },
   setCurrentUser: (user) => {
-    try { localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user)); } catch { /* storage unavailable — session simply won't persist */ }
+    try { localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user)); } catch { /* storage unavailable, so the session simply won't persist */ }
   },
   getToken: () => {
     try { return localStorage.getItem(STORAGE_KEYS.TOKEN); } catch { return null; }
   },
   setToken: (token) => {
-    try { localStorage.setItem(STORAGE_KEYS.TOKEN, token); } catch { /* storage unavailable — session simply won't persist */ }
+    try { localStorage.setItem(STORAGE_KEYS.TOKEN, token); } catch { /* storage unavailable, so the session simply won't persist */ }
   },
   getRefreshToken: () => {
     try { return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN); } catch { return null; }
   },
   setRefreshToken: (token) => {
-    try { localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token); } catch { /* storage unavailable — session simply won't persist */ }
+    try { localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token); } catch { /* storage unavailable, so the session simply won't persist */ }
   },
   clearAuth: () => {
     try {

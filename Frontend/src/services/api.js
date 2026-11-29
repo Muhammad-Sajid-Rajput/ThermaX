@@ -233,13 +233,13 @@ export async function deleteAccount(userId) {
 }
 
 /**
- * Safe, meaningful message for a failed report submission — mirrors the
+ * Safe, meaningful message for a failed report submission, mirrors the
  * getWeatherErrorMessage style in services/weatherService.js.
  *
  * Distinguishes: no response (network failure), 5xx (server error, status
  * code only), and 4xx (validation error with the server's message). Only
  * the status code and a server-provided message *string* ever reach the
- * UI — never stack traces or raw error objects.
+ * UI: never stack traces or raw error objects.
  */
 export function getSubmissionErrorMessage(err) {
   const status = err?.response?.status;
@@ -274,7 +274,7 @@ export async function submitHeatReport(payload, { onUploadProgress } = {}) {
     // photo is silently discarded.
     response = await api.post('/api/report', payload, {
       // Axios upload progress (bytes sent / total). Only fires for the
-      // multipart path — JSON payloads are tiny and don't need it.
+      // multipart path: JSON payloads are tiny and don't need it.
       ...(typeof onUploadProgress === 'function' ? { onUploadProgress } : {}),
     });
   } else {

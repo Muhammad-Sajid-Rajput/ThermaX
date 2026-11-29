@@ -41,10 +41,10 @@ function ComponentBar({ name, value, weightUsed, isMissing }) {
 function simplifyDirective(text) {
   if (!text || typeof text !== 'string') return text;
   if (text.includes('regular pipeline tick')) {
-    return 'Routine monitoring — conditions are currently calm; continue regular observation.';
+    return 'Routine monitoring. Conditions are currently calm; continue regular observation.';
   }
   if (text.includes('Treat these directives as provisional')) {
-    return 'Preliminary guidance — based on initial reports for this area.';
+    return 'Preliminary guidance, based on initial reports for this area.';
   }
   return text;
 }
@@ -108,7 +108,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
         </div>
         {hotspot.tvi == null ? (
           <p className="text-[11px] text-slate-500 italic">
-            No TVI score — insufficient component data (withheld, not zeroed).
+            No TVI score: insufficient component data (withheld, not zeroed).
           </p>
         ) : (
           <>
@@ -130,7 +130,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
             <p className="text-[10px] text-slate-400 mt-1">
               {scoreFactorsText}
               {Object.keys(weightsUsed).length > 0 && Object.keys(weightsUsed).length < 3
-                && ' — adjusted for available data'}
+                && ', adjusted for available data'}
             </p>
             {isPopulationUnavailable && (
               <p className="text-[10px] text-slate-400 italic mt-0.5">
@@ -151,7 +151,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
         </div>
         {directives.length === 0 ? (
           <p className="text-[11px] text-slate-500 italic">
-            No directives — this hotspot has no scored risk tier.
+            No directives. This hotspot has no scored risk tier.
           </p>
         ) : (
           <ul className="space-y-1.5 print:space-y-1">
@@ -186,7 +186,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
             <p>{advisoryText}</p>
           </div>
           <p className="text-[10px] text-slate-500 mt-1 font-mono">
-            Feels-Like Temp: <strong className="text-slate-800">{hotspot.heatIndexMean != null ? `${hotspot.heatIndexMean}°C` : '—'}</strong> (Heat Index)
+            Feels-Like Temp: <strong className="text-slate-800">{hotspot.heatIndexMean != null ? `${hotspot.heatIndexMean}°C` : 'N/A'}</strong> (Heat Index)
           </p>
         </div>
       )}

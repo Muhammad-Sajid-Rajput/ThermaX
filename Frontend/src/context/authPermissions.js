@@ -1,5 +1,5 @@
 /**
- * Auth role/permission constants — kept in their own module so
+ * Auth role/permission constants, kept in their own module so
  * AuthContext.jsx only exports components/hooks (react-refresh rule).
  */
 

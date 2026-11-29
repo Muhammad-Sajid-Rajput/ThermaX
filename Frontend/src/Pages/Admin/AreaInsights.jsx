@@ -528,7 +528,7 @@ export default function AreaInsights() {
     return {
       targetName: loc,
       reportFileName: fileName,
-      reportTitle: `ThermaX — ${loc} Thermal Report`,
+      reportTitle: `ThermaX ${loc} Thermal Report`,
     };
   }, [data?.scope?.city, data?.scope?.province, data?.scope?.days, scopeMode, selectedCity, selectedProvince, days]);
 
@@ -1106,7 +1106,7 @@ export default function AreaInsights() {
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5 print:hidden">
-                    Official Heat Summary — {data.scope?.province || data.scope?.city || 'Selected Area'} (Based on the past {data.scope?.days || 30} days)
+                    Official Heat Summary: {data.scope?.province || data.scope?.city || 'Selected Area'} (Based on the past {data.scope?.days || 30} days)
                   </p>
                 </div>
               </div>
@@ -1241,7 +1241,7 @@ export default function AreaInsights() {
                     ) : data.escalation.status === 'NO_RECENT_DATA' ? (
                       <p className="font-medium">
                         <strong className="text-slate-800 font-bold block mb-0.5">No Recent 48-Hour Data:</strong>
-                        No verified reports received in the last 48 hours — escalation cannot be assessed. Standard baseline monitoring active.
+                        No verified reports received in the last 48 hours, so escalation cannot be assessed. Standard baseline monitoring active.
                       </p>
                     ) : (
                       <p className="font-medium">
@@ -1469,7 +1469,7 @@ export default function AreaInsights() {
                         Temperatures are highest between <strong className="font-mono text-slate-800">{data.dangerWindow.window}</strong> (peaking at <strong className="font-mono text-slate-800">{data.dangerWindow.peakMeanTemp}°C</strong> around {data.dangerWindow.peakHour}:00).
                       </>
                     ) : data.dangerWindow?.reason === 'insufficient-data' ? (
-                      'Fewer than 10 verified reports in this time window — danger hours cannot be reliably computed.'
+                      'Fewer than 10 verified reports in this time window, so danger hours cannot be reliably computed.'
                     ) : (
                       'No sustained 2-hour window above 38°C detected in the current observation period.'
                     )}
@@ -1564,7 +1564,7 @@ export default function AreaInsights() {
                     </span>
                   )}
                   <span className="text-[11px] print:text-[10px] text-slate-400 font-mono">
-                    {formatDate(data.scope?.from)} — {formatDate(data.scope?.to)}
+                    {formatDate(data.scope?.from)} to {formatDate(data.scope?.to)}
                   </span>
                 </div>
               </div>
@@ -1662,7 +1662,7 @@ export default function AreaInsights() {
               )}
             </div>
 
-            {/* Root-Cause Breakdown — Why is this area hot? */}
+            {/* Root-Cause Breakdown: Why is this area hot? */}
             {data.causeBreakdown && data.causeBreakdown.length > 0 && (
               <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:border-slate-300 print:shadow-none space-y-3 print:space-y-1.5 print-break-inside-avoid">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-2 print:pb-1">
@@ -1762,7 +1762,7 @@ export default function AreaInsights() {
                       : data.dataQuality?.hotspotEmptyReason === 'no-area-match'
                         ? 'Hotspots exist in this city/province, but none fall within the specified area filter.'
                         : data.dataQuality?.hotspotEmptyReason === 'below-threshold'
-                          ? 'No areas exceeded the heat clustering threshold — reports did not reach extreme cluster levels.'
+                          ? 'No areas exceeded the heat clustering threshold. Reports did not reach extreme cluster levels.'
                           : 'No concentrated heat zones recorded for this scope in the selected observation window.'}
                   </p>
                 </div>
@@ -1829,7 +1829,7 @@ export default function AreaInsights() {
                             </td>
                             <td className="py-2.5 px-3">
                               {receptors.length === 0 ? (
-                                <span className="text-slate-400 text-[11px]">—</span>
+                                <span className="text-slate-400 text-[11px]">N/A</span>
                               ) : (
                                 <div className="flex flex-wrap gap-1">
                                   {receptors.map((rec) => (
@@ -1850,9 +1850,9 @@ export default function AreaInsights() {
                               )}
                             </td>
                             <td className="py-2.5 px-3 font-mono">{h.reportCount}</td>
-                            <td className="py-2.5 px-3 font-mono">{h.peakTemp != null ? `${h.peakTemp}°C` : '—'}</td>
+                            <td className="py-2.5 px-3 font-mono">{h.peakTemp != null ? `${h.peakTemp}°C` : 'N/A'}</td>
                             <td className="py-2.5 px-3 font-mono font-medium text-slate-900">
-                              {h.heatIndexMean != null ? `${h.heatIndexMean}°C` : '—'}
+                              {h.heatIndexMean != null ? `${h.heatIndexMean}°C` : 'N/A'}
                             </td>
                           </tr>
                         );
@@ -2135,9 +2135,9 @@ export default function AreaInsights() {
                 </div>
                 <span
                   className="text-[9.5px] text-slate-400 block mt-1.5 font-mono wrap-break-word leading-tight"
-                  title={`${formatDate(data.scope?.from)} — ${formatDate(data.scope?.to)}`}
+                  title={`${formatDate(data.scope?.from)} to ${formatDate(data.scope?.to)}`}
                 >
-                  {formatDate(data.scope?.from)} — {formatDate(data.scope?.to)}
+                  {formatDate(data.scope?.from)} to {formatDate(data.scope?.to)}
                 </span>
               </div>
 

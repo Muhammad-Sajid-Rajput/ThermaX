@@ -4,7 +4,7 @@ import { MapPin, ShieldCheck, Thermometer, ArrowRight, Home } from 'lucide-react
 import useUserLocationStore from '../../stores/userLocationStore';
 
 /**
- * `/permission` — location permission explainer + request page.
+ * `/permission`: location permission explainer + request page.
  *
  * Linked from PermissionDeniedPage's "Try Again" button. Explains why
  * ThermaX needs geolocation, then triggers the browser permission prompt.
@@ -60,7 +60,7 @@ const PermissionPage = () => {
             <ShieldCheck className="w-4 h-4 mt-0.5 text-blue-500 shrink-0" />
             <span>
               Your reports appear publicly with snapped, coarsened
-              coordinates only — no name, identity, or precise trail is ever
+              coordinates only. No name, identity, or precise trail is ever
               shown on the public map. Your account stays linked to the
               report privately so moderators can review it and follow up if
               needed.

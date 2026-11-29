@@ -3,7 +3,7 @@
  *
  * Leaflet's `bindPopup(html)` sets `innerHTML`, so any string that comes
  * from the API (report descriptions, area names, hotspot labels) must be
- * escaped first — otherwise a citizen can store `<img onerror=…>` in a
+ * escaped first, otherwise a citizen can store `<img onerror=…>` in a
  * report description and get stored-XSS on every map that renders it.
  *
  * Numbers/booleans are passed through; null/undefined become ''.

@@ -101,19 +101,19 @@ export const ContextModal = () => {
                     <span className="font-medium">
                       {weather?.feelsLike != null
                         ? `${weather.feelsLike}°C`
-                        : '—'}
+                        : 'N/A'}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">UV</span>
-                    <span className="font-medium">{weather?.uv ?? '—'}</span>
+                    <span className="font-medium">{weather?.uv ?? 'N/A'}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Wind</span>
                     <span className="font-medium">
                       {weather?.windKph != null
                         ? `${weather.windKph} km/h`
-                        : '—'}
+                        : 'N/A'}
                     </span>
                   </div>
                 </div>

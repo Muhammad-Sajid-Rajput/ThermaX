@@ -2,7 +2,7 @@ import { useEffect, useCallback } from 'react';
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 // NOTE (Phase 2 data integrity): this store never fabricates location data.
-// There is no "Downtown District" fixture — a previous mock with invented
+// There is no "Downtown District" fixture, a previous mock with invented
 // severity/reports/population/trends was deleted. selectLocation stores
 // exactly what the caller passes; nothing is merged over fake defaults.
 // Create Zustand store for selected location state

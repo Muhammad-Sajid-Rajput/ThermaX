@@ -3,7 +3,7 @@ import { processClustersToHotspots, getHotspotColor, getHotspotRadius } from './
 
 // Regression tests for the pre-Phase-5 honesty pass: the client-side
 // DBSCAN path must never invent a confidence score, a temperature, or a
-// severity — values that are absent stay absent (null), never 0 and never
+// severity: values that are absent stay absent (null), never 0 and never
 // a made-up default.
 describe('processClustersToHotspots (no-fabrication)', () => {
   const pts = [
@@ -17,9 +17,9 @@ describe('processClustersToHotspots (no-fabrication)', () => {
     expect(hs).not.toHaveProperty('confidence');
   });
 
-  it('averages only real temperatures — missing ones are excluded, not zeroed', () => {
+  it('averages only real temperatures: missing ones are excluded, not zeroed', () => {
     const [hs] = processClustersToHotspots([[0, 1, 2]], pts);
-    // (40 + 42) / 2 — the null temp must not drag the average toward 0.
+    // (40 + 42) / 2: the null temp must not drag the average toward 0.
     expect(hs.avgTemp).toBe(41);
   });
 

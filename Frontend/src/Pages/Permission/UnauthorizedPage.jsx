@@ -15,7 +15,7 @@ const UnauthorizedPage = () => {
         </div>
         {/* Heading */}
         <h1 className="text-2xl font-bold text-slate-900 mb-2">
-          Access Denied – Admin Only
+          Access Denied: Admin Only
         </h1>
         <div className="flex items-center justify-center gap-2 text-sm text-slate-500 mb-4">
           <Lock className="w-4 h-4" />

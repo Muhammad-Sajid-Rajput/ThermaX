@@ -258,7 +258,7 @@ function ReportManagement() {
     }
   };
 
-  // Export CSV (formula-injection guard lives in utils/csv.js — tested).
+  // Export CSV (formula-injection guard lives in utils/csv.js, tested).
   const handleExportCSV = () => {
     if (filteredReports.length === 0) {
       toast.error('No reports to export');
@@ -312,7 +312,7 @@ function ReportManagement() {
             <h1 className="text-xl font-bold text-slate-900">Report Moderation</h1>
           </div>
           <p className="text-xs text-slate-500">
-            Verification and flagging run automatically — manual actions appear only on
+            Verification and flagging run automatically. Manual actions appear only on
             flagged outliers
           </p>
         </div>
@@ -406,7 +406,7 @@ function ReportManagement() {
           </select>
         </div>
 
-        {/* Bulk Actions — outlier-only: visible when flagged reports are selected */}
+        {/* Bulk Actions (outlier-only): visible when flagged reports are selected */}
         {flaggedSelectedCount > 0 && (
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 font-medium">

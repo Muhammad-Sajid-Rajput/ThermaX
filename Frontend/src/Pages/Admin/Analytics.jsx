@@ -73,7 +73,7 @@ export default function Analytics() {
     loadAnalytics();
   }, [loadAnalytics]);
 
-  // Compute Severity Breakdown (Level 1 to 5) — only for reports with valid severity
+  // Compute Severity Breakdown (Level 1 to 5): only for reports with valid severity
   const severityDistribution = useMemo(() => {
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     let validReportsCount = 0;
@@ -108,7 +108,7 @@ export default function Analytics() {
       .slice(0, 6);
   }, [reports]);
 
-  // Compute Average Severity — only over reports that actually have one.
+  // Compute Average Severity: only over reports that actually have one.
   // Reports without a severity are excluded, never defaulted to 3.
   const avgSeverity = useMemo(() => {
     const withSev = reports.filter(

@@ -4,7 +4,7 @@ import { buildHotspotPopup, buildReportPopup } from './popupBuilders.js';
 // Regression tests for stored-XSS via Leaflet popups: bindPopup(html) sets
 // innerHTML, so a malicious string stored in ANY report/hotspot field must
 // come out escaped. These tests feed payloads through the same builders the
-// maps actually use — not through escapeHtml in isolation.
+// maps actually use: not through escapeHtml in isolation.
 const XSS = `"><img src=x onerror=alert(1)>`;
 const ATTR_BREAKOUT = `" onmouseover="alert(2)`;
 
@@ -15,7 +15,7 @@ function setsInnerHTML(html) {
 }
 
 // The escaped payload text still contains the WORDS "onerror" etc. as inert
-// text — that is fine. What must not exist is a real element or a real
+// text: that is fine. What must not exist is a real element or a real
 // event-handler attribute in the parsed DOM.
 function activeXssVectors(doc) {
   const hits = [];
@@ -28,7 +28,7 @@ function activeXssVectors(doc) {
   return hits;
 }
 
-describe('popup builders — stored-XSS regression', () => {
+describe('popup builders: stored-XSS regression', () => {
   it('buildHotspotPopup neutralizes payloads in every field', () => {
     const html = buildHotspotPopup({
       area: XSS,

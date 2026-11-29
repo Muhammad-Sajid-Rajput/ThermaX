@@ -114,7 +114,7 @@ const SaaSDashboard = () => {
     loadSnapshot();
   }, [loadSnapshot]);
   const title = 'Urban Heat Intelligence';
-  const desc = 'Real-time monitoring of urban heat islands across Pakistan';
+  const desc = 'Where the heat is worst in Pakistan, updated as reports come in';
   // ── Error state ─────────────────────────────────────────────────────────
   if (error && !snapshot) {
     return (
@@ -193,7 +193,7 @@ const SaaSDashboard = () => {
                     heatmap={heatmap}
                     reports={reports}
                     hotspots={hotspots}
-                    title="Urban Heat Map — Pakistan (All)"
+                    title="Urban Heat Map: Pakistan (All)"
                     showHeatmap={true}
                     showHotspots={displayPrefs.showHotspots}
                     showMarkers={displayPrefs.showMarkers}

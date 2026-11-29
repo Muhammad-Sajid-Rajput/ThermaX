@@ -21,8 +21,8 @@ import {
  *
  * Desktop (lg+): a static 256px column next to the content.
  * Mobile/tablet: a slide-in drawer over a backdrop, opened from the
- * hamburger button in AdminHeader. Navigation always stays reachable —
- * it is never just hidden. Closing the drawer on navigation keeps the
+ * hamburger button in AdminHeader. Navigation always stays reachable.
+ * It is never just hidden. Closing the drawer on navigation keeps the
  * content visible after the tap.
  */
 const AdminSidebar = ({ open = false, onClose }) => {
@@ -77,7 +77,7 @@ const AdminSidebar = ({ open = false, onClose }) => {
 
   return (
     <>
-      {/* Mobile backdrop — tap to close the drawer */}
+      {/* Mobile backdrop: tap to close the drawer */}
       {open && (
         <div
           className="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"
@@ -103,7 +103,7 @@ const AdminSidebar = ({ open = false, onClose }) => {
             </h1>
             <p className="text-xs font-semibold text-emerald-600">Admin Control</p>
           </div>
-          {/* Close button — drawer only, hidden on desktop */}
+          {/* Close button: drawer only, hidden on desktop */}
           <button
             type="button"
             onClick={onClose}

@@ -25,7 +25,7 @@ beforeEach(() => {
 
 describe('useWeather (0,0) null-island suppression', () => {
   it('never fires a weather call for (0,0)', async () => {
-    // (0,0) means geolocation has not resolved yet — it is not a real
+    // (0,0) means geolocation has not resolved yet, it is not a real
     // location, so no weather fetch or display should happen for it.
     renderHook(() => useWeather(0, 0), { wrapper: makeWrapper() });
     await new Promise((resolve) => setTimeout(resolve, 100));

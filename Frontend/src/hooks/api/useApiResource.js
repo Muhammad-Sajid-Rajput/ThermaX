@@ -6,7 +6,7 @@ function useApiResource(request, params = {}, options = {}) {
   const [loading, setLoading] = useState(options.enabled !== false);
   const [error, setError] = useState(null);
 
-  // `params` is usually an inline object literal — depending on it directly
+  // `params` is usually an inline object literal, depending on it directly
   // would refetch every render. Serialize it: refetch only when the actual
   // filter values change. The live params are read via ref inside the effect.
   const paramsKey = JSON.stringify(params ?? {});

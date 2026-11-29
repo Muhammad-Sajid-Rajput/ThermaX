@@ -3,8 +3,8 @@ import { AlertTriangle } from 'lucide-react';
 /**
  * Upload progress + failure display for the report-submission flow.
  *
- * `progress` — 0..100 while the photo uploads; null when idle.
- * `error`    — safe, user-facing message string (see
+ * `progress`: 0..100 while the photo uploads; null when idle.
+ * `error`:    safe, user-facing message string (see
  *              getSubmissionErrorMessage in services/api.js) shown when the
  *              submission fails. Renders nothing when both are null.
  */

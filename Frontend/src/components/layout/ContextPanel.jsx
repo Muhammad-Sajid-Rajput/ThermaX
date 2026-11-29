@@ -52,8 +52,8 @@ export const ContextPanel = () => {
   });
 
   const temperature =
-    weather?.temperature ?? selectedLocation?.temperature ?? '—';
-  const humidity = weather?.humidity ?? selectedLocation?.humidity ?? '—';
+    weather?.temperature ?? selectedLocation?.temperature ?? 'N/A';
+  const humidity = weather?.humidity ?? selectedLocation?.humidity ?? 'N/A';
   const heatIndex = weather?.heatIndex;
   const uv = weather?.uv;
   const condition = weather?.condition;
@@ -141,7 +141,7 @@ export const ContextPanel = () => {
                   <Thermometer className="w-4 h-4 text-orange-500" /> Temp
                 </div>
                 <div className="text-2xl font-bold text-slate-900">
-                  {temperature}°C
+                  {temperature === 'N/A' ? 'N/A' : `${temperature}°C`}
                 </div>
               </div>
               <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
@@ -149,7 +149,7 @@ export const ContextPanel = () => {
                   <Droplets className="w-4 h-4 text-green-500" /> Humidity
                 </div>
                 <div className="text-2xl font-bold text-slate-900">
-                  {humidity}%
+                  {humidity === 'N/A' ? 'N/A' : `${humidity}%`}
                 </div>
               </div>
               {heatIndex != null && (
@@ -198,13 +198,13 @@ export const ContextPanel = () => {
                   <span className="font-semibold text-slate-900">
                     {weather?.feelsLike != null
                       ? `${weather.feelsLike}°C`
-                      : '—'}
+                      : 'N/A'}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-slate-50">
                   <span className="text-sm text-slate-500">Heat index</span>
                   <span className="font-semibold text-red-600 flex items-center gap-1">
-                    {heatIndex != null ? `${heatIndex}°C` : '—'}
+                    {heatIndex != null ? `${heatIndex}°C` : 'N/A'}
                     {heatIndex != null && <TrendingUp className="w-3 h-3" />}
                   </span>
                 </div>

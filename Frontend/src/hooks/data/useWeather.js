@@ -10,7 +10,7 @@ export default function useWeather(lat, lon, { save = false, enabled = true } = 
     lon != null &&
     !Number.isNaN(latNum) &&
     !Number.isNaN(lonNum) &&
-    // (0,0) "Null Island" is never a real user location — it means
+    // (0,0) "Null Island" is never a real user location, it means
     // geolocation hasn't resolved yet. Don't fire a weather call for it.
     !(latNum === 0 && lonNum === 0);
 

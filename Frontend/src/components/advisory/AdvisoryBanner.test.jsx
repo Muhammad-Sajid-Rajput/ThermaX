@@ -117,7 +117,7 @@ describe('AdvisoryBanner', () => {
       expect(within(view.container).getByText(/Extreme heat danger/)).toBeTruthy();
     });
     // Switch to Urdu: with no Urdu text the banner must show the English
-    // fallback — never an empty paragraph.
+    // fallback: never an empty paragraph.
     fireEvent.click(within(view.container).getByLabelText('Switch to Urdu'));
     expect(within(view.container).getByText(/Extreme heat danger/)).toBeTruthy();
     const advisoryParagraph = view.container.querySelector('p.leading-relaxed');

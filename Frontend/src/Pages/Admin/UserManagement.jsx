@@ -63,7 +63,7 @@ function UserManagement() {
       }));
       setUsers(normalized);
       // Client-side filters are applied by the effect below which watches
-      // `users` — calling applyFilters here directly would capture a stale
+      // `users`, calling applyFilters here directly would capture a stale
       // closure over `filters` (exhaustive-deps).
     } catch (err) {
       console.error('Failed to load users:', err);

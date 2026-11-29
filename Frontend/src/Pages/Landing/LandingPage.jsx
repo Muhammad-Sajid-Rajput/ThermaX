@@ -93,15 +93,15 @@ const LandingPage = () => {
             Live Heat Mapping Active
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-slate-900 tracking-tight mb-6 leading-[1.1]">
-            Advanced Crowdsourced <br className="hidden md:block" />
-            <span className="text-transparent bg-clip-text bg-linear-to-r from-green-600 to-teal-600">
+            Crowdsourced <br className="hidden md:block" />
+            <span className="text-green-700">
               Urban Heat Mapping
             </span>
           </h1>
           <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-500 leading-relaxed font-medium">
-            Transform community-reported heat data into actionable urban climate
-            intelligence through real-time mapping and machine learning
-            analytics.
+            Citizens report the heat where they live. ThermaX checks each
+            report, adds satellite temperature and local weather, then maps
+            the hotspots officials should act on first.
           </p>
 
           {/* Action Buttons - Right after description */}
@@ -121,11 +121,11 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">
-              Built for Climate Resilience
+              What ThermaX Does
             </h2>
             <p className="text-slate-500 font-medium">
-              Everything you need to monitor, analyze, and act on urban heat
-              island effects.
+              Citizen reports in. Hotspots out. A briefing for the people
+              who have to act on them.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
@@ -137,8 +137,8 @@ const LandingPage = () => {
                 Crowdsource Reports
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Securely gather localized heat vulnerability data from citizens
-                across the urban landscape.
+                Anyone can send a heat report from their phone, with a
+                location and a severity from 1 to 5.
               </p>
             </div>
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -149,8 +149,9 @@ const LandingPage = () => {
                 Analyze Hotspots
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Process complex geographic information using DBSCAN clustering
-                algorithms.
+                DBSCAN groups nearby reports into hotspots, within 1 km and
+                at least 3 reports, then ranks each one by its Thermal
+                Vulnerability Index.
               </p>
             </div>
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -158,11 +159,12 @@ const LandingPage = () => {
                 <MapIcon className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">
-                Adapt & Plan
+                Plan the Response
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Equip urban planners with interactive composite heat severity
-                dashboards.
+                Area Insights turns hotspots into a briefing officials can
+                print, showing where to put cooling shelters and water
+                stations.
               </p>
             </div>
           </div>

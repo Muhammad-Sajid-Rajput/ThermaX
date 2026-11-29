@@ -36,7 +36,7 @@ function ProtectedRoute({
   ) {
     return <Navigate to={unauthorizedTo} replace />;
   }
-  // All checks passed — render the protected content
+  // All checks passed, render the protected content
   return children;
 }
 export default ProtectedRoute;

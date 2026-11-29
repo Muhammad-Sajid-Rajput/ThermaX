@@ -24,7 +24,7 @@ describe('useHotspots refetch stability', () => {
 
   it('does not refetch when re-rendered with an equal-but-new filters object', async () => {
     // Regression guard: callers commonly pass an inline `{ city }` literal,
-    // so the hook must key on serialized filters — not object identity —
+    // so the hook must key on serialized filters, not object identity,
     // or every render would fire another fetch (refetch loop).
     const { rerender } = renderHook(({ filters }) => useHotspots(filters), {
       initialProps: { filters: { city: 'Karachi' } },

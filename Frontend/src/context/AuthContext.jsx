@@ -100,7 +100,7 @@ export const AuthProvider = ({ children }) => {
 
   // Restore session on mount: a token in storage is only a *claim*.
   // Validate it against GET /api/auth/me before treating the user as
-  // authenticated — a stale or revoked token must not resurrect a session.
+  // authenticated, a stale or revoked token must not resurrect a session.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -307,7 +307,7 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-// useAuth is a custom hook and withAuth is a higher-order component — both
+// useAuth is a custom hook and withAuth is a higher-order component, both
 // are fast-refresh-safe in practice. The react-refresh plugin flags them
 // because it only statically recognizes components; splitting them into
 // another file would churn every importer for no runtime benefit.

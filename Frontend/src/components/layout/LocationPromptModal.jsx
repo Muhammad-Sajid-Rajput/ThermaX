@@ -149,8 +149,8 @@ export default function LocationPromptModal() {
           Enable Location Access
         </h3>
         <p className="mt-2 text-xs text-slate-600 leading-relaxed">
-          Your location is currently off. Turn on location access to see real-time
-          heat alerts, local weather conditions, and nearby hotspots.
+          Your location is currently off. Turn on location access to see
+          heat alerts, local weather, and nearby hotspots for where you are.
         </p>
 
         {/* Browser Blocked / "Not allowed" Help */}
@@ -196,7 +196,7 @@ export default function LocationPromptModal() {
           </div>
         )}
 
-        {/* Action Button — shown only when browser can still prompt */}
+        {/* Action Button: shown only when browser can still prompt */}
         {status !== 'denied' &&
           status !== 'unavailable' &&
           status !== 'unsupported' && (

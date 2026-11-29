@@ -317,7 +317,7 @@ const LeafletMapInner = ({
     };
   }, []);
 
-  // Dynamic view update when center/zoom changes or reset is triggered
+  // Update the view when center/zoom changes or reset is triggered
   useEffect(() => {
     const map = mapRef.current;
     if (map && map._mapPane && center) {
@@ -444,7 +444,7 @@ const MapSection = ({
 
   const displayTitle = useMemo(() => {
     if (title) return title;
-    return 'Urban Heat Map — Pakistan (All)';
+    return 'Urban Heat Map: Pakistan (All)';
   }, [title]);
 
   const [showLegend, setShowLegend] = useState(true);

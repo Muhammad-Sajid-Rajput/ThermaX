@@ -397,18 +397,18 @@ const AuthPage = () => {
   const features = [
     {
       icon: Activity,
-      title: 'Real-time Analytics',
-      description: 'Monitor thermal data live'
+      title: 'Live Heatmap',
+      description: 'Reports and hotspots as they come in'
     },
     {
       icon: Zap,
-      title: 'Smart Optimization',
-      description: 'AI-powered efficiency'
+      title: 'Checked Before It Counts',
+      description: 'Outliers and duplicates are flagged first'
     },
     {
       icon: Leaf,
-      title: 'Sustainable Impact',
-      description: 'Reduce carbon footprint'
+      title: 'Cooler Neighbourhoods',
+      description: 'Hotspots show where shade and water are needed most'
     }
   ];
 
@@ -460,13 +460,13 @@ const AuthPage = () => {
           {/* Headline Section */}
           <div className="max-w-md">
             <h1 className="text-4xl xl:text-5xl font-bold text-white leading-tight mb-6">
-              Intelligent Thermal Management for a{' '}
-              <span className="text-transparent bg-clip-text bg-linear-to-r from-green-400 via-emerald-400 to-teal-400">
-                Better Tomorrow
+              Know where the heat{' '}
+              <span className="text-green-400">
+                hits hardest
               </span>
             </h1>
             <p className="text-slate-300 text-lg leading-relaxed">
-              Advanced analytics and smart optimization for sustainable urban climate solutions.
+              Citizen reports, satellite temperature and weather data, turned into a map and a briefing officials can act on.
             </p>
           </div>
 

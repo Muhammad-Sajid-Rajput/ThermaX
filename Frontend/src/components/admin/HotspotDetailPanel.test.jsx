@@ -60,12 +60,12 @@ describe('HotspotDetailPanel', () => {
     expect(c.getByText(/No directives/)).toBeTruthy();
   });
 
-  it('renders measured heat index byte-identically and handles null honestly with "—"', () => {
+  it('renders measured heat index byte-identically and handles null honestly with "N/A"', () => {
     const measuredView = render(<HotspotDetailPanel hotspot={{ ...hotspot, heatIndexMean: 46.35 }} />);
     expect(within(measuredView.container).getByText('46.35°C')).toBeTruthy();
 
     const nullView = render(<HotspotDetailPanel hotspot={{ ...hotspot, heatIndexMean: null }} />);
-    expect(within(nullView.container).getByText('—')).toBeTruthy();
+    expect(within(nullView.container).getByText('N/A')).toBeTruthy();
   });
 
   it('discloses 2-component TVI when population is unavailable', () => {
@@ -79,7 +79,7 @@ describe('HotspotDetailPanel', () => {
       />
     );
     expect(within(view.container).getByText('2-component TVI (population unavailable for this city)')).toBeTruthy();
-    expect(within(view.container).getByText(/Score factors: Heat \(63%\), Reports \(38%\) — adjusted for available data/)).toBeTruthy();
+    expect(within(view.container).getByText(/Score factors: Heat \(63%\), Reports \(38%\), adjusted for available data/)).toBeTruthy();
   });
 
   it('falls back to default static weight caption when tviWeightsUsed is absent', () => {

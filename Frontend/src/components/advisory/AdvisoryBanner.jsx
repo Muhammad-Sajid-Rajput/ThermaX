@@ -9,7 +9,7 @@ import { normalizeCity, highestTier } from '../../utils/city.js';
  *
  * Shows the bilingual (EN/UR) heat advisory for the highest-risk hotspot in
  * the user's city, only when that hotspot's riskTier is high or critical.
- * The advisory text comes from the API's deterministic templates — this
+ * The advisory text comes from the API's deterministic templates, this
  * component never invents guidance. When the city can't be determined, or
  * no high/critical advisory exists, it renders nothing (honest, not empty).
  */
@@ -81,7 +81,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
 
   if (dismissed || !advisory || !tier || !TIER_STYLES[tier]) return null;
   const styles = TIER_STYLES[tier];
-  // A missing translation falls back to the available language — the
+  // A missing translation falls back to the available language, the
   // banner must never render blank text for a language the API didn't send.
   const text =
     lang === 'ur' ? (advisory.ur ?? advisory.en) : (advisory.en ?? advisory.ur);

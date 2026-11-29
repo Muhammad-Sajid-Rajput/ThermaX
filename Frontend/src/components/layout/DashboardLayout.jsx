@@ -17,7 +17,7 @@ import LocationPromptModal from './LocationPromptModal';
  * │ (scrollable) │ (slide-in) │
  * └──────────────────────────┴──────────────┘
  *
- * Container width: max-w-7xl — consistent across all pages.
+ * Container width: max-w-7xl, consistent across all pages.
  * Spacing scale : p-4 → sm:p-6 → lg:p-8 for progressive enhancement.
  */
 const DashboardLayout = ({ children }) => {

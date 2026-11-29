@@ -34,7 +34,7 @@ export default function LiveWeatherCard({ className = '' }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Real-time conditions
+            Conditions right now
           </p>
           <h3 className="text-base font-bold text-slate-900 mt-0.5">
             {weather?.location ?? (hasCoords ? 'Loading area…' : 'Your location')}
@@ -137,7 +137,7 @@ export default function LiveWeatherCard({ className = '' }) {
           {weather.heatIndex != null &&
             weather.heatIndex !== weather.temperature && (
               <p className="text-xs text-slate-500">
-                Heat index {weather.heatIndex}°C · UV {weather.uv ?? '—'}
+                Heat index {weather.heatIndex}°C · UV {weather.uv ?? 'N/A'}
                 {weather.cached ? ' · cached' : ''}
               </p>
             )}

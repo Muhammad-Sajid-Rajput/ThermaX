@@ -4,7 +4,7 @@ import { escapeHtml } from './escapeHtml';
  * Leaflet popup HTML builders.
  *
  * Leaflet's `bindPopup(html)` sets `innerHTML`, so every value that comes
- * from the API (report descriptions, area names, hotspot labels — and even
+ * from the API (report descriptions, area names, hotspot labels, and even
  * "numeric" fields, which a compromised payload could turn into strings)
  * is escaped or coerced here. Components must build popups through these
  * builders, never by hand-rolled template literals.

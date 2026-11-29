@@ -51,7 +51,7 @@ const AdminHeader = ({ onMenuClick }) => {
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between gap-2 px-4 sm:px-6 lg:px-8 shrink-0 shadow-2xs select-none">
-      {/* Hamburger — opens the sidebar drawer on mobile/tablet */}
+      {/* Hamburger: opens the sidebar drawer on mobile/tablet */}
       <button
         type="button"
         onClick={onMenuClick}

@@ -235,7 +235,7 @@ function ProfilePage() {
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Email Address</p>
                       <p className="text-xs font-semibold text-slate-800 break-all leading-snug mt-0.5" title={profileUser?.email}>
-                        {profileUser?.email || '—'}
+                        {profileUser?.email || 'N/A'}
                       </p>
                     </div>
                   </div>

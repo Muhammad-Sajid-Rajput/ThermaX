@@ -17,7 +17,7 @@ export const processClustersToHotspots = (clusters, points) => {
 
     const numReports = clusterIndices.length;
 
-    // Real temperatures only — a missing reading is excluded, never 0.
+    // Real temperatures only: a missing reading is excluded, never 0.
     const temps = [];
 
     clusterIndices.forEach((idx) => {
@@ -25,7 +25,7 @@ export const processClustersToHotspots = (clusters, points) => {
       sumLat += p.lat;
       sumLng += p.lng;
       // Only real measurements: a missing temperature is excluded from the
-      // average — never treated as 0°C and never invented.
+      // average: never treated as 0°C and never invented.
       const t = Number(p.temp);
       if (p.temp != null && !Number.isNaN(t)) {
         temps.push(t);

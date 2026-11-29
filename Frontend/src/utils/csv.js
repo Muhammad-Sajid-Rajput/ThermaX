@@ -1,5 +1,5 @@
 /**
- * CSV cell sanitizer — formula-injection guard + RFC 4180 quote escaping.
+ * CSV cell sanitizer: formula-injection guard + RFC 4180 quote escaping.
  *
  * Cells starting with `=`, `+`, `-`, `@`, tab or CR would execute as
  * formulas when the CSV is opened in Excel/Sheets. Prefixing them with a

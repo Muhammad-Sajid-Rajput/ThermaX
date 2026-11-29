@@ -156,7 +156,7 @@ function HeatReport() {
       }
     }
     if (currentStep === 3) {
-      // Field notes description is optional — no mandatory error
+      // Field notes description is optional, no mandatory error
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -285,7 +285,7 @@ function HeatReport() {
       }, 3000);
     } catch (err) {
       // Distinguish network failure / server error / validation error with
-      // safe, meaningful text — only the status code and a server-provided
+      // safe, meaningful text, only the status code and a server-provided
       // message string ever reach the UI (see getSubmissionErrorMessage).
       const message = getSubmissionErrorMessage(err);
       setUploadError(message);
@@ -381,7 +381,7 @@ function HeatReport() {
       ) : null}
       {/* Form Content Grid */}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
-        {/* Main Form Section — takes available width */}
+        {/* Main Form Section: takes available width */}
         <div className="flex-1 min-w-0 space-y-6">
           {step === 1 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
@@ -888,7 +888,7 @@ function HeatReport() {
             )}
           </div>
         </div>
-        {/* Sidebar Map Section — sticky on desktop */}
+        {/* Sidebar Map Section: sticky on desktop */}
         <div className="space-y-6 lg:w-72 lg:shrink-0 lg:sticky lg:top-6">
           <div className="bg-white rounded-xl border border-slate-200 p-6">
             <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
