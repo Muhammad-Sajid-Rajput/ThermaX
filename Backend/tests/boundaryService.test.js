@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   resolveCity,
   resolveCityAsync,
+  isLocationInPakistan,
+  getCities,
   clearReverseGeocodeCache,
 } from '../services/boundaryService.js';
 
@@ -37,13 +39,14 @@ describe('resolveCityAsync — client city is a hint, never the answer', () => {
   });
 
   it('never resolves cross-border coordinates to a non-Pakistani city', async () => {
-    // Amritsar (India) sits inside the crude Pakistan rectangle, ~50 km
-    // from Lahore, so it still lands on the nearest canonical city.
-    // Zahedan (Iran) is ~597 km from the nearest centre (Quetta), beyond
-    // the 120 km fallback cap, so it is rejected (null) instead of being
-    // silently assigned to a city it is nowhere near. Either way no
-    // non-Pakistani city is ever returned.
-    expect(await resolveCityAsync(31.63, 74.87)).toBe('Lahore');
+    // Amritsar (India) sits ~50 km from Lahore, inside the old crude
+    // Pakistan rectangle, so it used to land on the nearest canonical
+    // city. The precise GADM boundary polygon now rejects it (null)
+    // before any fallback runs. Zahedan (Iran) is ~597 km from the
+    // nearest centre (Quetta), beyond the 120 km fallback cap, so it
+    // is rejected too. Either way no non-Pakistani city is ever returned.
+    expect(await resolveCityAsync(31.63, 74.87)).toBeNull();
+    expect(resolveCity(31.63, 74.87)).toBeNull();
     expect(await resolveCityAsync(29.49, 60.86)).toBeNull();
   });
 
@@ -147,9 +150,9 @@ describe('resolveCityAsync — Nominatim (countrycodes=pk) and caching', () => {
   });
 
   it('does not trust a cross-border client name when Nominatim stays silent', async () => {
-    // Production path: Nominatim was consulted with countrycodes=pk and
-    // returned no Pakistani place for Amritsar coordinates, so the client
-    // name "Amritsar" is rejected and the server fallback wins.
+    // Production path: the boundary polygon rejects Amritsar coordinates
+    // before Nominatim is even consulted, so the client name "Amritsar"
+    // is rejected and no network call is made at all.
     process.env.NODE_ENV = 'development';
     const fetchMock = vi.fn(async () => ({
       ok: true,
@@ -157,7 +160,46 @@ describe('resolveCityAsync — Nominatim (countrycodes=pk) and caching', () => {
     }));
     vi.stubGlobal('fetch', fetchMock);
 
-    expect(await resolveCityAsync(31.63, 74.87, 'Amritsar')).toBe('Lahore');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await resolveCityAsync(31.63, 74.87, 'Amritsar')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(0);
+  });
+});
+
+describe('isLocationInPakistan — precise GADM boundary polygon', () => {
+  it('keeps every canonical city centre inside Pakistan', () => {
+    for (const city of getCities()) {
+      expect(isLocationInPakistan(city.center.lat, city.center.lng)).toBe(true);
+    }
+  });
+
+  it('keeps genuine near-border Pakistani towns inside', () => {
+    // Kasur sits ~46 km from Lahore, just west of the border: inside.
+    expect(isLocationInPakistan(31.12, 74.45)).toBe(true);
+    // Wagah sits on the border itself: inside per the GADM polygon.
+    expect(isLocationInPakistan(31.6046, 74.5725)).toBe(true);
+    // Sukkur, Gilgit and Muzaffarabad are well inside.
+    expect(isLocationInPakistan(27.7052, 68.8574)).toBe(true);
+    expect(isLocationInPakistan(35.9208, 74.3080)).toBe(true);
+    expect(isLocationInPakistan(34.37, 73.47)).toBe(true);
+  });
+
+  it('rejects towns across the border, however close to a city', async () => {
+    // All of these sit inside the old bounding rectangle; the polygon
+    // is what keeps them out. Amritsar is ~50 km from Lahore, Jammu
+    // ~90 km from Sialkot, Ferozepur ~70 km from Lahore.
+    expect(isLocationInPakistan(31.63, 74.87)).toBe(false); // Amritsar
+    expect(isLocationInPakistan(32.7266, 74.8570)).toBe(false); // Jammu
+    expect(isLocationInPakistan(32.2748, 75.6524)).toBe(false); // Pathankot
+    expect(isLocationInPakistan(30.9341, 74.6202)).toBe(false); // Ferozepur
+    expect(isLocationInPakistan(30.9010, 75.8573)).toBe(false); // Ludhiana
+    expect(isLocationInPakistan(29.49, 60.86)).toBe(false); // Zahedan
+    for (const [lat, lng] of [
+      [31.63, 74.87],
+      [32.7266, 74.8570],
+      [30.9341, 74.6202],
+    ]) {
+      expect(resolveCity(lat, lng)).toBeNull();
+      expect(await resolveCityAsync(lat, lng)).toBeNull();
+    }
   });
 });

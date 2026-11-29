@@ -193,16 +193,19 @@ describe('Report submit — causes, observedAt, category (Phase 3)', () => {
     expect(stored.city).not.toBe('Lahore');
   });
 
-  it('does not resolve cross-border coordinates to a non-Pakistani city (Amritsar)', async () => {
+  it('rejects cross-border coordinates close to a canonical city (Amritsar)', async () => {
     const citizen = await makeUser(ROLES.USER, 'causes-amritsar');
     const res = await request(app)
       .post('/api/v1/reports')
       .set('Authorization', `Bearer ${citizen.token}`)
       .send({ location: { lat: 31.63, lng: 74.87 }, severity: 3 });
-    expect(res.status).toBe(201);
-    const stored = await Report.findById(res.body.report._id);
-    expect(stored.city).not.toBe('Amritsar');
-    expect(stored.city).toBe('Lahore');
+    // Amritsar (India) is ~50 km from Lahore, inside the old bounding
+    // rectangle, so it used to be accepted and filed under Lahore. The
+    // precise boundary polygon now rejects it outright: no report is
+    // stored and no non-Pakistani city is ever recorded.
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/outside Pakistan/);
+    expect(await Report.countDocuments()).toBe(0);
   });
 
   it('rejects cross-border coordinates far from any canonical city (Zahedan)', async () => {

@@ -1,12 +1,12 @@
 // Canonical server-side Pakistan boundary & city resolution.
 //
-// Accepts any coordinate inside Pakistan (23.0–37.5°N, 60.5–78.0°E),
-// resolving the actual city/town name server-side via OpenStreetMap
-// reverse geocoding (restricted to Pakistan) with cities.json
-// bboxes/centers as an offline/test fallback. A client-supplied city is
-// only ever a hint: it is accepted when it agrees with the server-side
-// resolution for those coordinates, never on its own: the client never
-// decides its own city.
+// Accepts any coordinate inside Pakistan's real boundary
+// (Backend/data/pakistan-boundary.json, GADM 4.1 level 0), resolving the
+// actual city/town name server-side via OpenStreetMap reverse geocoding
+// (restricted to Pakistan) with cities.json bboxes/centers as an
+// offline/test fallback. A client-supplied city is only ever a hint: it
+// is accepted when it agrees with the server-side resolution for those
+// coordinates, never on its own: the client never decides its own city.
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -30,6 +30,35 @@ function loadCities() {
 }
 
 loadCities();
+
+// ─── Precise Pakistan boundary ──────────────────────────────────────────
+// GADM 4.1 level-0 polygon (Backend/data/pakistan-boundary.json, 144
+// polygons, ~8,900 points, no holes), loaded once at startup. It is the
+// only thing that can tell a cross-border town from a genuine suburb at
+// the same distance: Amritsar is ~50 km from Lahore and Kasur ~46 km, so
+// no distance cap can separate them — only the border line can. If the
+// file cannot be read, resolution falls back to the old bounding
+// rectangle (never crashes, but cross-border points near Lahore would
+// resolve again), and the fallback is logged loudly.
+let pakistanPolygons = [];
+
+function loadPakistanBoundary() {
+  try {
+    const raw = fs.readFileSync(path.join(DATA_DIR, 'pakistan-boundary.json'), 'utf8');
+    const parsed = JSON.parse(raw);
+    const coords = parsed.coordinates || [];
+    pakistanPolygons = coords.map((polygon) => polygon[0]).filter(Boolean);
+    if (!pakistanPolygons.length) throw new Error('no polygons in pakistan-boundary.json');
+  } catch (err) {
+    console.warn(
+      'pakistan-boundary.json loading warning (falling back to bounding rectangle):',
+      err.message
+    );
+    pakistanPolygons = [];
+  }
+}
+
+loadPakistanBoundary();
 
 export function normalizeCityName(raw) {
   if (!raw || typeof raw !== 'string') return null;
@@ -81,16 +110,31 @@ export const PAKISTAN_BOUNDS = {
   maxLng: 78.0,
 };
 
+/**
+ * True when (lat, lng) sits inside Pakistan's real boundary.
+ *
+ * The bounding rectangle is only a cheap pre-filter: a point far outside
+ * it is rejected without running the polygon test. The decision itself
+ * is the GADM polygon via isPointInPolygon — the rectangle alone used to
+ * accept Amritsar (India, 31.63°N 74.87°E) because it sits inside the
+ * rectangle, and the nearest-centre fallback then assigned it to Lahore.
+ * Border towns sitting exactly on the line (e.g. Chaman) can flip either
+ * way at any resolution; the polygon settles the clear cases.
+ */
 export function isLocationInPakistan(lat, lng) {
   const latNum = Number(lat);
   const lngNum = Number(lng);
   if (!Number.isFinite(latNum) || !Number.isFinite(lngNum)) return false;
-  return (
-    latNum >= PAKISTAN_BOUNDS.minLat &&
-    latNum <= PAKISTAN_BOUNDS.maxLat &&
-    lngNum >= PAKISTAN_BOUNDS.minLng &&
-    lngNum <= PAKISTAN_BOUNDS.maxLng
-  );
+  if (
+    latNum < PAKISTAN_BOUNDS.minLat ||
+    latNum > PAKISTAN_BOUNDS.maxLat ||
+    lngNum < PAKISTAN_BOUNDS.minLng ||
+    lngNum > PAKISTAN_BOUNDS.maxLng
+  ) {
+    return false;
+  }
+  if (!pakistanPolygons.length) return true;
+  return pakistanPolygons.some((ring) => isPointInPolygon([lngNum, latNum], ring));
 }
 
 /**
@@ -105,10 +149,11 @@ export function isLocationInPakistan(lat, lng) {
  * bbox is Karachi's bbox corner, ~116 km. A 120 km cap therefore keeps
  * the fallback generous for every real metro orbit (a suburb just
  * outside a bbox, e.g. Kasur ~45 km from Lahore) while rejecting
- * points hundreds of kilometres from any canonical city. It cannot
- * tell a cross-border point 50 km from Lahore (Amritsar) from a genuine
- * Lahore suburb at the same distance — that needs a precise Pakistan
- * boundary polygon, which we do not have.
+ * points hundreds of kilometres from any canonical city. The cap alone
+ * cannot tell a cross-border point 50 km from Lahore (Amritsar) from a
+ * genuine Lahore suburb at the same distance — that is the precise
+ * Pakistan boundary polygon's job (isLocationInPakistan, above), and
+ * the cap remains as the second guard behind it.
  */
 export const NEAREST_CITY_MAX_KM = 120;
 
