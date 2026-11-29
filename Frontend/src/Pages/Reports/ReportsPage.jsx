@@ -158,7 +158,7 @@ function ReportsPage() {
               title="Hotspot distribution"
               description={`Showing ${data.hotspots?.length ?? 0} identified heat clusters across Pakistan. Updated ${formatTimestamp(data.lastUpdated ?? new Date().toISOString())}.`}
             />
-            <div className="h-[60vh] min-h-125 flex flex-col">
+            <div className="h-[380px] sm:h-[460px] lg:h-[60vh] flex flex-col">
               <MapSection
                 heatmap={data.heatmap ?? []}
                 reports={data.reports ?? []}
@@ -208,7 +208,7 @@ function ReportsPage() {
                         </p>
                         <span className="text-xs text-slate-400">{rpt.id}</span>
                       </div>
-                      <p className="text-xs text-slate-500 flex items-center gap-1">
+                      <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1">
                         <MapPin className="w-3 h-3 shrink-0" />
                         {rpt.category}
                         &nbsp;·&nbsp;

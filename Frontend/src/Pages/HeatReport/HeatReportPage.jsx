@@ -296,7 +296,7 @@ function HeatReport() {
   return (
     <div className="w-full space-y-6 pb-12">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">
             Submit Heat Report
@@ -531,7 +531,7 @@ function HeatReport() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-5 gap-2.5 sm:gap-4">
+              <div className="grid grid-cols-5 gap-1.5 sm:gap-4">
                 {SEVERITY_LEVELS.map((item) => {
                   const isSelected = form.severity === String(item.level);
                   return (
@@ -539,7 +539,7 @@ function HeatReport() {
                       key={item.level}
                       type="button"
                       onClick={() => updateForm({ severity: String(item.level) })}
-                      className={`group relative flex flex-col items-center justify-between pt-4 pb-3 px-2 rounded-2xl border transition-all duration-200 cursor-pointer overflow-hidden ${
+                      className={`group relative flex flex-col items-center justify-between pt-3 pb-2 px-1 sm:pt-4 sm:pb-3 sm:px-2 rounded-2xl border transition-all duration-200 cursor-pointer overflow-hidden ${
                         isSelected
                           ? `${item.activeBorder} ${item.activeBg} -translate-y-0.5 shadow-sm`
                           : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs hover:-translate-y-0.5'
@@ -561,7 +561,7 @@ function HeatReport() {
 
                       {/* Emoji Icon Container */}
                       <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center text-2xl mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
+                        className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-xl sm:text-2xl mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
                           isSelected ? item.activeTile : 'bg-slate-50 text-slate-700'
                         }`}
                       >
@@ -570,7 +570,7 @@ function HeatReport() {
 
                       {/* Severity Number */}
                       <span
-                        className={`text-xl sm:text-2xl font-black tracking-tight leading-none ${
+                        className={`text-lg sm:text-2xl font-black tracking-tight leading-none ${
                           isSelected ? item.activeText : 'text-slate-900'
                         }`}
                       >
@@ -579,7 +579,7 @@ function HeatReport() {
 
                       {/* Severity Label */}
                       <span
-                        className={`text-[11px] sm:text-xs font-semibold mt-1 transition-colors ${
+                        className={`text-[10px] sm:text-xs font-semibold mt-1 transition-colors ${
                           isSelected ? item.activeText : 'text-slate-500'
                         }`}
                       >
@@ -809,12 +809,12 @@ function HeatReport() {
             </div>
           ) : null}
           {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-6 border-t border-slate-200">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between pt-6 border-t border-slate-200">
             <button
               type="button"
               onClick={() => setStep((current) => Math.max(current - 1, 1))}
               disabled={step === 1}
-              className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-200 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-200 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none w-full sm:w-auto"
             >
               <svg
                 className="w-4 h-4"
@@ -831,12 +831,12 @@ function HeatReport() {
               </svg>
               Previous
             </button>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 w-full sm:w-auto">
               {step < 4 ? (
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center gap-2 rounded-xl bg-green-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/20"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/20 w-full sm:w-auto"
                 >
                   Continue
                   <svg
@@ -858,7 +858,7 @@ function HeatReport() {
                   type="button"
                   onClick={handleSubmit}
                   disabled={isSubmitting}
-                  className="inline-flex items-center gap-2 rounded-xl bg-green-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none w-full sm:w-auto"
                 >
                   {isSubmitting ? (
                     <>

@@ -45,7 +45,7 @@ const LandingHeader = () => {
               </NavLink>
               <button
                 onClick={handleLogout}
-                className="text-sm font-semibold text-slate-600 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors"
+                className="hidden sm:block text-sm font-semibold text-slate-600 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors"
               >
                 Logout
               </button>

@@ -16,7 +16,7 @@ const Panel = ({
     none: '',
     sm: 'p-4',
     md: 'p-5',
-    lg: 'p-6',
+    lg: 'p-4 sm:p-6',
     xl: 'p-8',
   };
   const classes = clsx(

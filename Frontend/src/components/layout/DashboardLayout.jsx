@@ -60,7 +60,7 @@ pb-20 on mobile (safe zone above mobile browser chrome)
         {/* ── Context Panel (right slide-in) ─────────────────────── */}
         <aside
           className={`
-fixed inset-y-0 right-0 z-40 w-80
+fixed inset-y-0 right-0 z-40 w-80 max-w-[85vw]
 bg-white
 border-l border-slate-200
 overflow-y-auto shadow-xl
