@@ -16,6 +16,7 @@ import { exportRoutes } from './routes/exports.js';
 import { weatherRoutes } from './routes/weather.js';
 import { adminRoutes } from './routes/admin.js';
 import { insightsRoutes } from './routes/insights.js';
+import geocodeRoutes from './routes/geocode.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 
 dotenv.config();
@@ -97,6 +98,7 @@ const routeMap = [
   ['/exports', exportRoutes],
   ['/admin', adminRoutes],
   ['/insights', insightsRoutes],
+  ['/geocode', geocodeRoutes],
 ];
 
 routeMap.forEach(([path, router]) => {

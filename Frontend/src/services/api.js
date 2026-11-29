@@ -453,19 +453,29 @@ export async function fetchCurrentWeather(lat, lng) {
   return response.data;
 }
 
+const reverseGeocodeCache = new Map();
+const reverseGeocodeInFlight = new Map();
+
 export async function detectAreaName(latitude, longitude) {
   if (latitude == null || longitude == null) return '';
   const lat = Number(latitude);
   const lng = Number(longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
 
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=14&accept-language=en`,
-      { headers: { 'User-Agent': 'ThermaX-App' } }
-    );
-    if (res.ok) {
-      const data = await res.json();
+  const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+  if (reverseGeocodeCache.has(cacheKey)) {
+    return reverseGeocodeCache.get(cacheKey);
+  }
+  if (reverseGeocodeInFlight.has(cacheKey)) {
+    return reverseGeocodeInFlight.get(cacheKey);
+  }
+
+  const task = (async () => {
+    try {
+      const response = await api.get('/api/geocode/reverse', {
+        params: { lat, lon: lng, zoom: 14 },
+      });
+      const data = response.data || {};
       const addr = data.address || {};
       const neighborhood =
         addr.suburb ||
@@ -484,44 +494,50 @@ export async function detectAreaName(latitude, longitude) {
         addr.county ||
         addr.state;
 
+      let resolved = null;
       if (neighborhood && city) {
         if (!neighborhood.toLowerCase().includes(city.toLowerCase())) {
-          return `${neighborhood}, ${city}`;
+          resolved = `${neighborhood}, ${city}`;
+        } else {
+          resolved = neighborhood;
         }
-        return neighborhood;
+      } else if (neighborhood) {
+        resolved = neighborhood;
+      } else if (city) {
+        resolved = city;
+      } else if (data.display_name) {
+        resolved = data.display_name.split(',').slice(0, 2).map((s) => s.trim()).join(', ');
       }
-      if (neighborhood) return neighborhood;
-      if (city) return city;
-      if (data.display_name) {
-        return data.display_name.split(',').slice(0, 2).map((s) => s.trim()).join(', ');
-      }
-    }
-  } catch (err) {
-    console.warn('Reverse geocoding error:', err);
-  }
 
-  // No fabricated fallback: if reverse-geocoding fails we return null and the
-  // caller shows "Unknown area" instead of inventing a city label.
-  return null;
+      if (resolved) {
+        reverseGeocodeCache.set(cacheKey, resolved);
+        return resolved;
+      }
+    } catch (err) {
+      console.warn('Reverse geocoding error:', err);
+    }
+
+    // No fabricated fallback: if reverse-geocoding fails we return null and the
+    // caller shows "Unknown area" instead of inventing a city label.
+    return null;
+  })().finally(() => {
+    reverseGeocodeInFlight.delete(cacheKey);
+  });
+
+  reverseGeocodeInFlight.set(cacheKey, task);
+  return task;
 }
 
 export async function searchNominatimLocations(query, { signal } = {}) {
   if (!query || typeof query !== 'string' || query.trim().length < 2) return [];
   const clean = query.trim();
-  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
-    clean
-  )}&countrycodes=pk&format=json&addressdetails=1&limit=6&accept-language=en`;
 
   try {
-    const res = await fetch(url, {
+    const response = await api.get('/api/geocode/search', {
+      params: { q: clean, limit: 6 },
       signal,
-      headers: {
-        'User-Agent': 'ThermaX-App',
-        Accept: 'application/json',
-      },
     });
-    if (!res.ok) return [];
-    const items = await res.json();
+    const items = Array.isArray(response.data) ? response.data : [];
     return (items || []).map((item) => {
       const addr = item.address || {};
       const primaryName =

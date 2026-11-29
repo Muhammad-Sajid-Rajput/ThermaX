@@ -1,12 +1,25 @@
 import { create } from 'zustand';
 
+const API_BASE_URL =
+  typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL
+    ? import.meta.env.VITE_API_BASE_URL
+    : '';
+
+const reverseCityCache = new Map();
+let inFlightLocationRequest = null;
+
 async function reverseGeocodeCity(latitude, longitude) {
+  const key = `${Number(latitude).toFixed(2)},${Number(longitude).toFixed(2)}`;
+  if (reverseCityCache.has(key)) {
+    return reverseCityCache.get(key);
+  }
+
   const controller =
     typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), 3500) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 5000) : null;
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`,
+      `${API_BASE_URL}/api/geocode/reverse?lat=${latitude}&lon=${longitude}&zoom=10`,
       controller ? { signal: controller.signal } : undefined
     );
     if (!res.ok) return null;
@@ -20,9 +33,11 @@ async function reverseGeocodeCity(latitude, longitude) {
       data.address?.state_district ||
       data.address?.state ||
       null;
-    return raw
+    const cleaned = raw
       ? raw.replace(/\s+(District|Tehsil|Taluka|Sub-Division)$/i, '').trim()
       : null;
+    if (cleaned) reverseCityCache.set(key, cleaned);
+    return cleaned;
   } catch {
     return null;
   } finally {
@@ -82,6 +97,10 @@ const useUserLocationStore = create((set, get) => ({
       return { lat: state.lat, lng: state.lng, cityName: state.cityName };
     }
 
+    if (!force && inFlightLocationRequest) {
+      return inFlightLocationRequest;
+    }
+
     if (!force && !onlyIfGranted && state.requested && state.status !== 'idle') {
       return null;
     }
@@ -130,41 +149,50 @@ const useUserLocationStore = create((set, get) => ({
 
     set({ status: 'loading', error: null, requested: true });
 
-    try {
-      // Called synchronously in the click microtask when onlyIfGranted=false (required by iOS Safari).
-      const position = await getPositionWithFallback();
-      const { latitude, longitude, accuracy } = position.coords;
+    const run = (async () => {
+      try {
+        // Called synchronously in the click microtask when onlyIfGranted=false (required by iOS Safari).
+        const position = await getPositionWithFallback();
+        const { latitude, longitude, accuracy } = position.coords;
 
-      set({
-        lat: latitude,
-        lng: longitude,
-        accuracy,
-        status: 'ready',
-        error: null,
-        promptDismissed: false,
-      });
+        set({
+          lat: latitude,
+          lng: longitude,
+          accuracy,
+          status: 'ready',
+          error: null,
+          promptDismissed: false,
+        });
 
-      const cityName = await reverseGeocodeCity(latitude, longitude);
-      if (cityName) {
-        set({ cityName });
+        const cityName = await reverseGeocodeCity(latitude, longitude);
+        if (cityName) {
+          set({ cityName });
+        }
+        return { lat: latitude, lng: longitude, cityName };
+      } catch (err) {
+        const message =
+          err?.code === 1
+            ? 'Location permission denied'
+            : err?.code === 2
+              ? 'Device location is turned off or unavailable'
+              : err?.code === 3
+                ? 'Location request timed out'
+                : err?.message || 'Failed to get location';
+        const status = err?.code === 1 ? 'denied' : 'unavailable';
+        set({
+          status,
+          error: message,
+        });
+        return null;
+      } finally {
+        if (inFlightLocationRequest === run) {
+          inFlightLocationRequest = null;
+        }
       }
-      return { lat: latitude, lng: longitude, cityName };
-    } catch (err) {
-      const message =
-        err?.code === 1
-          ? 'Location permission denied'
-          : err?.code === 2
-            ? 'Device location is turned off or unavailable'
-            : err?.code === 3
-              ? 'Location request timed out'
-              : err?.message || 'Failed to get location';
-      const status = err?.code === 1 ? 'denied' : 'unavailable';
-      set({
-        status,
-        error: message,
-      });
-      return null;
-    }
+    })();
+
+    inFlightLocationRequest = run;
+    return run;
   },
 
   clearLocation: () =>
