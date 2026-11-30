@@ -30,8 +30,14 @@ export default function LocationPromptModal() {
   const [isEnabling, setIsEnabling] = useState(false);
 
   const hasCoords = lat != null && lng != null;
+  // Never show while a location request is in progress: the button already
+  // shows its own spinner, and popping the modal up mid-request is the
+  // flicker seen on the report page.
   const shouldShow =
-    isAuthenticated && !(hasCoords && status === 'ready') && !promptDismissed;
+    isAuthenticated &&
+    status !== 'loading' &&
+    !(hasCoords && status === 'ready') &&
+    !promptDismissed;
 
   // Listen for browser permission toggles (e.g. toggling Location ON in URL bar menu)
   // and tab focus return (e.g. turning ON phone/Windows GPS in Settings and returning).
@@ -55,9 +61,10 @@ export default function LocationPromptModal() {
         .query({ name: 'geolocation' })
         .then((perm) => {
           permStatus = perm;
-          if (perm.state === 'granted') {
-            requestLocation({ force: true });
-          } else if (perm.state === 'denied') {
+          // Do not start a location request here: the modal appearing must
+          // never fire its own request (it duplicated the click's request
+          // and flickered). The user starts one with the Enable button.
+          if (perm.state === 'denied') {
             useUserLocationStore.setState({
               status: 'denied',
               error: 'Location permission denied',

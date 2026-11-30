@@ -97,7 +97,10 @@ const useUserLocationStore = create((set, get) => ({
       return { lat: state.lat, lng: state.lng, cityName: state.cityName };
     }
 
-    if (!force && inFlightLocationRequest) {
+    // A request already in flight is shared by every caller, forced or not:
+    // overlapping getCurrentPosition calls are what made the location modal
+    // flicker (each one flips status loading/ready at a different time).
+    if (inFlightLocationRequest) {
       return inFlightLocationRequest;
     }
 
@@ -161,7 +164,6 @@ const useUserLocationStore = create((set, get) => ({
           accuracy,
           status: 'ready',
           error: null,
-          promptDismissed: false,
         });
 
         const cityName = await reverseGeocodeCity(latitude, longitude);
