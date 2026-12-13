@@ -7,7 +7,9 @@ fused into per-city hotspot maps with vulnerability scoring (TVI-lite) and
 deterministic bilingual heat advisories — covering 14 metropolitan centers across
 Pakistan (with high-resolution WorldPop 2020 1 km population grids for Karachi, Lahore, and Islamabad).
 
-Final-year project. Built locally; this repository is the complete system.
+Final-year project, deployed. This repository is the complete system.
+
+Live demo: https://therma-x.vercel.app/
 
 ---
 
@@ -86,8 +88,8 @@ City authority is shared: `Backend/data/cities.json` (14 canonical metropolitan 
   reports only, computes baseline temperature deltas vs city average, enforces
   statistical trend-eligibility gating (withholding sparse series rather than
   extrapolating), ranks published hotspots by TVI descending, aggregates top
-  directives, and provides three exits: interactive UI, formula-injection-guarded
-  multi-section CSV (`format=csv`), raw JSON, and styled print-to-PDF (`window.print()`).
+  directives, and provides two exits: interactive UI and
+  styled print-to-PDF (`window.print()`).
 - **Pakistan-wide administrative coverage & spatial search.** 14 canonical metropolitan
   centers spanning Punjab, Sindh, Khyber Pakhtunkhwa, Balochistan, Islamabad Capital Territory,
   Azad Kashmir, and Gilgit-Baltistan, alongside OpenStreetMap Nominatim live search for granular
@@ -97,7 +99,7 @@ City authority is shared: `Backend/data/cities.json` (14 canonical metropolitan 
 
 - No server-side PDF engine: `format=pdf` returns an honest 400 explaining no
   server-side PDF renderer exists (stakeholders use browser print-to-PDF with
-  dedicated `@media print` layout, or CSV/JSON exports).
+  dedicated `@media print` layout).
 - No LLM narrator, no WBGT, no NDBI/emissivity calibration, no cool-shelter
   navigation, no offline PWA, no NDMA/PDMA command-center workflows — all
   parked under Future Work.
@@ -181,7 +183,7 @@ ThermaX/
   preferred for safety-critical advisories).
 - **Hyper-local sub-kilometer population grids** — expanding the WorldPop 1 km rasters beyond
   the current primary metropolitan centers (Karachi, Lahore, Islamabad) to all secondary districts.
-- **Real PDF engine** for exports (currently honestly HTML/CSV only).
+- **Real PDF engine** for exports (currently browser print-to-PDF only).
 - **Field validation** — QC against real fraud, DBSCAN against real report
   density; calibration of fusion/TVI weights against health-outcome records.
 - Offline PWA; NDMA/PDMA command-center workflows.
