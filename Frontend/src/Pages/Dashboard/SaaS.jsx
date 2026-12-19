@@ -68,16 +68,6 @@ const SaaSDashboard = () => {
   // Per-section load failures, kept distinct from genuinely empty data.
   const [sectionErrors, setSectionErrors] = useState({});
   const [loadedOnce, setLoadedOnce] = useState(false);
-  const [filters] = useState({
-    range: '7d',
-    severity: 'all',
-    area: 'all',
-  });
-  const displayPrefs = {
-    showKpis: true,
-    showHotspots: true,
-    showMarkers: true,
-  };
   const loadSnapshot = useCallback(
     async (showRefreshing = false) => {
       try {
@@ -86,7 +76,7 @@ const SaaSDashboard = () => {
         setError(null);
         const [snapshotResult, hsResult, hmResult, rptsResult] =
           await Promise.allSettled([
-            fetchDashboardSnapshot(filters),
+            fetchDashboardSnapshot({ range: '7d', severity: 'all', area: 'all' }),
             fetchHotspots(),
             fetchHeatmap(),
             fetchReports({ status: 'verified', limit: 1000 }),
@@ -118,7 +108,7 @@ const SaaSDashboard = () => {
         setRefreshing(false);
       }
     },
-    [filters]
+    []
   );
   useEffect(() => {
     loadSnapshot();
@@ -184,19 +174,18 @@ const SaaSDashboard = () => {
                 </div>
               )}
               {/* KPI Row */}
-              {displayPrefs.showKpis &&
-                (sectionErrors.snapshot ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
-                    <span>Summary figures could not be loaded. This does not mean they are zero.</span>
-                    <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
-                      Try again
-                    </button>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <KpiCards kpis={snapshot?.kpis ?? []} />
-                  </div>
-                ))}
+              {sectionErrors.snapshot ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+                  <span>Summary figures could not be loaded. This does not mean they are zero.</span>
+                  <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
+                    Try again
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <KpiCards kpis={snapshot?.kpis ?? []} />
+                </div>
+              )}
 
               {/* Map + Recommendations */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -222,8 +211,6 @@ const SaaSDashboard = () => {
                     hotspots={hotspots}
                     title="Urban Heat Map: Pakistan (All)"
                     showHeatmap={true}
-                    showHotspots={displayPrefs.showHotspots}
-                    showMarkers={displayPrefs.showMarkers}
                   />
                 </div>
                 {/* Hotspot breakdown */}

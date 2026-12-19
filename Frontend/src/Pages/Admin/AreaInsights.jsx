@@ -4,7 +4,6 @@ import {
   TrendingUp,
   TrendingDown,
   Minus,
-  FileDown,
   Printer,
   RefreshCw,
   AlertTriangle,
@@ -18,8 +17,11 @@ import {
   Globe,
   Loader2,
   ChevronDown,
-  ChevronUp,
   Layers,
+  Zap,
+  Wrench,
+  Eye,
+  X,
   Activity,
   Thermometer,
   Clock,
@@ -102,7 +104,7 @@ const PHASE_CONFIG = {
     short: 'Phase 1 • First 48h',
     badge: 'bg-red-50 text-red-700 border-red-200',
     topBar: 'bg-red-500',
-    icon: '⚡',
+    icon: Zap,
     timeline: 'Immediate (0–48 hours)',
     subtitle: 'Drinking water points, mobile cooling units & public heat alerts',
   },
@@ -111,7 +113,7 @@ const PHASE_CONFIG = {
     short: 'Phase 2 • Weeks 1–2',
     badge: 'bg-amber-50 text-amber-700 border-amber-200',
     topBar: 'bg-amber-500',
-    icon: '🛠️',
+    icon: Wrench,
     timeline: 'Short-term (Weeks 1–2)',
     subtitle: 'Adjust school/work hours, protect vulnerable sites & prepare clinics',
   },
@@ -120,7 +122,7 @@ const PHASE_CONFIG = {
     short: 'Phase 3 • Ongoing Watch',
     badge: 'bg-green-50 text-green-800 border-green-200',
     topBar: 'bg-green-700',
-    icon: '👁️',
+    icon: Eye,
     timeline: 'Active Surveillance',
     subtitle: 'Track incoming heat reports and escalate if reports spike',
   },
@@ -999,7 +1001,7 @@ export default function AreaInsights() {
                       title="Clear city search"
                       aria-label="Clear city search"
                     >
-                      <span aria-hidden="true">✕</span>
+                      <X className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                   <button
@@ -2041,6 +2043,7 @@ export default function AreaInsights() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 print-grid-3 gap-4 print:gap-2.5">
                   {synthesizedPlan.map((action, idx) => {
                     const cfg = PHASE_CONFIG[action.phaseNumber] || PHASE_CONFIG[1];
+                    const PhaseIcon = cfg.icon;
                     return (
                       <article
                         key={action.id || idx}
@@ -2054,7 +2057,7 @@ export default function AreaInsights() {
                             {/* Badges Bar: Phase + Urgency + Cost */}
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${cfg.badge}`}>
-                                <span>{cfg.icon}</span>
+                                <PhaseIcon className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>{cfg.short}</span>
                               </span>
 

@@ -11,7 +11,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ["react", "react-dom", "react-router-dom"],
-          maps: ["leaflet", "leaflet.heat", "react-leaflet"],
+          maps: ["leaflet", "leaflet.heat"],
           charts: ["recharts"],
           network: ["axios", "react-hot-toast"],
         },

@@ -7,6 +7,7 @@ import 'leaflet/dist/leaflet.css';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import App from './App.jsx';
+import ErrorBoundary from './components/ui/ErrorBoundary.jsx';
 import UserLocationInit from './components/layout/UserLocationInit.jsx';
 import './index.css';
 
@@ -20,6 +21,7 @@ const queryClient = new QueryClient({
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <QueryClientProvider client={queryClient}>
     <BrowserRouter
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
@@ -41,5 +43,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       />
     </BrowserRouter>
     </QueryClientProvider>
+    </ErrorBoundary>
   </React.StrictMode>
 );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { MapPin, ShieldCheck, Thermometer, ArrowRight, Home } from 'lucide-react';
 import useUserLocationStore from '../../stores/userLocationStore';

@@ -2,7 +2,6 @@ import { useState, useMemo } from 'react';
 import Badge from '../../components/ui/Badge';
 import { ErrorState, SkeletonBlocks } from '../../components/ui/DataState';
 import Panel from '../../components/ui/Panel';
-import SectionHeading from '../../components/ui/SectionHeading';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import useApiResource from '../../hooks/api/useApiResource';
 import { fetchMyReports, deleteMyReport, formatTimestamp } from '../../services/api';
@@ -13,7 +12,6 @@ import {
   Trash2,
   AlertTriangle,
   XCircle,
-  ShieldAlert,
   Flag,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -103,12 +101,11 @@ function MyReports() {
     });
   }, [normalizedReports, filter]);
 
-  const getSeverityColor = (severity) => {
-    if (!severityLabel(severity))
-      return 'text-slate-700 bg-slate-100 border border-slate-200';
-    if (severity >= 4) return 'text-red-700 bg-red-100 border border-red-200';
-    if (severity === 3) return 'text-orange-700 bg-orange-100 border border-orange-200';
-    return 'text-green-700 bg-green-100 border border-green-200';
+  const severityVariant = (severity) => {
+    if (!severityLabel(severity)) return 'gray';
+    if (severity >= 4) return 'critical';
+    if (severity === 3) return 'high';
+    return 'safe';
   };
 
   const renderStatusBadge = (status) => {
@@ -156,19 +153,6 @@ function MyReports() {
         <ErrorState onRetry={reportsState.reload} />
       ) : data ? (
         <Panel className="space-y-6">
-          {/* User Info */}
-          <SectionHeading
-            eyebrow={
-              data.user?.role
-                ? String(data.user.role).toUpperCase() === 'ADMIN'
-                  ? 'Administrator'
-                  : humaniseCategory(data.user.role)
-                : undefined
-            }
-            title={data.user?.fullName || data.user?.name || 'Your reports'}
-            description={data.user?.email ? `Signed in as ${data.user.email}` : undefined}
-          />
-
           {/* Filter Pills with real counts */}
           <div className="flex items-center gap-2 flex-wrap">
             {[
@@ -264,17 +248,17 @@ function MyReports() {
                             : report.area
                           : 'Area not recorded'}
                       </p>
-                      <span
-                        className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 ${getSeverityColor(
-                          report.severity
-                        )}`}
+                      <Badge
+                        variant={severityVariant(report.severity)}
+                        size="sm"
+                        className="font-semibold shrink-0"
                       >
                         {severityLabel(report.severity) || 'Severity not recorded'}
-                      </span>
+                      </Badge>
                       {isSyntheticReport(report) && (
-                        <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 bg-slate-100 text-slate-700 border border-slate-300">
+                        <Badge variant="gray" size="sm" className="font-semibold shrink-0">
                           {SYNTHETIC_LABEL}
-                        </span>
+                        </Badge>
                       )}
                     </div>
 

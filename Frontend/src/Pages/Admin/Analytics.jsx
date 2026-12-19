@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { AdminPanel, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
+import { AdminPanel, KPICard, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import { toast } from 'react-hot-toast';
 import {
   BarChart3,
@@ -190,59 +190,40 @@ export default function Analytics() {
         <SkeletonCards count={4} label="Loading analytics totals" />
       ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Total Submissions
-            </span>
-            <FileText className="w-4 h-4 text-green-700" />
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{showValue(stats.totalReports)}</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {stats.approvedReports == null
+        <KPICard
+          title="Total Submissions"
+          value={showValue(stats.totalReports)}
+          change={
+            stats.approvedReports == null
               ? 'Verified count could not load'
               : statsBasis === 'sample'
                 ? `${showValue(stats.approvedReports)} verified in the newest-100 sample`
-                : `${showValue(stats.approvedReports)} verified in system`}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Average Severity
-            </span>
-            <Flame className="w-4 h-4 text-orange-600" />
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{errors.reports ? 'Unavailable' : avgSeverity == null ? 'Not recorded' : `${avgSeverity} / 5`}</p>
-          <p className="text-xs text-slate-500 mt-1">Mean of {severitySample.withSeverity} of {severitySample.sampleSize} sampled reports with severity recorded, all statuses (newest 100)</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Active Hotspots
-            </span>
-            <AlertTriangle className="w-4 h-4 text-red-600" />
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{showValue(stats.activeHotspots)}</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {stats.criticalHotspots == null ? 'Critical count could not load' : `${stats.criticalHotspots} critical by severity, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`}
-          </p>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Registered Citizens
-            </span>
-            <Users className="w-4 h-4 text-slate-600" />
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{showValue(stats.totalUsers)}</p>
-          <p className="text-xs text-slate-500 mt-1">
-            {stats.activeUsers == null ? 'Active count could not load' : `${stats.activeUsers} active accounts`}
-          </p>
-        </div>
+                : `${showValue(stats.approvedReports)} verified in system`
+          }
+          icon={FileText}
+          color="green"
+        />
+        <KPICard
+          title="Average Severity"
+          value={errors.reports ? 'Unavailable' : avgSeverity == null ? 'Not recorded' : `${avgSeverity} / 5`}
+          change={`Mean of ${severitySample.withSeverity} of ${severitySample.sampleSize} sampled reports with severity recorded, all statuses (newest 100)`}
+          icon={Flame}
+          color="orange"
+        />
+        <KPICard
+          title="Active Hotspots"
+          value={showValue(stats.activeHotspots)}
+          change={stats.criticalHotspots == null ? 'Critical count could not load' : `${stats.criticalHotspots} critical by severity, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`}
+          icon={AlertTriangle}
+          color="red"
+        />
+        <KPICard
+          title="Registered Citizens"
+          value={showValue(stats.totalUsers)}
+          change={stats.activeUsers == null ? 'Active count could not load' : `${stats.activeUsers} active accounts`}
+          icon={Users}
+          color="blue"
+        />
       </div>
       )}
 

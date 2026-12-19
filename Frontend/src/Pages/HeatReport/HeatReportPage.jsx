@@ -27,6 +27,10 @@ import {
   Check,
   Camera,
   Pencil,
+  Smile,
+  Meh,
+  Frown,
+  ThermometerSun,
 } from 'lucide-react';
 import { isLocationInPakistan } from '../../utils/city';
 
@@ -58,7 +62,7 @@ const SEVERITY_LEVELS = [
   {
     level: 1,
     label: 'Mild',
-    emoji: '😌',
+    icon: Smile,
     colorBar: 'bg-green-500',
     activeBorder: 'border-green-500 ring-2 ring-green-700/20 shadow-sm',
     activeBg: 'bg-green-50/60',
@@ -68,7 +72,7 @@ const SEVERITY_LEVELS = [
   {
     level: 2,
     label: 'Moderate',
-    emoji: '😐',
+    icon: Meh,
     colorBar: 'bg-amber-400',
     activeBorder: 'border-amber-400 ring-2 ring-amber-400/20 shadow-sm',
     activeBg: 'bg-amber-50/60',
@@ -78,7 +82,7 @@ const SEVERITY_LEVELS = [
   {
     level: 3,
     label: 'High',
-    emoji: '😰',
+    icon: Frown,
     colorBar: 'bg-amber-500',
     activeBorder: 'border-amber-500 ring-2 ring-amber-500/20 shadow-sm',
     activeBg: 'bg-amber-50/70',
@@ -88,7 +92,7 @@ const SEVERITY_LEVELS = [
   {
     level: 4,
     label: 'Severe',
-    emoji: '🥵',
+    icon: ThermometerSun,
     colorBar: 'bg-orange-500',
     activeBorder: 'border-orange-500 ring-2 ring-orange-500/20 shadow-sm',
     activeBg: 'bg-orange-50/70',
@@ -98,7 +102,7 @@ const SEVERITY_LEVELS = [
   {
     level: 5,
     label: 'Extreme',
-    emoji: '🔥',
+    icon: Flame,
     colorBar: 'bg-red-500',
     activeBorder: 'border-red-500 ring-2 ring-red-500/20 shadow-sm',
     activeBg: 'bg-red-50/70',
@@ -880,6 +884,7 @@ function HeatReport() {
                 className="grid grid-cols-5 gap-1 sm:gap-4"
               >
                 {SEVERITY_LEVELS.map((item) => {
+                  const SeverityIcon = item.icon;
                   const isSelected = form.severity === String(item.level);
                   return (
                     <button
@@ -917,14 +922,14 @@ function HeatReport() {
                         </div>
                       )}
 
-                      {/* Emoji is decorative; the radio label carries the meaning */}
+                      {/* Icon is decorative; the radio label carries the meaning */}
                       <div
                         aria-hidden="true"
-                        className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-xl sm:text-2xl mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
+                        className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
                           isSelected ? item.activeTile : 'bg-slate-50 text-slate-700'
                         }`}
                       >
-                        {item.emoji}
+                        <SeverityIcon className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
 
                       <span

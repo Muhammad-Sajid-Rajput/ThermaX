@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import useSelectedLocation from '../../hooks/useSelectedLocation';
 import useUserLocationStore from '../../stores/userLocationStore';
 import useWeather from '../../hooks/data/useWeather';

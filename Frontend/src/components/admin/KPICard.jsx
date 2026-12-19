@@ -68,11 +68,13 @@ ${onClick ? 'cursor-pointer hover:border-slate-300 focus-visible:outline-none fo
               {value}
             </p>
           </div>
-          <div
-            className={`p-2.5 sm:p-3 rounded-xl ${config.iconBg} ${config.iconColor} shrink-0`}
-          >
-            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
+          {Icon && (
+            <div
+              className={`p-2.5 sm:p-3 rounded-xl ${config.iconBg} ${config.iconColor} shrink-0`}
+            >
+              <Icon className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+            </div>
+          )}
         </div>
         {change && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

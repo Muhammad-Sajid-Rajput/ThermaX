@@ -1,8 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import ContextPanel from './ContextPanel';
-import ContextModal from './ContextModal';
 import useSelectedLocation from '../../hooks/useSelectedLocation';
 import UserLocationInit from './UserLocationInit';
 import LocationPromptModal from './LocationPromptModal';
@@ -27,8 +26,7 @@ import {
  * Spacing scale : p-4 → sm:p-6 → lg:p-8 for progressive enhancement.
  */
 const DashboardLayout = ({ children }) => {
-  const { isPanelOpen, isModalOpen, selectedLocation, clearLocation } =
-    useSelectedLocation();
+  const { isPanelOpen, clearLocation } = useSelectedLocation();
   const location = useLocation();
   const mainRef = useRef(null);
   const contextPanelRef = useRef(null);
@@ -109,8 +107,6 @@ ${isPanelOpen ? 'translate-x-0 visible' : 'translate-x-full invisible lg:hidden'
           <ContextPanel />
         </aside>
       </div>
-      {/* ── Context Modal (overlay) ─────────────────────────────── */}
-      {isModalOpen && selectedLocation && <ContextModal />}
     </div>
   );
 };

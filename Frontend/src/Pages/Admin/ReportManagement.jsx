@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { AdminPanel, StatusBadge, PanelError } from '../../components/admin';
+import { KPICard, StatusBadge, PanelError } from '../../components/admin';
 import { parseSeverityLevel, severityLabel, humaniseCategory } from '../../utils/reportLabels.js';
 import { toast } from 'react-hot-toast';
 import {
@@ -14,7 +14,8 @@ import {
   ChevronRight,
   RefreshCw,
   MapPin,
-  Calendar,
+  Clock,
+  Flag,
   User,
   Image as ImageIcon,
   Tag,
@@ -443,37 +444,12 @@ function ReportManagement() {
       </div>
 
       {/* Real Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 sm:gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <p className="text-2xl font-bold text-slate-900">{showStat(stats?.total)}</p>
-          <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
-            Total Submissions
-          </p>
-        </div>
-        <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 shadow-xs">
-          <p className="text-2xl font-bold text-amber-700">{showStat(stats?.pending)}</p>
-          <p className="text-xs text-amber-700 font-semibold uppercase tracking-wider mt-0.5">
-            Pending Review
-          </p>
-        </div>
-        <div className="bg-green-50 rounded-xl p-4 border border-green-100 shadow-xs">
-          <p className="text-2xl font-bold text-green-700">{showStat(stats?.validated)}</p>
-          <p className="text-xs text-green-700 font-semibold uppercase tracking-wider mt-0.5">
-            Verified
-          </p>
-        </div>
-        <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 shadow-xs">
-          <p className="text-2xl font-bold text-amber-700">{showStat(stats?.flagged)}</p>
-          <p className="text-xs text-amber-700 font-semibold uppercase tracking-wider mt-0.5">
-            Flagged
-          </p>
-        </div>
-        <div className="bg-red-50 rounded-xl p-4 border border-red-100 shadow-xs">
-          <p className="text-2xl font-bold text-red-700">{showStat(stats?.rejected)}</p>
-          <p className="text-xs text-red-700 font-semibold uppercase tracking-wider mt-0.5">
-            Rejected
-          </p>
-        </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-4">
+        <KPICard title="Total Submissions" value={showStat(stats?.total)} icon={FileText} color="blue" />
+        <KPICard title="Pending Review" value={showStat(stats?.pending)} icon={Clock} color="orange" />
+        <KPICard title="Verified" value={showStat(stats?.validated)} icon={CheckCircle} color="green" />
+        <KPICard title="Flagged" value={showStat(stats?.flagged)} icon={Flag} color="orange" />
+        <KPICard title="Rejected" value={showStat(stats?.rejected)} icon={XCircle} color="red" />
       </div>
 
       {statsError && !loadError && (

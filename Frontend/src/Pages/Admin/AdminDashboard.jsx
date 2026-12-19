@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KPICard, AdminPanel, PanelError, SkeletonCards, SkeletonRows, AllClear } from '../../components/admin';
-import { parseSeverityLevel, severityLabel, statusLabel, humaniseCategory } from '../../utils/reportLabels.js';
+import { KPICard, PriorityBadge, AdminPanel, PanelError, SkeletonCards, SkeletonRows, AllClear } from '../../components/admin';
+import { parseSeverityLevel, severityLabel, statusLabel } from '../../utils/reportLabels.js';
 import { formatAdminDate } from '../../utils/formatDate.js';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
@@ -388,17 +388,7 @@ function AdminDashboard() {
                 </div>
               ) : (
                 sortedHotspots.map((hs, index) => {
-                  const priority = hs.priority || (hs.riskTier ? hs.riskTier.charAt(0).toUpperCase() + hs.riskTier.slice(1) : 'Priority not recorded');
-                  const isCritical = priority.toLowerCase() === 'critical';
-                  const isHigh = priority.toLowerCase() === 'high';
-
-                  const badgeClasses = isCritical
-                    ? 'bg-red-50 text-red-700 border-red-200'
-                    : isHigh
-                    ? 'bg-orange-50 text-orange-700 border-orange-200'
-                    : priority === 'Priority not recorded'
-                    ? 'bg-slate-100 text-slate-600 border-slate-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                  const priority = hs.priority || hs.riskTier;
 
                   const stripeColor = getHotspotColor(hs);
 
@@ -431,9 +421,7 @@ function AdminDashboard() {
                             Hotspot{citySubtitle}
                           </p>
                         </div>
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeClasses}`}>
-                          {priority === 'Priority not recorded' ? priority : humaniseCategory(priority) || priority}
-                        </span>
+                        <PriorityBadge priority={priority} />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-center">

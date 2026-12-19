@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { AdminPanel, StatusBadge, PanelError } from '../../components/admin';
+import { KPICard, StatusBadge, PanelError } from '../../components/admin';
 import { toast } from 'react-hot-toast';
 import {
   Users,
@@ -9,12 +9,8 @@ import {
   UserX,
   Eye,
   RefreshCw,
-  Mail,
-  Calendar,
-  FileText,
   Ban,
   CheckCircle,
-  UserCog,
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
@@ -352,30 +348,10 @@ function UserManagement() {
 
       {/* Real Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <p className="text-2xl font-bold text-slate-900">{showStat(stats.total)}</p>
-          <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
-            Total Users
-          </p>
-        </div>
-        <div className="bg-green-50 rounded-xl p-4 border border-green-100 shadow-xs">
-          <p className="text-2xl font-bold text-green-700">{showStat(stats.active)}</p>
-          <p className="text-xs text-green-700 font-semibold uppercase tracking-wider mt-0.5">
-            Active Accounts
-          </p>
-        </div>
-        <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 shadow-xs">
-          <p className="text-2xl font-bold text-slate-900">{showStat(stats.admins)}</p>
-          <p className="text-xs text-slate-600 font-semibold uppercase tracking-wider mt-0.5">
-            Administrators
-          </p>
-        </div>
-        <div className="bg-red-50 rounded-xl p-4 border border-red-100 shadow-xs">
-          <p className="text-2xl font-bold text-red-700">{showStat(stats.suspended)}</p>
-          <p className="text-xs text-red-700 font-semibold uppercase tracking-wider mt-0.5">
-            Suspended
-          </p>
-        </div>
+        <KPICard title="Total Users" value={showStat(stats.total)} icon={Users} color="blue" />
+        <KPICard title="Active Accounts" value={showStat(stats.active)} icon={UserCheck} color="green" />
+        <KPICard title="Administrators" value={showStat(stats.admins)} icon={Shield} color="blue" />
+        <KPICard title="Suspended" value={showStat(stats.suspended)} icon={UserX} color="red" />
       </div>
 
       {/* Filters & Bulk Actions: controls fill the card width */}

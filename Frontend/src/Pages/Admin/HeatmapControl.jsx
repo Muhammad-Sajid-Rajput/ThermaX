@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { AdminPanel, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
+import { AdminPanel, KPICard, PriorityBadge, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { fetchHeatmap, fetchHotspots, fetchReports } from '../../services/api';
 import { getHotspotColor } from '../../utils/geo/hotspotUtils';
-import { parseSeverityLevel, humaniseCategory } from '../../utils/reportLabels.js';
+import { parseSeverityLevel } from '../../utils/reportLabels.js';
 
 // Static province list, module-level so its identity is stable across
 // renders. (Defined inside the component it would be a fresh array every
@@ -373,15 +373,7 @@ function HeatmapControl() {
               </div>
             ) : (
               sortedHotspots.map((hs, idx) => {
-                const priority = hs.priority || (hs.riskTier ? hs.riskTier.charAt(0).toUpperCase() + hs.riskTier.slice(1) : 'Priority not recorded');
-                const badgeColor =
-                  priority === 'Critical'
-                    ? 'bg-red-50 text-red-700 border-red-200'
-                    : priority === 'High'
-                    ? 'bg-orange-50 text-orange-700 border-orange-200'
-                    : priority === 'Priority not recorded'
-                    ? 'bg-slate-100 text-slate-600 border-slate-200'
-                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                const priority = hs.priority || hs.riskTier;
                 const hsKey = hs.id || hs._id || hs.clusterId || idx;
                 const isSelected = selectedHotspotKey === String(hsKey);
                 return (
@@ -407,9 +399,7 @@ function HeatmapControl() {
                           {hs.name || hs.area || 'Hotspot Zone'}
                         </span>
                       </span>
-                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}`}>
-                        {priority === 'Priority not recorded' ? priority : humaniseCategory(priority) || priority}
-                      </span>
+                      <PriorityBadge priority={priority} />
                     </div>
                     <div className="flex items-center justify-between text-xs text-slate-500">
                       <span>{hs.reportCount == null ? 'Report count not recorded' : `${hs.reportCount} report${hs.reportCount === 1 ? '' : 's'} in this hotspot`}</span>
@@ -438,49 +428,34 @@ function HeatmapControl() {
         <SkeletonCards count={4} label="Loading map statistics" />
       ) : (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Flame className="w-4 h-4 text-orange-500" />
-            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              Active Hotspots
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{errors.hotspots ? 'Unavailable' : stats.activeHotspots}</p>
-          <p className="mt-1 text-xs text-slate-500">Published hotspots in {currentProvince.name}</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Zap className="w-4 h-4 text-red-500" />
-            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              Critical Clusters
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{errors.hotspots ? 'Unavailable' : stats.criticalHotspots}</p>
-          <p className="mt-1 text-xs text-slate-500">Critical priority or severity level 4 and above</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Activity className="w-4 h-4 text-green-700" />
-            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              Reports Mapped
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{errors.reports ? 'Unavailable' : stats.totalReports}</p>
-          <p className="mt-1 text-xs text-slate-500">Verified reports with coordinates, plotted as markers</p>
-        </div>
-
-        <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <div className="flex items-center gap-2 mb-1.5">
-            <MapIcon className="w-4 h-4 text-green-700" />
-            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              Heat Points
-            </span>
-          </div>
-          <p className="text-2xl font-bold text-slate-900">{errors.heatmap ? 'Unavailable' : stats.heatPoints}</p>
-          <p className="mt-1 text-xs text-slate-500">Heat layer points: verified reports with severity and a location, so this can differ from reports mapped</p>
-        </div>
+        <KPICard
+          title="Active Hotspots"
+          value={errors.hotspots ? 'Unavailable' : stats.activeHotspots}
+          change={`Published hotspots in ${currentProvince.name}`}
+          icon={Flame}
+          color="orange"
+        />
+        <KPICard
+          title="Critical Clusters"
+          value={errors.hotspots ? 'Unavailable' : stats.criticalHotspots}
+          change="Critical priority or severity level 4 and above"
+          icon={Zap}
+          color="red"
+        />
+        <KPICard
+          title="Reports Mapped"
+          value={errors.reports ? 'Unavailable' : stats.totalReports}
+          change="Verified reports with coordinates, plotted as markers"
+          icon={Activity}
+          color="green"
+        />
+        <KPICard
+          title="Heat Points"
+          value={errors.heatmap ? 'Unavailable' : stats.heatPoints}
+          change="Heat layer points: verified reports with severity and a location, so this can differ from reports mapped"
+          icon={MapIcon}
+          color="green"
+        />
       </div>
       )}
     </div>
