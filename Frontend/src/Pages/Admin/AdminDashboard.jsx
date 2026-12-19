@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KPICard, AdminPanel, PanelError, SkeletonCards, SkeletonRows, AllClear } from '../../components/admin';
-import { parseSeverityLevel, severityLabel, statusLabel } from '../../utils/reportLabels.js';
+import { parseSeverityLevel, severityLabel, statusLabel, humaniseCategory } from '../../utils/reportLabels.js';
+import { formatAdminDate } from '../../utils/formatDate.js';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -28,7 +29,6 @@ import {
   dismissEnrichmentFailure,
   fetchAdminNotifications,
   markNotificationRead,
-  formatTimestamp,
 } from '../../services/api';
 
 function AdminDashboard() {
@@ -265,7 +265,7 @@ function AdminDashboard() {
         <button
           onClick={loadDashboardData}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-2xs disabled:opacity-50 self-start sm:self-auto"
+          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-2xs disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
           <span>Refresh Data</span>
@@ -410,10 +410,12 @@ function AdminDashboard() {
                     : '';
 
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={hs.id || hs.clusterId || index}
                       onClick={() => navigate('/admin/heatmap')}
-                      className="relative overflow-hidden p-3 pl-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/70 hover:border-slate-300 transition-all duration-200 cursor-pointer shadow-2xs group"
+                      aria-label={`View hotspot in ${areaTitle} on the heatmap`}
+                      className="relative block w-full overflow-hidden p-3 pl-3.5 rounded-xl border border-slate-200 bg-white text-left hover:bg-slate-50/70 hover:border-slate-300 transition-all duration-200 cursor-pointer shadow-2xs group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                     >
                       {/* Clean left accent stripe */}
                       <div
@@ -424,15 +426,15 @@ function AdminDashboard() {
 
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+                          <p className="text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors break-words" title={areaTitle}>
                             {areaTitle}
                           </p>
-                          <p className="text-[11px] text-slate-500 font-medium truncate">
+                          <p className="text-[11px] text-slate-500 font-medium break-words">
                             Hotspot{citySubtitle}
                           </p>
                         </div>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeClasses}`}>
-                          {priority}
+                          {priority === 'Priority not recorded' ? priority : humaniseCategory(priority) || priority}
                         </span>
                       </div>
 
@@ -450,7 +452,7 @@ function AdminDashboard() {
                           </span>
                         </div>
                       </div>
-                    </div>
+                    </button>
                   );
                 })
               )}
@@ -465,7 +467,7 @@ function AdminDashboard() {
               </span>
               <button
                 onClick={() => navigate('/admin/heatmap')}
-                className="text-emerald-600 hover:text-emerald-700 font-semibold inline-flex items-center gap-1 transition-colors"
+                className="text-emerald-600 hover:text-emerald-700 font-semibold inline-flex min-h-10 items-center gap-1 rounded-lg px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 View on Map &rarr;
               </button>
@@ -499,8 +501,7 @@ function AdminDashboard() {
                   return (
                     <div
                       key={n._id}
-                      onClick={() => handleNotificationClick(n)}
-                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border transition-all ${
                         isUnread
                           ? 'border-red-300 bg-red-50/70 hover:bg-red-50 hover:border-red-400 shadow-xs'
                           : 'border-slate-200 bg-white hover:bg-slate-50 opacity-80'
@@ -523,24 +524,23 @@ function AdminDashboard() {
                             </span>
                           )}
                           <span className="text-xs text-slate-500">
-                            {formatTimestamp(n.createdAt)}
+                            {formatAdminDate(n.createdAt)}
                           </span>
                         </div>
-                        <p className="text-sm font-semibold text-slate-900 truncate">
+                        <p className="text-sm font-semibold text-slate-900 break-words">
                           {report.city || 'Unknown city'} · Status: {statusLabel(report.status)}
                         </p>
-                        <p className="text-xs text-slate-600 truncate mt-0.5">
+                        <p className="text-xs text-slate-600 break-words mt-0.5">
                           {n.reason || 'Flagged by the automated quality check.'}
                           {n.qcScore != null ? ` · Quality-check score: ${n.qcScore}` : ''}
                         </p>
                       </div>
                       <div className="flex gap-2 shrink-0">
                         <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleNotificationClick(n);
-                          }}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-xs"
+                          type="button"
+                          onClick={() => handleNotificationClick(n)}
+                          aria-label={`Review flagged report in ${report.city || 'unknown city'}`}
+                          className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                         >
                           Review &rarr;
                         </button>
@@ -572,25 +572,29 @@ function AdminDashboard() {
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
+                      <p className="text-sm font-semibold text-slate-900 break-words">
                         Report in {f.report?.city || 'unknown city'}
                       </p>
-                      <p className="text-xs text-slate-600 truncate">
-                        {f.attempts} attempts · {f.lastError} · {formatTimestamp(f.lastAttemptAt)}
+                      <p className="text-xs text-slate-600 break-words">
+                        {f.attempts} attempts · {f.lastError} · {formatAdminDate(f.lastAttemptAt)}
                       </p>
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button
+                        type="button"
                         onClick={() => handleFailureRetry(f._id)}
                         disabled={actionLoadingId === f._id}
-                        className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-50"
+                        aria-label={`Retry adding details for report in ${f.report?.city || 'unknown city'}`}
+                        className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                       >
                         Retry
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleFailureDismiss(f._id)}
                         disabled={actionLoadingId === f._id}
-                        className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                        aria-label={`Dismiss detail failure for report in ${f.report?.city || 'unknown city'}`}
+                        className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                       >
                         Dismiss
                       </button>
@@ -652,26 +656,28 @@ function AdminDashboard() {
                         {severity == null ? '?' : `L${severity}`}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 truncate">
+                        <p className="text-xs font-bold text-slate-900 break-words" title={area}>
                           {area}
                         </p>
-                        <p className="text-[11px] text-slate-500 truncate">
-                          {severityLabel(severity) || 'Severity not recorded'} · Reported by <span className="font-medium text-slate-700">{userName}</span> • {formatTimestamp(report.createdAt || report.timestamp)}
+                        <p className="text-[11px] text-slate-500 break-words">
+                          {severityLabel(severity) || 'Severity not recorded'} · Reported by <span className="font-medium text-slate-700">{userName}</span> • {formatAdminDate(report.createdAt || report.timestamp)}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 shrink-0 ml-3">
                       <button
+                        type="button"
                         onClick={() =>
                           navigate('/admin/reports', {
                             state: { search: report.reportRef || rId, highlightReportId: rId },
                           })
                         }
-                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                         title="Inspect Report"
+                        aria-label={`Inspect pending report for ${area}`}
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -723,7 +729,7 @@ function AdminDashboard() {
 
           <button
             onClick={() => navigate('/admin/users')}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-2xs mt-auto"
+            className="w-full flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-2xs mt-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <UserCheck className="w-3.5 h-3.5" />
             <span>Open Users</span>

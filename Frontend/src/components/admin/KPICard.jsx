@@ -51,16 +51,18 @@ const KPICard = ({
     },
   };
   const config = colorConfigs[color] || colorConfigs.blue;
+  // A clickable card is a real button, so it is keyboard operable and
+  // announced as an action. A static card stays a plain div.
+  const Wrapper = onClick ? 'button' : 'div';
   return (
-    <div
-      onClick={onClick}
+    <Wrapper
+      {...(onClick ? { type: 'button', onClick } : {})}
       className={`
-relative overflow-hidden rounded-2xl border p-4 sm:p-6 bg-white
+relative overflow-hidden rounded-2xl border p-4 sm:p-6 bg-white text-left w-full
 ${config.border}
 transition-all duration-300 ease-out
-hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-lg
-${glow ? config.glow : ''}
-${onClick ? 'cursor-pointer' : ''}`}
+${onClick ? 'cursor-pointer hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600' : ''}
+${glow ? config.glow : ''}`}
     >
       {/* Background glow effect */}
       <div
@@ -95,7 +97,7 @@ ${onClick ? 'cursor-pointer' : ''}`}
       <div
         className={`absolute inset-0 rounded-2xl ${config.border} opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none`}
       ></div>
-    </div>
+    </Wrapper>
   );
 };
 export default KPICard;

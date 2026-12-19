@@ -178,7 +178,7 @@ export default function Analytics() {
         <button
           onClick={loadAnalytics}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 self-start sm:self-auto"
+          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
           <span>Refresh Metrics</span>
@@ -390,8 +390,8 @@ export default function Analytics() {
                     {rank}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs font-bold text-slate-800 truncate">{area}</span>
-                    <span className="block text-[11px] text-slate-500 truncate">{city}</span>
+                    <span className="block text-xs font-bold text-slate-800 break-words" title={area}>{area}</span>
+                    <span className="block text-[11px] text-slate-500 break-words" title={city}>{city}</span>
                   </span>
                 </div>
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">

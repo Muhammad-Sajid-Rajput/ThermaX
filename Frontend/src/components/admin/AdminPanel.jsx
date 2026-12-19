@@ -51,7 +51,7 @@ border-b border-slate-100 ${headerClassName}`}
               {title}
             </Heading>
             {subtitle && (
-              <p className="text-xs sm:text-sm text-slate-500 font-medium truncate mt-0.5">
+              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5 break-words">
                 {subtitle}
               </p>
             )}
@@ -60,7 +60,7 @@ border-b border-slate-100 ${headerClassName}`}
         {action && (
           <button
             onClick={onAction}
-            className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-colors group"
+            className="shrink-0 whitespace-nowrap inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <span>{actionLabel || 'View All'}</span>
             <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-0.5 transition-transform" />

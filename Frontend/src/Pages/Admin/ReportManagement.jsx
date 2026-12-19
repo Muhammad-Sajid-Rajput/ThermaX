@@ -19,7 +19,8 @@ import {
   Image as ImageIcon,
   Tag,
 } from 'lucide-react';
-import { fetchReports, fetchReportStats, updateModerationStatus, formatTimestamp } from '../../services/api';
+import { fetchReports, fetchReportStats, updateModerationStatus } from '../../services/api';
+import { formatAdminDate, formatAdminDateTime } from '../../utils/formatDate.js';
 import { csvCell } from '../../utils/csv';
 import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 
@@ -41,6 +42,8 @@ function ReportManagement() {
   // Filters
   const [filters, setFilters] = useState({
     status: 'all',
+    severity: 'all',
+    sort: 'newest',
     search: '',
   });
 
@@ -124,6 +127,12 @@ function ReportManagement() {
       }
 
 
+      if (filters.severity !== 'all') {
+        filtered = filtered.filter(
+          (r) => r.severity === Number(filters.severity)
+        );
+      }
+
       if (filters.search.trim()) {
         const q = filters.search.toLowerCase().trim();
         filtered = filtered.filter(
@@ -135,6 +144,19 @@ function ReportManagement() {
             r.description?.toLowerCase().includes(q)
         );
       }
+
+      const time = (r) => {
+        const t = new Date(r.submittedAt).getTime();
+        return Number.isNaN(t) ? 0 : t;
+      };
+      filtered.sort((a, b) => {
+        if (filters.sort === 'oldest') return time(a) - time(b);
+        if (filters.sort === 'severity-desc')
+          return (b.severity ?? -1) - (a.severity ?? -1) || time(b) - time(a);
+        if (filters.sort === 'severity-asc')
+          return (a.severity ?? 99) - (b.severity ?? 99) || time(b) - time(a);
+        return time(b) - time(a);
+      });
 
       setFilteredReports(filtered);
       setCurrentPage(1);
@@ -365,6 +387,18 @@ function ReportManagement() {
 
   const showStat = (value) => (loading && !hasLoaded ? '…' : value == null ? 'Unavailable' : value);
 
+  // Plain words for the quality-check outcome. The specific flag reason
+  // lives on the review-queue notification, not on the report record,
+  // so it is not invented here.
+  const statusExplanation = (status) =>
+    ({
+      pending: 'Waiting for the automated quality check.',
+      verified: 'Passed the automated quality check and shown on public heat maps.',
+      flagged:
+        'Flagged by the automated quality check for human review. Approve or reject it here; the specific flag reason is on the review-queue notification.',
+      rejected: 'Rejected and removed from the active queue and public heat maps.',
+    })[status] || 'Status not recorded.';
+
   return (
     <div className="space-y-6" aria-busy={loading || undefined}>
       <p role="status" aria-live="polite" className="sr-only">
@@ -385,20 +419,22 @@ function ReportManagement() {
 
         <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <button
+            type="button"
             onClick={() => {
               loadReports();
               refreshStats();
             }}
             disabled={loading}
-            className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             title="Refresh reports"
+            aria-label="Refresh reports"
           >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} aria-hidden="true" />
           </button>
           <button
             onClick={handleExportCSV}
             disabled={loadError || loading}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed"
+            className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
@@ -446,37 +482,87 @@ function ReportManagement() {
         </p>
       )}
 
-      {/* Filters & Bulk Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Search */}
-          <div className="relative w-full sm:w-auto">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search reports or user..."
-              value={filters.search}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, search: e.target.value }))
-              }
-              className="pl-9 pr-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 transition-colors w-full sm:w-60"
-            />
+      {/* Filters & Bulk Controls: controls fill the card width */}
+      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
+        <div className="grid w-full flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(180px,auto)_minmax(150px,auto)_minmax(170px,auto)]">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="report-search" className="text-xs font-semibold text-slate-600">
+              Search reports
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
+              <input
+                id="report-search"
+                type="search"
+                placeholder="Area, reporter, reference or notes"
+                value={filters.search}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, search: e.target.value }))
+                }
+                className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 pl-9 pr-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600 transition-colors"
+              />
+            </div>
           </div>
 
-          {/* Status Filter */}
-          <select
-            value={filters.status}
-            onChange={(e) =>
-              setFilters((prev) => ({ ...prev, status: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 max-w-full"
-          >
-            <option value="all">Active Queue (Pending, Verified & Flagged)</option>
-            <option value="pending">Pending Review Only</option>
-            <option value="verified">Verified Only</option>
-            <option value="flagged">Flagged Only</option>
-            <option value="rejected">Archived / Rejected</option>
-          </select>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="report-status-filter" className="text-xs font-semibold text-slate-600">
+              Status
+            </label>
+            <select
+              id="report-status-filter"
+              value={filters.status}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, status: e.target.value }))
+              }
+              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <option value="all">Active Queue (Pending, Verified &amp; Flagged)</option>
+              <option value="pending">Pending Review Only</option>
+              <option value="verified">Verified Only</option>
+              <option value="flagged">Flagged Only</option>
+              <option value="rejected">Archived / Rejected</option>
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="report-severity-filter" className="text-xs font-semibold text-slate-600">
+              Severity
+            </label>
+            <select
+              id="report-severity-filter"
+              value={filters.severity}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, severity: e.target.value }))
+              }
+              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <option value="all">All severities</option>
+              {[1, 2, 3, 4, 5].map((level) => (
+                <option key={level} value={level}>
+                  {severityLabel(level)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label htmlFor="report-sort" className="text-xs font-semibold text-slate-600">
+              Sort by
+            </label>
+            <select
+              id="report-sort"
+              value={filters.sort}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, sort: e.target.value }))
+              }
+              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="severity-desc">Severity, highest first</option>
+              <option value="severity-asc">Severity, lowest first</option>
+            </select>
+          </div>
         </div>
 
         {/* Bulk Actions (outlier-only): visible when flagged reports are selected */}
@@ -488,7 +574,7 @@ function ReportManagement() {
             <button
               onClick={() => handleBulkAction('approve')}
               disabled={actionLoadingId === 'bulk'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition-colors disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <CheckCircle className="w-3.5 h-3.5" />
               <span>Approve All</span>
@@ -507,7 +593,7 @@ function ReportManagement() {
                 })
               }
               disabled={actionLoadingId === 'bulk'}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <XCircle className="w-3.5 h-3.5" />
               <span>Reject All</span>
@@ -523,10 +609,22 @@ function ReportManagement() {
       {/* Reports Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[640px] text-left">
+            <caption className="sr-only">
+              Citizen heat reports. Location, severity, status and actions stay visible on small screens; reporter and date appear on wider screens and in each report detail.
+            </caption>
+            <colgroup>
+              <col className="w-11" />
+              <col className="w-[30%]" />
+              <col className="w-[17%]" />
+              <col className="w-[14%]" />
+              <col className="hidden w-[16%] lg:table-column" />
+              <col className="hidden w-[13%] md:table-column" />
+              <col className="w-40" />
+            </colgroup>
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold uppercase tracking-wider">
-                <th className="py-3 px-4 w-10">
+                <th scope="col" className="py-3 px-4">
                   <input
                     type="checkbox"
                     checked={
@@ -537,16 +635,17 @@ function ReportManagement() {
                     }
                     onChange={toggleAllSelection}
                     disabled={!currentPageItems.some((r) => r.status === 'flagged')}
-                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 disabled:opacity-30 cursor-pointer"
+                    className="h-5 w-5 rounded border-slate-400 text-emerald-600 focus:ring-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                    aria-label="Select all flagged outlier reports on this page for bulk action"
                     title="Select all flagged outliers on this page"
                   />
                 </th>
-                <th className="py-3 px-4">Location / Area</th>
-                <th className="py-3 px-4">Severity</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Reported By</th>
-                <th className="py-3 px-4">Date</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th scope="col" className="py-3 px-4">Location / Area</th>
+                <th scope="col" className="py-3 px-4">Severity</th>
+                <th scope="col" className="py-3 px-4">Status</th>
+                <th scope="col" className="hidden py-3 px-4 lg:table-cell">Reported By</th>
+                <th scope="col" className="hidden py-3 px-4 md:table-cell">Date</th>
+                <th scope="col" className="sticky right-0 bg-slate-50 py-3 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -585,7 +684,12 @@ function ReportManagement() {
                           checked={selectedReports.includes(r.id)}
                           onChange={() => toggleReportSelection(r.id)}
                           disabled={r.status !== 'flagged'}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-600 disabled:opacity-20 cursor-pointer"
+                          className="h-5 w-5 rounded border-slate-400 text-emerald-600 focus:ring-emerald-600 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                          aria-label={
+                            r.status === 'flagged'
+                              ? `Select flagged report for ${r.area} for bulk action`
+                              : `Bulk selection unavailable for report for ${r.area}: manual actions appear only on flagged outliers`
+                          }
                           title={
                             r.status === 'flagged'
                               ? 'Select flagged outlier for review'
@@ -597,7 +701,7 @@ function ReportManagement() {
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
                           <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span className="font-bold text-slate-900 truncate max-w-50">
+                          <span className="font-bold text-slate-900 break-words" title={r.area}>
                             {r.area}
                           </span>
                         </div>
@@ -623,51 +727,55 @@ function ReportManagement() {
                         <StatusBadge status={r.status} size="sm" pulse={r.status === 'pending'} />
                       </td>
 
-                      <td className="py-3.5 px-4">
-                        <p className="font-semibold text-slate-800 truncate max-w-37.5">
+                      <td className="hidden py-3.5 px-4 lg:table-cell">
+                        <p className="font-semibold text-slate-800 break-words" title={r.userName}>
                           {r.userName}
                         </p>
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-500 whitespace-nowrap">
-                        {formatTimestamp(r.submittedAt)}
+                      <td className="hidden whitespace-nowrap py-3.5 px-4 text-slate-600 md:table-cell" title={formatAdminDateTime(r.submittedAt)}>
+                        {formatAdminDate(r.submittedAt)}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="sticky right-0 bg-white py-3.5 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
                         <div className="inline-flex items-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => setShowDetailModal(r)}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                             title="Inspect Details"
-                            aria-label={`Inspect report for ${r.area}`}
+                            aria-label={`View details of report for ${r.area}`}
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                            <span>Details</span>
                           </button>
 
                           {/* Manual actions: strict outlier-only (flagged reports) */}
                           {r.status === 'flagged' && (
                             <button
+                              type="button"
                               onClick={() => handleReportAction(r.id, 'approve')}
                               disabled={actionLoadingId === r.id}
-                              className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 transition-colors disabled:opacity-50"
+                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                               title="Verify Flagged Outlier"
-                              aria-label={`Approve report for ${r.area}`}
+                              aria-label={`Approve flagged report for ${r.area}`}
                             >
-                              <CheckCircle className="w-3.5 h-3.5" />
+                              <CheckCircle className="w-4 h-4" aria-hidden="true" />
                             </button>
                           )}
 
                           {r.status === 'flagged' && (
                             <button
+                              type="button"
                               onClick={() =>
                                 setConfirmAction({ kind: 'reject', report: r })
                               }
                               disabled={actionLoadingId === r.id}
-                              className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors disabled:opacity-50"
+                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                               title="Reject Flagged Outlier"
-                              aria-label={`Reject report for ${r.area}`}
+                              aria-label={`Reject flagged report for ${r.area}`}
                             >
-                              <XCircle className="w-3.5 h-3.5" />
+                              <XCircle className="w-4 h-4" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -689,21 +797,25 @@ function ReportManagement() {
 
           <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Previous page of reports"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
             <span className="text-xs text-slate-600 font-semibold px-2">
               Page {currentPage} of {totalPages}
             </span>
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Next page of reports"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -799,14 +911,43 @@ function ReportManagement() {
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
                 <span className="shrink-0 text-slate-500">Location:</span>
-                <span className="min-w-0 break-words text-right font-semibold text-slate-800">{showDetailModal.area}</span>
-                </div>
-              {showDetailModal.category && (
-                <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
-                  <span className="shrink-0 text-slate-500">Category:</span>
-                  <span className="min-w-0 break-words text-right font-semibold text-slate-800">{humaniseCategory(showDetailModal.category)}</span>
-                </div>
-              )}
+                <span className="min-w-0 break-words text-right font-semibold text-slate-800">
+                  {[
+                    showDetailModal.area,
+                    showDetailModal.district &&
+                    showDetailModal.district !== showDetailModal.area
+                      ? showDetailModal.district
+                      : null,
+                    showDetailModal.city &&
+                    showDetailModal.city !== showDetailModal.area
+                      ? showDetailModal.city
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Category:</span>
+                <span className="min-w-0 break-words text-right font-semibold text-slate-800">
+                  {humaniseCategory(showDetailModal.category) || 'Category not recorded'}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Temperature:</span>
+                <span className="min-w-0 break-words text-right font-semibold text-slate-800">
+                  {(showDetailModal.ambientTemp ?? showDetailModal.temperature) != null &&
+                  Number.isFinite(Number(showDetailModal.ambientTemp ?? showDetailModal.temperature))
+                    ? `${showDetailModal.ambientTemp ?? showDetailModal.temperature}°C reported`
+                    : 'Temperature not recorded'}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Quality check:</span>
+                <span className="min-w-0 break-words text-right text-slate-700">
+                  {statusExplanation(showDetailModal.status)}
+                </span>
+              </div>
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
                 <span className="shrink-0 text-slate-500">Reference:</span>
                 <span className="min-w-0 break-all text-right font-mono text-[11px] text-slate-700">
@@ -821,9 +962,9 @@ function ReportManagement() {
               </div>
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
                 <span className="shrink-0 text-slate-500">Submitted At:</span>
-                <span className="min-w-0 break-words text-right text-slate-700">{formatTimestamp(showDetailModal.submittedAt)}</span>
+                <span className="min-w-0 break-words text-right text-slate-700">{formatAdminDateTime(showDetailModal.submittedAt)}</span>
               </div>
-              {showDetailModal.latitude && showDetailModal.longitude && (
+              {showDetailModal.latitude != null && showDetailModal.longitude != null && (
                 <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 font-mono text-[11px]">
                   <span className="shrink-0 text-slate-500">Coordinates:</span>
                   <span className="min-w-0 break-words text-right text-slate-700">

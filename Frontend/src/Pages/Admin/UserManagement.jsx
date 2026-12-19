@@ -23,8 +23,8 @@ import {
   fetchUsers,
   updateUserStatus,
   updateUserRole,
-  formatTimestamp,
 } from '../../services/api';
+import { formatAdminDate, formatAdminDateTime } from '../../utils/formatDate.js';
 import { useAuth } from '../../context/AuthContext';
 import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 
@@ -209,7 +209,7 @@ function UserManagement() {
     try {
       setActionInProgress(true);
       await updateUserRole(userId, targetRole);
-      toast.success(`User role changed to ${targetRole}.`);
+      toast.success(`User role changed to ${targetRole === 'ADMIN' ? 'Administrator' : 'Citizen User'}.`);
       await loadUsers();
       if (showDetailModal && (showDetailModal.id === userId || showDetailModal._id === userId)) {
         setShowDetailModal((prev) => ({
@@ -343,7 +343,7 @@ function UserManagement() {
         <button
           onClick={loadUsers}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 self-start sm:self-auto"
+          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
           <span>Refresh Users</span>
@@ -378,48 +378,63 @@ function UserManagement() {
         </div>
       </div>
 
-      {/* Filters & Bulk Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Search */}
-          <div className="relative w-full sm:w-auto">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search by name or email..."
-              value={filters.search}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, search: e.target.value }))
-              }
-              className="pl-9 pr-4 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-600 transition-colors w-full sm:w-64"
-            />
+      {/* Filters & Bulk Actions: controls fill the card width */}
+      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
+        <div className="grid w-full flex-1 gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_minmax(160px,auto)_minmax(160px,auto)]">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="user-search" className="text-xs font-semibold text-slate-600">
+              Search users
+            </label>
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
+              <input
+                id="user-search"
+                type="search"
+                placeholder="Name or email"
+                value={filters.search}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, search: e.target.value }))
+                }
+                className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 pl-9 pr-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600 transition-colors"
+              />
+            </div>
           </div>
 
-          {/* Role Filter */}
-          <select
-            value={filters.role}
-            onChange={(e) =>
-              setFilters((prev) => ({ ...prev, role: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600"
-          >
-            <option value="all">All Roles</option>
-            <option value="USER">Citizens</option>
-            <option value="ADMIN">Admins</option>
-          </select>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="user-role-filter" className="text-xs font-semibold text-slate-600">
+              Role
+            </label>
+            <select
+              id="user-role-filter"
+              value={filters.role}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, role: e.target.value }))
+              }
+              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <option value="all">All Roles</option>
+              <option value="USER">Citizens</option>
+              <option value="ADMIN">Admins</option>
+            </select>
+          </div>
 
-          {/* Status Filter */}
-          <select
-            value={filters.status}
-            onChange={(e) =>
-              setFilters((prev) => ({ ...prev, status: e.target.value }))
-            }
-            className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600"
-          >
-            <option value="all">All Status</option>
-            <option value="active">Active Only</option>
-            <option value="suspended">Suspended Only</option>
-          </select>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="user-status-filter" className="text-xs font-semibold text-slate-600">
+              Status
+            </label>
+            <select
+              id="user-status-filter"
+              value={filters.status}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, status: e.target.value }))
+              }
+              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600"
+            >
+              <option value="all">All Status</option>
+              <option value="active">Active Only</option>
+              <option value="suspended">Suspended Only</option>
+            </select>
+          </div>
         </div>
 
         {/* Bulk Actions */}
@@ -431,7 +446,7 @@ function UserManagement() {
             <button
               onClick={() => requestBulkAction(true)}
               disabled={actionInProgress}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition-colors disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <UserCheck className="w-3.5 h-3.5" />
               <span>Activate</span>
@@ -439,7 +454,7 @@ function UserManagement() {
             <button
               onClick={() => requestBulkAction(false)}
               disabled={actionInProgress}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
               <UserX className="w-3.5 h-3.5" />
               <span>Suspend</span>
@@ -455,10 +470,21 @@ function UserManagement() {
       {/* Users Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[560px] text-left">
+            <caption className="sr-only">
+              User accounts. Name, status and actions stay visible on small screens; role and joined date appear on wider screens and in each account detail. Checkboxes select accounts for bulk activate or suspend.
+            </caption>
+            <colgroup>
+              <col className="w-11" />
+              <col className="w-[38%]" />
+              <col className="hidden w-[16%] md:table-column" />
+              <col className="w-[16%]" />
+              <col className="hidden w-[16%] lg:table-column" />
+              <col className="w-40" />
+            </colgroup>
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold uppercase tracking-wider">
-                <th className="py-3 px-4 w-10">
+                <th scope="col" className="py-3 px-4">
                   <input
                     type="checkbox"
                     checked={
@@ -466,14 +492,15 @@ function UserManagement() {
                       currentPageItems.length > 0
                     }
                     onChange={toggleAllSelection}
-                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                    aria-label="Select all user accounts on this page for bulk action"
+                    className="h-5 w-5 rounded border-slate-400 text-emerald-600 focus:ring-emerald-600 cursor-pointer"
                   />
                 </th>
-                <th className="py-3 px-4">User</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Joined Date</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th scope="col" className="py-3 px-4">User</th>
+                <th scope="col" className="hidden py-3 px-4 md:table-cell">Role</th>
+                <th scope="col" className="py-3 px-4">Status</th>
+                <th scope="col" className="hidden py-3 px-4 lg:table-cell">Joined Date</th>
+                <th scope="col" className="sticky right-0 bg-slate-50 py-3 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
@@ -513,27 +540,36 @@ function UserManagement() {
                           type="checkbox"
                           checked={selectedUsers.includes(u.id)}
                           onChange={() => toggleUserSelection(u.id)}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                          aria-label={`Select account for ${u.name} for bulk action`}
+                          className="h-5 w-5 rounded border-slate-400 text-emerald-600 focus:ring-emerald-600 cursor-pointer"
                         />
                       </td>
 
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
-                            {u.name?.charAt(0)?.toUpperCase() || 'U'}
+                          <div
+                            aria-hidden="true"
+                            className="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-xs shrink-0"
+                          >
+                            {(u.name || 'U')
+                              .trim()
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((part) => part.charAt(0).toUpperCase())
+                              .join('') || 'U'}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900 truncate">
+                            <p className="font-bold text-slate-900 break-words" title={u.name}>
                               {u.name}
                             </p>
-                            <p className="text-slate-500 font-mono text-[11px] truncate">
+                            <p className="text-xs text-slate-600 break-all" title={u.email}>
                               {u.email}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4">{getRoleBadge(u.role)}</td>
+                      <td className="hidden py-3.5 px-4 md:table-cell">{getRoleBadge(u.role)}</td>
 
                       <td className="py-3.5 px-4">
                         <StatusBadge
@@ -543,40 +579,44 @@ function UserManagement() {
                         />
                       </td>
 
-                      <td className="py-3.5 px-4 text-slate-500">
-                        {formatTimestamp(u.joinDate)}
+                      <td className="hidden whitespace-nowrap py-3.5 px-4 text-slate-600 lg:table-cell" title={formatAdminDateTime(u.joinDate)}>
+                        {formatAdminDate(u.joinDate)}
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="sticky right-0 bg-white py-3.5 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
                         <div className="inline-flex items-center gap-1.5">
                           <button
+                            type="button"
                             onClick={() => setShowDetailModal(u)}
-                            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                             title="View Account Details"
                             aria-label={`View account details for ${u.name}`}
                           >
-                            <Eye className="w-3.5 h-3.5" />
+                            <Eye className="w-4 h-4" aria-hidden="true" />
+                            <span>Details</span>
                           </button>
 
                           {u.status === 'active' ? (
                             <button
+                              type="button"
                               onClick={() => requestUserStatusToggle(u, false)}
                               disabled={actionInProgress}
-                              className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors disabled:opacity-50"
-                              title="Suspend User"
+                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                              title={`Suspend account for ${u.name}`}
                               aria-label={`Suspend account for ${u.name}`}
                             >
-                              <Ban className="w-3.5 h-3.5" />
+                              <Ban className="w-4 h-4" aria-hidden="true" />
                             </button>
                           ) : (
                             <button
+                              type="button"
                               onClick={() => requestUserStatusToggle(u, true)}
                               disabled={actionInProgress}
-                              className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 transition-colors disabled:opacity-50"
-                              title="Activate User"
+                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                              title={`Activate account for ${u.name}`}
                               aria-label={`Activate account for ${u.name}`}
                             >
-                              <CheckCircle className="w-3.5 h-3.5" />
+                              <CheckCircle className="w-4 h-4" aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -598,21 +638,25 @@ function UserManagement() {
 
           <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Previous page of users"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
             <span className="text-xs text-slate-600 font-semibold px-2">
               Page {currentPage} of {totalPages}
             </span>
             <button
+              type="button"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              aria-label="Next page of users"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -666,7 +710,7 @@ function UserManagement() {
               </div>
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
                 <span className="shrink-0 text-slate-500">Registered:</span>
-                <span className="min-w-0 break-words text-right text-slate-700">{formatTimestamp(showDetailModal.joinDate)}</span>
+                <span className="min-w-0 break-words text-right text-slate-700">{formatAdminDateTime(showDetailModal.joinDate)}</span>
               </div>
               <div className="flex items-start justify-between gap-3 py-1.5">
                 <span className="shrink-0 text-slate-500">Account status:</span>

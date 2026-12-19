@@ -318,7 +318,8 @@ function MyReports() {
                       <button
                         onClick={() => openDeleteModal(report)}
                         disabled={deletingId === report.id}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 border border-red-200 transition-colors disabled:opacity-50"
+                        className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                        aria-label={`Delete pending report for ${report.area || 'area not recorded'}`}
                         title="Delete report (only pending reports can be deleted)"
                       >
                         {deletingId === report.id ? (

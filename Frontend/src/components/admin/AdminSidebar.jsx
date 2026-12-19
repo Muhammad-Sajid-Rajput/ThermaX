@@ -185,14 +185,14 @@ const AdminSidebar = ({ open = false, onClose }) => {
       <div className="p-4 border-t border-slate-100 bg-slate-50/60">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-9 h-9 rounded-full bg-linear-to-br from-emerald-600 to-green-700 flex items-center justify-center text-white shadow-xs font-bold text-sm">
-            {user?.name?.charAt(0)?.toUpperCase() || 'A'}
+            {(user?.name || 'A').trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'A'}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-slate-900 truncate">
+            <p className="text-sm font-bold text-slate-900 break-words" title={user?.name || 'Administrator'}>
               {user?.name || 'Administrator'}
             </p>
             <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider">
-              {user?.role || 'ADMIN'}
+              {String(user?.role || 'ADMIN').toUpperCase() === 'ADMIN' ? 'Administrator' : 'Citizen User'}
             </p>
           </div>
         </div>

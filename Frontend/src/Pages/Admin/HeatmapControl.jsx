@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { AdminPanel, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
@@ -9,12 +9,10 @@ import {
   Activity,
   Zap,
   MapPin,
-  ChevronDown,
-  Check,
 } from 'lucide-react';
 import { fetchHeatmap, fetchHotspots, fetchReports } from '../../services/api';
 import { getHotspotColor } from '../../utils/geo/hotspotUtils';
-import { parseSeverityLevel } from '../../utils/reportLabels.js';
+import { parseSeverityLevel, humaniseCategory } from '../../utils/reportLabels.js';
 
 // Static province list, module-level so its identity is stable across
 // renders. (Defined inside the component it would be a fresh array every
@@ -86,29 +84,9 @@ function HeatmapControl() {
   const [heatmapData, setHeatmapData] = useState([]);
   const [hotspotsData, setHotspotsData] = useState([]);
   const [reportsData, setReportsData] = useState([]);
-  const [provinceMenuOpen, setProvinceMenuOpen] = useState(false);
   const [selectedHotspotKey, setSelectedHotspotKey] = useState(null);
   const [errors, setErrors] = useState({});
   const [hasLoaded, setHasLoaded] = useState(false);
-  const provinceMenuRef = useRef(null);
-
-  useEffect(() => {
-    if (!provinceMenuOpen) return;
-    const handleClickOutside = (e) => {
-      if (provinceMenuRef.current && !provinceMenuRef.current.contains(e.target)) {
-        setProvinceMenuOpen(false);
-      }
-    };
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') setProvinceMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [provinceMenuOpen]);
 
   // Stable identity (module-level PROVINCES) so dependent useMemos work.
   const provinces = PROVINCES;
@@ -289,58 +267,30 @@ function HeatmapControl() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative" ref={provinceMenuRef}>
-            <button
-              type="button"
-              onClick={() => setProvinceMenuOpen((o) => !o)}
-              aria-haspopup="listbox"
-              aria-expanded={provinceMenuOpen}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-emerald-400 text-xs text-slate-700 font-semibold focus:outline-none focus:border-emerald-600 shadow-2xs transition-colors cursor-pointer"
-            >
-              <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-              <span className="truncate max-w-45">{currentProvince.name}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
-                  provinceMenuOpen ? 'rotate-180 text-emerald-600' : ''
-                }`}
-              />
-            </button>
-
-            {provinceMenuOpen && (
-              <ul
-                role="listbox"
-                aria-label="Select province"
-                className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-1000 overflow-hidden"
+          <div className="flex items-center gap-2">
+            <label htmlFor="heatmap-province" className="text-xs font-semibold text-slate-600">
+              Province
+            </label>
+            <div className="relative">
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-600" aria-hidden="true" />
+              <select
+                id="heatmap-province"
+                value={selectedProvince}
+                onChange={(e) => handleSelectProvince(e.target.value)}
+                className="min-h-10 max-w-60 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-emerald-400 focus:border-emerald-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
-                {provinces.map((prov) => {
-                  const isSelected = prov.id === selectedProvince;
-                  return (
-                    <li key={prov.id} role="option" aria-selected={isSelected}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleSelectProvince(prov.id);
-                          setProvinceMenuOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-xs transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-emerald-50 text-emerald-700 font-semibold'
-                            : 'text-slate-700 hover:bg-slate-50 font-medium'
-                        }`}
-                      >
-                        <span className="truncate">{prov.name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                {provinces.map((prov) => (
+                  <option key={prov.id} value={prov.id}>
+                    {prov.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
           <button
             onClick={loadData}
             disabled={loading}
-            className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50"
+            className="flex min-h-10 items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
             <span>Refresh</span>
@@ -453,12 +403,12 @@ function HeatmapControl() {
                           className="w-3 h-3 rounded-full border-2 border-white shadow-sm shrink-0"
                           style={{ background: getHotspotColor(hs) }}
                         />
-                        <span className="font-semibold text-xs text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+                        <span className="font-semibold text-xs text-slate-900 group-hover:text-emerald-700 transition-colors break-words" title={hs.name || hs.area || 'Hotspot Zone'}>
                           {hs.name || hs.area || 'Hotspot Zone'}
                         </span>
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}`}>
-                        {priority}
+                        {priority === 'Priority not recorded' ? priority : humaniseCategory(priority) || priority}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-500">

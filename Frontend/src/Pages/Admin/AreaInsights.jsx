@@ -42,6 +42,7 @@ import { fetchInsights, searchNominatimLocations } from '../../services/api';
 import HotspotDetailPanel from '../../components/admin/HotspotDetailPanel';
 import AnalyticsSection from '../../components/dashboard/AnalyticsSection';
 import { humaniseCategory } from '../../utils/reportLabels.js';
+import { formatAdminDate } from '../../utils/formatDate.js';
 import {
   temperatureAxisDomain,
   summariseTemperature,
@@ -393,6 +394,7 @@ export default function AreaInsights() {
   const [nominatimResults, setNominatimResults] = useState([]);
   const [searchingOsm, setSearchingOsm] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const searchContainerRef = useRef(null);
   const osmAbortRef = useRef(null);
 
@@ -521,6 +523,7 @@ export default function AreaInsights() {
     const val = e.target.value;
     setCitySearchInput(val);
     setShowDropdown(true);
+    setActiveSuggestion(-1);
   };
 
   const handleSelectLocation = (loc) => {
@@ -529,6 +532,46 @@ export default function AreaInsights() {
     setSelectedCity(targetName);
     setSelectedCityProvince(loc.province || '');
     setShowDropdown(false);
+    setActiveSuggestion(-1);
+  };
+
+  // Combobox keys: arrows move the active suggestion, Enter picks it,
+  // Escape closes the list without changing the typed city.
+  const handleCityKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      setShowDropdown(false);
+      setActiveSuggestion(-1);
+      return;
+    }
+    if (!showDropdown || nominatimResults.length === 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActiveSuggestion((prev) => {
+        const next = prev + step;
+        if (next < 0) return nominatimResults.length - 1;
+        if (next >= nominatimResults.length) return 0;
+        return next;
+      });
+    } else if (e.key === 'Enter' && activeSuggestion >= 0) {
+      e.preventDefault();
+      handleSelectLocation(nominatimResults[activeSuggestion]);
+    }
+  };
+
+  // Clipboard success is claimed only after the write resolves.
+  const copyReference = async (value, successMessage, missingMessage) => {
+    if (!value) {
+      toast.error(missingMessage);
+      return;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(value);
+      toast.success(successMessage);
+    } catch {
+      toast.error('Copy failed. Select the reference text and copy it manually.');
+    }
   };
 
 
@@ -773,7 +816,7 @@ export default function AreaInsights() {
             <span className="text-[10px] text-black font-bold">
               Analysis window ends{' '}
               {data?.scope?.to
-                ? `${new Date(data.scope.to).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi', day: 'numeric', month: 'short', year: 'numeric' })} PKT`
+                ? `${formatAdminDate(data.scope.to)} PKT`
                 : 'date not recorded'}
             </span>
           </div>
@@ -799,7 +842,7 @@ export default function AreaInsights() {
             type="button"
             onClick={handleExportReport}
             disabled={loading || !data || dataStale || Boolean(error)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             title="Export Thermal Report as PDF"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
@@ -817,11 +860,12 @@ export default function AreaInsights() {
       <section className="no-print print:hidden bg-white rounded-xl border border-slate-200 p-4 shadow-2xs space-y-4">
         {/* Scope Mode Switcher Tabs & Demo Mode Toggle */}
         <div className="flex items-center justify-between border-b border-slate-100 pb-3 flex-wrap gap-2">
-          <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg">
+          <div role="group" aria-label="Briefing scope" className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-lg">
             <button
               type="button"
+              aria-pressed={scopeMode === 'city'}
               onClick={() => handleScopeModeChange('city')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+              className={`min-h-10 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 scopeMode === 'city'
                   ? 'bg-white text-emerald-800 shadow-2xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -831,8 +875,9 @@ export default function AreaInsights() {
             </button>
             <button
               type="button"
+              aria-pressed={scopeMode === 'province'}
               onClick={() => handleScopeModeChange('province')}
-              className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
+              className={`min-h-10 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                 scopeMode === 'province'
                   ? 'bg-white text-emerald-800 shadow-2xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
@@ -847,14 +892,15 @@ export default function AreaInsights() {
         {scopeMode === 'province' ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-8">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              <label htmlFor="area-province" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Select Province
               </label>
               <div className="relative">
                 <select
+                  id="area-province"
                   value={selectedProvince}
                   onChange={(e) => handleProvinceChange(e.target.value)}
-                  className="w-full text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 focus:bg-white focus:outline-none focus:border-emerald-600 appearance-none cursor-pointer"
+                  className="min-h-10 w-full text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 focus:bg-white focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600 appearance-none cursor-pointer"
                 >
                   {PROVINCES.map((p) => (
                     <option key={p.id} value={p.name}>
@@ -867,16 +913,18 @@ export default function AreaInsights() {
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              <span id="area-time-window-label" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Time Window
-              </label>
-              <div className="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              </span>
+              <div role="group" aria-labelledby="area-time-window-label" className="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 {[7, 30, 90].map((d) => (
                   <button
                     key={d}
                     type="button"
+                    aria-pressed={days === d}
+                    aria-label={`Past ${d} days`}
                     onClick={() => setDays(d)}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    className={`min-h-10 flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                       days === d
                         ? 'bg-white text-emerald-800 shadow-2xs font-bold'
                         : 'text-slate-600 hover:text-slate-900'
@@ -893,8 +941,9 @@ export default function AreaInsights() {
                 type="button"
                 onClick={() => loadData('province', '', selectedProvince, days)}
                 disabled={loading}
-                className="w-full flex items-center justify-center p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed"
+                className="flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                 title="Refresh Province Briefing"
+                aria-label="Refresh province briefing"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
               </button>
@@ -904,7 +953,7 @@ export default function AreaInsights() {
           <form onSubmit={handleCitySearchSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-8">
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <label htmlFor="area-city-search" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Search City or Town in Pakistan
                 </label>
                 <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
@@ -915,12 +964,24 @@ export default function AreaInsights() {
               <div ref={searchContainerRef} className="relative flex items-center">
                 <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
                 <input
+                  id="area-city-search"
                   type="text"
+                  role="combobox"
+                  aria-expanded={showDropdown && citySearchInput.trim().length >= 2}
+                  aria-controls="area-city-suggestions"
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    activeSuggestion >= 0
+                      ? `area-city-option-${activeSuggestion}`
+                      : undefined
+                  }
+                  autoComplete="off"
                   value={citySearchInput}
                   onChange={handleCityInputChange}
                   onFocus={() => setShowDropdown(true)}
+                  onKeyDown={handleCityKeyDown}
                   placeholder="e.g. Moro, Liaquatpur, F-7, Kharian, Gwadar, Abbottabad..."
-                  className="w-full text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg pl-8.5 pr-24 py-2.5 focus:bg-white focus:outline-none focus:border-emerald-600 shadow-2xs"
+                  className="min-h-10 w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg pl-8.5 pr-28 py-2.5 focus:bg-white focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600 shadow-2xs"
                 />
                 <div className="absolute right-1.5 flex items-center gap-1.5">
                   {searchingOsm && (
@@ -932,17 +993,19 @@ export default function AreaInsights() {
                       onClick={() => {
                         setCitySearchInput('');
                         setNominatimResults([]);
+                        setActiveSuggestion(-1);
                       }}
-                      className="p-1 text-slate-400 hover:text-slate-600 text-xs cursor-pointer font-bold rounded"
-                      title="Clear input"
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-slate-500 hover:text-slate-700 text-xs cursor-pointer font-bold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      title="Clear city search"
+                      aria-label="Clear city search"
                     >
-                      ✕
+                      <span aria-hidden="true">✕</span>
                     </button>
                   )}
                   <button
                     type="submit"
                     disabled={loading || !citySearchInput.trim()}
-                    className="px-2.5 py-1 text-xs font-semibold rounded bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-2xs cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed"
+                    className="inline-flex min-h-10 items-center px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-2xs cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                   >
                     Search
                   </button>
@@ -951,6 +1014,11 @@ export default function AreaInsights() {
                 {/* Floating Autocomplete Dropdown */}
                 {showDropdown && citySearchInput.trim().length >= 2 && (
                   <div className="absolute left-0 right-0 top-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                    <p className="sr-only" role="status">
+                      {searchingOsm
+                        ? 'Searching locations.'
+                        : `${nominatimResults.length} location suggestion${nominatimResults.length === 1 ? '' : 's'} available. Use arrow keys and Enter to choose.`}
+                    </p>
                     {nominatimResults.length > 0 && (
                       <div>
                         <div className="px-3 py-1.5 bg-emerald-50/70 text-[10px] font-bold uppercase tracking-wider text-emerald-800 flex items-center justify-between border-b border-emerald-100/60">
@@ -960,12 +1028,27 @@ export default function AreaInsights() {
                           </span>
                           <span className="text-[9px] text-emerald-600 font-medium">Live Geocoded</span>
                         </div>
-                        {nominatimResults.map((loc) => (
-                          <button
+                        <ul
+                          id="area-city-suggestions"
+                          role="listbox"
+                          aria-label="City suggestions"
+                        >
+                        {nominatimResults.map((loc, locIndex) => (
+                          <li
                             key={loc.id || loc.displayName}
-                            type="button"
-                            onClick={() => handleSelectLocation(loc)}
-                            className="w-full text-left px-3 py-2 hover:bg-emerald-50/60 transition-colors cursor-pointer flex items-start gap-2.5 group border-b border-slate-50 last:border-b-0"
+                            id={`area-city-option-${locIndex}`}
+                            role="option"
+                            aria-selected={activeSuggestion === locIndex}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              handleSelectLocation(loc);
+                            }}
+                            onMouseEnter={() => setActiveSuggestion(locIndex)}
+                            className={`flex min-h-10 w-full cursor-pointer items-start gap-2.5 border-b border-slate-50 px-3 py-2 text-left transition-colors last:border-b-0 ${
+                              activeSuggestion === locIndex
+                                ? 'bg-emerald-50'
+                                : 'hover:bg-emerald-50/60'
+                            }`}
                           >
                             <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
                             <div className="min-w-0 flex-1">
@@ -984,12 +1067,13 @@ export default function AreaInsights() {
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                              <p className="text-[11px] text-slate-500 break-words mt-0.5" title={loc.displayName}>
                                 {loc.displayName}
                               </p>
                             </div>
-                          </button>
+                          </li>
                         ))}
+                        </ul>
                       </div>
                     )}
                     {searchingOsm && nominatimResults.length === 0 && (
@@ -1009,16 +1093,18 @@ export default function AreaInsights() {
             </div>
 
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+              <span id="area-time-window-label" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Time Window
-              </label>
-              <div className="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              </span>
+              <div role="group" aria-labelledby="area-time-window-label" className="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                 {[7, 30, 90].map((d) => (
                   <button
                     key={d}
                     type="button"
+                    aria-pressed={days === d}
+                    aria-label={`Past ${d} days`}
                     onClick={() => setDays(d)}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
+                    className={`min-h-10 flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                       days === d
                         ? 'bg-white text-emerald-800 shadow-2xs font-bold'
                         : 'text-slate-600 hover:text-slate-900'
@@ -1035,8 +1121,9 @@ export default function AreaInsights() {
                 type="button"
                 onClick={() => loadData('city', selectedCity, selectedCityProvince, days)}
                 disabled={loading}
-                className="w-full flex items-center justify-center p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed"
+                className="flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                 title="Refresh City Briefing"
+                aria-label="Refresh city briefing"
               >
                 <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
               </button>
@@ -1319,7 +1406,7 @@ export default function AreaInsights() {
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
                   {data.summary?.avgTemp != null ? `${data.summary.avgTemp}°C` : 'N/A'}
                 </p>
-                <div className="mt-1 print:mt-0.5 truncate">
+                <div className="mt-1 print:mt-0.5 break-words">
                   {data.scope?.area && data.baseline?.areaAvgTempDelta != null ? (
                     <span
                       className={`inline-flex items-center gap-0.5 text-[11px] print:text-[9px] font-semibold ${
@@ -1763,18 +1850,32 @@ export default function AreaInsights() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-700 print-compact-table">
-                    <thead className="bg-slate-50/80 text-slate-400 uppercase text-[10px] font-bold border-b border-slate-200">
+                  <table className="w-full min-w-[720px] text-left text-xs text-slate-700 print:min-w-0 print-compact-table">
+                    <caption className="sr-only">
+                      Ranked hotspot zones for this briefing, most severe first. Area and city get the widest column; nearby places and heat index appear on wider screens and always in print.
+                    </caption>
+                    <colgroup>
+                      <col className="w-8" />
+                      <col className="w-24" />
+                      <col className="w-[26%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[12%]" />
+                      <col className="hidden w-[16%] lg:table-column print:table-column" />
+                      <col className="w-[11%]" />
+                      <col className="w-[11%]" />
+                      <col className="hidden w-[11%] md:table-column print:table-column" />
+                    </colgroup>
+                    <thead className="bg-slate-50/80 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
                       <tr>
-                        <th className="py-2.5 px-3">#</th>
-                        <th className="py-2.5 px-3 whitespace-nowrap">Zone Code</th>
-                        <th className="py-2.5 px-3">Area &amp; City</th>
-                        <th className="py-2.5 px-3">Thermal Vulnerability Index (TVI), 0 to 1</th>
-                        <th className="py-2.5 px-3">Risk Level</th>
-                        <th className="py-2.5 px-3">Nearby Places</th>
-                        <th className="py-2.5 px-3">Confirmed Reports</th>
-                        <th className="py-2.5 px-3">Highest Temp</th>
-                        <th className="py-2.5 px-3">Heat Index</th>
+                        <th scope="col" className="py-2.5 px-3">#</th>
+                        <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Zone Code</th>
+                        <th scope="col" className="py-2.5 px-3">Area &amp; City</th>
+                        <th scope="col" className="py-2.5 px-3">Thermal Vulnerability Index (TVI), 0 to 1</th>
+                        <th scope="col" className="py-2.5 px-3">Risk Level</th>
+                        <th scope="col" className="hidden py-2.5 px-3 lg:table-cell print:table-cell">Nearby Places</th>
+                        <th scope="col" className="py-2.5 px-3">Confirmed Reports</th>
+                        <th scope="col" className="py-2.5 px-3">Highest Temp</th>
+                        <th scope="col" className="hidden py-2.5 px-3 md:table-cell print:table-cell">Heat Index</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1792,7 +1893,10 @@ export default function AreaInsights() {
                                 {formatClusterCode(h, scopeMode, i)}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3 font-medium text-slate-800">
+                            <td
+                              className="py-2.5 px-3 font-medium text-slate-800 break-words"
+                              title={formatClusterLocation(h, h.area || h.city, scopeMode)}
+                            >
                               {formatClusterLocation(h, h.area || h.city, scopeMode)}
                             </td>
                             <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
@@ -1815,14 +1919,16 @@ export default function AreaInsights() {
                             </td>
                             <td className="py-2.5 px-3">
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border capitalize ${
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                                   TIER_STYLES[tier] || TIER_STYLES.unknown
                                 }`}
                               >
-                                {tier}
+                                {tier === 'unknown'
+                                  ? 'Risk not recorded'
+                                  : humaniseCategory(tier) || tier}
                               </span>
                             </td>
-                            <td className="py-2.5 px-3">
+                            <td className="hidden py-2.5 px-3 lg:table-cell print:table-cell">
                               {receptors.length === 0 ? (
                                 <span className="text-slate-400 text-[11px]">N/A</span>
                               ) : (
@@ -1846,7 +1952,7 @@ export default function AreaInsights() {
                             </td>
                             <td className="py-2.5 px-3 font-mono">{h.reportCount ?? 'Not recorded'}</td>
                             <td className="py-2.5 px-3 font-mono">{h.peakTemp != null ? `${h.peakTemp}°C` : 'N/A'}</td>
-                            <td className="py-2.5 px-3 font-mono font-medium text-slate-900">
+                            <td className="hidden py-2.5 px-3 font-mono font-medium text-slate-900 md:table-cell print:table-cell">
                               {h.heatIndexMean != null ? `${h.heatIndexMean}°C` : 'N/A'}
                             </td>
                           </tr>
@@ -1887,14 +1993,17 @@ export default function AreaInsights() {
                       className="bg-white rounded-xl border border-slate-200/90 overflow-hidden shadow-2xs print:shadow-none print:border-slate-300 print-break-inside-avoid"
                     >
                       <div className="px-3.5 py-2 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between flex-wrap gap-2 print:py-1.5 print:px-2.5">
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
                           <span
                             className="text-xs print:text-[11px] font-mono font-bold text-slate-900 bg-white border border-slate-200 px-2 py-0.5 rounded shadow-2xs whitespace-nowrap shrink-0"
                             
                           >
                             {formatClusterCode(h, scopeMode, i)}
                           </span>
-                          <span className="text-xs print:text-[11px] font-bold text-slate-800 truncate">
+                          <span
+                            className="text-xs print:text-[11px] font-bold text-slate-800 break-words"
+                            title={formatClusterLocation(h, 'Cluster Zone', scopeMode)}
+                          >
                             {formatClusterLocation(h, 'Cluster Zone', scopeMode)}
                           </span>
                         </div>
@@ -1994,9 +2103,9 @@ export default function AreaInsights() {
                                 {action.targetLocations.map((loc, lIdx) => (
                                   <span
                                     key={lIdx}
-                                    className="inline-flex items-center gap-1 text-[10px] print:text-[9px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200 whitespace-nowrap"
+                                    className="inline-flex max-w-full items-center gap-1 text-[10px] print:text-[9px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200"
                                   >
-                                    <span>{loc.area}</span>
+                                    <span className="break-words" title={loc.area}>{loc.area}</span>
                                     <span className="font-mono text-slate-500 text-[9px] whitespace-nowrap">
                                       ({loc.clusterId})
                                     </span>
@@ -2046,16 +2155,18 @@ export default function AreaInsights() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        const ref = data.scope?.briefRef;
-                        if (ref) navigator.clipboard?.writeText(ref);
-                        toast.success(ref ? 'Report ID copied' : 'No report ID was recorded');
-                      }}
-                      className="text-slate-400 hover:text-slate-700 p-0.5 rounded print:hidden transition-colors"
+                      onClick={() =>
+                        copyReference(
+                          data.scope?.briefRef,
+                          'Report ID copied',
+                          'No report ID was recorded to copy'
+                        )
+                      }
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 print:hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                       title="Copy full Report ID"
                       aria-label="Copy full Report ID"
                     >
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                   <strong
@@ -2097,9 +2208,9 @@ export default function AreaInsights() {
                 </div>
                 <span
                   className="text-[9.5px] text-slate-400 block mt-1.5 font-mono wrap-break-word leading-tight"
-                  title={`${formatDate(data.scope?.from)} to ${formatDate(data.scope?.to)}`}
+                  title={`${formatAdminDate(data.scope?.from)} to ${formatAdminDate(data.scope?.to)}`}
                 >
-                  {formatDate(data.scope?.from)} to {formatDate(data.scope?.to)}
+                  {formatAdminDate(data.scope?.from)} to {formatAdminDate(data.scope?.to)}
                 </span>
               </div>
 
@@ -2129,16 +2240,18 @@ export default function AreaInsights() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        const run = data.dataQuality?.hotspotRunId;
-                        if (run) navigator.clipboard?.writeText(run);
-                        toast.success(run ? 'Run reference copied' : 'No single run reference for this briefing');
-                      }}
-                      className="text-slate-400 hover:text-slate-700 p-0.5 rounded print:hidden transition-colors"
+                      onClick={() =>
+                        copyReference(
+                          data.dataQuality?.hotspotRunId,
+                          'Run reference copied',
+                          'No single run reference to copy for this briefing'
+                        )
+                      }
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 print:hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
                       title="Copy full Run ID"
                       aria-label="Copy full Run ID"
                     >
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-4 h-4" aria-hidden="true" />
                     </button>
                   </div>
                   <strong
