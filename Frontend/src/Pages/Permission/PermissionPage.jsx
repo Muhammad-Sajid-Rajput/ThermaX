@@ -35,8 +35,8 @@ const PermissionPage = () => {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
-        <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+        <div className="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto mb-6">
           <MapPin className="w-8 h-8" />
         </div>
         <h1 className="text-2xl font-bold text-slate-900 mb-4">
@@ -54,11 +54,11 @@ const PermissionPage = () => {
             <span>Place your heat report on the map</span>
           </li>
           <li className="flex items-start gap-2">
-            <MapPin className="w-4 h-4 mt-0.5 text-green-600 shrink-0" />
+            <MapPin className="w-4 h-4 mt-0.5 text-green-700 shrink-0" />
             <span>Show hotspots and advisories near you</span>
           </li>
           <li className="flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 mt-0.5 text-blue-500 shrink-0" />
+            <ShieldCheck className="w-4 h-4 mt-0.5 text-green-700 shrink-0" />
             <span>
               Your reports appear publicly with snapped, coarsened
               coordinates only. No name, identity, or precise trail is ever
@@ -72,7 +72,7 @@ const PermissionPage = () => {
           <button
             onClick={handleGrant}
             disabled={requesting}
-            className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {requesting ? (
               <>

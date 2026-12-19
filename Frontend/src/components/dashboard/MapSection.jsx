@@ -440,7 +440,7 @@ const SeverityLegend = () => (
       <span key={level} className="flex items-center gap-1.5">
         <span
           aria-hidden="true"
-          className="w-4.5 h-4.5 rounded-full border border-white shadow-sm flex items-center justify-center text-[10px] font-bold"
+          className="w-4.5 h-4.5 rounded-full border border-white shadow-sm flex items-center justify-center text-[11px] font-bold"
           style={{ background: color, color: textColor, width: 18, height: 18 }}
         >
           {level}
@@ -451,7 +451,7 @@ const SeverityLegend = () => (
     <span className="flex items-center gap-1.5">
       <span
         aria-hidden="true"
-        className="rounded-full border-2 border-white shadow-sm flex items-center justify-center text-[10px] font-extrabold bg-slate-700 text-white"
+        className="rounded-full border-2 border-white shadow-sm flex items-center justify-center text-[11px] font-extrabold bg-slate-700 text-white"
         style={{ width: 22, height: 22 }}
       >
         12
@@ -513,7 +513,7 @@ const LayerToggle = ({ layers, onChange }) => (
     {[
       { key: 'heat', label: 'Heatmap', color: 'text-orange-600' },
       { key: 'hotspots', label: 'Hotspots', color: 'text-red-600' },
-      { key: 'reports', label: 'Reports', color: 'text-emerald-700' },
+      { key: 'reports', label: 'Reports', color: 'text-green-700' },
     ].map(({ key, label, color }) => (
       <button
         key={key}
@@ -685,7 +685,7 @@ const MapSection = ({
       <CardHeader className="pb-3 shrink-0">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Map className="w-5 h-5 text-emerald-600" />
+            <Map className="w-5 h-5 text-green-700" />
             {displayTitle}
           </CardTitle>
           <div className="flex items-center gap-2 flex-wrap">
@@ -693,14 +693,14 @@ const MapSection = ({
               type="button"
               onClick={handleLocateMe}
               aria-label={isUserLocated ? 'Center map on your location' : 'Locate me on the map'}
-              className={`flex items-center gap-1.5 min-h-10 text-xs font-semibold px-3 rounded-xl border transition-all ${
+              className={`flex items-center gap-1.5 min-h-10 text-xs font-semibold px-3 rounded-lg border transition-all ${
                 isUserLocated
-                  ? 'text-emerald-800 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
+                  ? 'text-green-800 bg-green-50 border-green-200 hover:bg-green-100 hover:border-green-300'
                   : 'text-slate-700 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
               }`}
               title={isUserLocated ? 'Center on your location' : 'Detect your current location'}
             >
-              <Navigation aria-hidden="true" className={`w-4 h-4 ${isUserLocated ? 'text-emerald-700 fill-emerald-700' : 'text-slate-500'}`} />
+              <Navigation aria-hidden="true" className={`w-4 h-4 ${isUserLocated ? 'text-green-700 fill-green-700' : 'text-slate-500'}`} />
               {isUserLocated ? cityName || 'My Location' : 'Locate Me'}
             </button>
             {!hideControls && (

@@ -29,7 +29,7 @@ const SUBMIT_REPORT_ITEM = { name: 'Submit Report', href: '/report' };
 const ADMIN_ITEM = { name: 'Admin', href: '/admin' };
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
 
 const Navbar = () => {
   const { user, logout, isAuthenticated } = useAuth();
@@ -90,7 +90,7 @@ const Navbar = () => {
     }`;
 
   const mobileLinkClass = (href) =>
-    `flex min-h-11 items-center px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${FOCUS_RING} ${
+    `flex min-h-11 items-center px-4 py-3 rounded-lg text-sm font-semibold transition-colors ${FOCUS_RING} ${
       isNavItemActive(location.pathname, href)
         ? 'text-slate-900 bg-slate-100'
         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50/50'
@@ -108,7 +108,7 @@ const Navbar = () => {
           </NavLink>
           <NavLink
             to="/signup"
-            className={`inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm ${FOCUS_RING}`}
+            className={`inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-4 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-sm ${FOCUS_RING}`}
           >
             Sign Up
           </NavLink>
@@ -127,7 +127,7 @@ const Navbar = () => {
             aria-label={`Account menu for ${user?.name || 'your account'}`}
             className={`flex min-h-11 items-center gap-2 p-1 pl-1.5 pr-2 sm:pr-3 rounded-full hover:bg-slate-100 transition-colors border border-transparent ${FOCUS_RING}`}
           >
-            <span className="w-8 h-8 rounded-full bg-linear-to-tr from-green-600 to-green-700 text-white flex items-center justify-center font-bold text-sm shadow-sm" aria-hidden="true">
+            <span className="w-8 h-8 rounded-full bg-green-700 text-white flex items-center justify-center font-bold text-sm shadow-sm" aria-hidden="true">
               {user?.name?.charAt(0)?.toUpperCase() ?? 'U'}
             </span>
             <span className="hidden sm:block text-left">
@@ -169,7 +169,7 @@ const Navbar = () => {
                       setIsProfileDropdownOpen(false);
                       navigate(ADMIN_ITEM.href);
                     }}
-                    className={`w-full min-h-11 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 rounded-lg transition-colors ${FOCUS_RING}`}
+                    className={`w-full min-h-11 flex items-center gap-2 px-3 py-2 text-sm font-semibold text-green-700 hover:text-green-800 hover:bg-green-50 rounded-lg transition-colors ${FOCUS_RING}`}
                   >
                     <Shield className="w-4 h-4" aria-hidden="true" />
                     {ADMIN_ITEM.name}
@@ -212,7 +212,7 @@ const Navbar = () => {
               aria-label="ThermaX home"
               className={`flex min-h-11 items-center gap-2.5 shrink-0 rounded-lg ${FOCUS_RING}`}
             >
-              <span className="w-8 h-8 rounded-xl bg-green-600 flex items-center justify-center shadow-sm" aria-hidden="true">
+              <span className="w-8 h-8 rounded-xl bg-green-700 flex items-center justify-center shadow-sm" aria-hidden="true">
                 <Flame className="w-5 h-5 text-white" />
               </span>
               <span className="text-xl font-bold text-slate-900 tracking-tight">
@@ -248,8 +248,8 @@ const Navbar = () => {
                     }
                     className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${FOCUS_RING} ${
                       isNavItemActive(location.pathname, SUBMIT_REPORT_ITEM.href)
-                        ? 'text-white bg-green-600 shadow-sm'
-                        : 'text-green-700 hover:text-white hover:bg-green-600 bg-green-50'
+                        ? 'text-white bg-green-700 shadow-sm'
+                        : 'text-green-700 hover:text-white hover:bg-green-700 bg-green-50'
                     }`}
                   >
                     <Flame className="w-4 h-4" aria-hidden="true" />
@@ -341,10 +341,10 @@ const Navbar = () => {
                       ? 'page'
                       : undefined
                   }
-                  className={`flex min-h-11 items-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold transition-colors ${FOCUS_RING} ${
+                  className={`flex min-h-11 items-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-colors ${FOCUS_RING} ${
                     isNavItemActive(location.pathname, SUBMIT_REPORT_ITEM.href)
-                      ? 'text-white bg-green-600 shadow-sm'
-                      : 'text-green-700 hover:text-white hover:bg-green-600 bg-green-50'
+                      ? 'text-white bg-green-700 shadow-sm'
+                      : 'text-green-700 hover:text-white hover:bg-green-700 bg-green-50'
                   }`}
                 >
                   <Flame className="w-4 h-4" aria-hidden="true" />
@@ -372,14 +372,14 @@ const Navbar = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className={`w-full min-h-11 py-2.5 text-sm font-bold text-slate-900 bg-slate-100 rounded-xl ${FOCUS_RING}`}
+                  className={`w-full min-h-11 py-2.5 text-sm font-bold text-slate-900 bg-slate-100 rounded-lg ${FOCUS_RING}`}
                 >
                   Login
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/signup')}
-                  className={`w-full min-h-11 py-2.5 text-sm font-bold text-white bg-green-600 rounded-xl ${FOCUS_RING}`}
+                  className={`w-full min-h-11 py-2.5 text-sm font-bold text-white bg-green-700 rounded-lg ${FOCUS_RING}`}
                 >
                   Sign Up
                 </button>
@@ -389,7 +389,7 @@ const Navbar = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className={`w-full min-h-11 flex items-center justify-center gap-2 py-2.5 text-sm font-bold text-red-600 bg-red-50 rounded-xl ${FOCUS_RING}`}
+                  className={`w-full min-h-11 flex items-center justify-center gap-2 py-2.5 text-sm font-bold text-red-600 bg-red-50 rounded-lg ${FOCUS_RING}`}
                 >
                   <LogOut className="w-4 h-4" aria-hidden="true" />
                   Logout

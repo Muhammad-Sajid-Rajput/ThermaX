@@ -20,15 +20,15 @@ const LandingHeader = () => {
     navigate('/login');
   };
   return (
-    <header className="bg-white/95 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-50">
+    <header className="bg-white border-b border-slate-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
         <NavLink
           to="/"
           aria-label="ThermaX home"
-          className="flex min-h-11 items-center gap-2.5 select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+          className="flex min-h-11 items-center gap-2.5 select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
         >
-          <span className="w-8 h-8 rounded-xl bg-green-600 flex items-center justify-center shadow-sm" aria-hidden="true">
+          <span className="w-8 h-8 rounded-xl bg-green-700 flex items-center justify-center shadow-sm" aria-hidden="true">
             <Flame className="w-4 h-4 text-white" />
           </span>
           <span className="text-xl font-bold text-slate-900 tracking-tight">
@@ -41,13 +41,13 @@ const LandingHeader = () => {
             <>
               <NavLink
                 to="/dashboard"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-600 px-3 sm:px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-3 sm:px-4 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
               >
                 Go to App
               </NavLink>
               <button
                 onClick={handleLogout}
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-red-600 px-2 sm:px-3 py-2 rounded-lg hover:bg-red-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-red-600 px-2 sm:px-3 py-2 rounded-lg hover:bg-red-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
               >
                 Logout
               </button>
@@ -56,13 +56,13 @@ const LandingHeader = () => {
             <>
               <NavLink
                 to="/login"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
               >
                 Login
               </NavLink>
               <NavLink
                 to="/signup"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-4 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
               >
                 Sign Up
               </NavLink>
@@ -116,7 +116,7 @@ const LandingPage = () => {
           <div className="flex flex-col justify-center items-center gap-3 mt-8">
             <button
               onClick={handleReportClick}
-              className="group inline-flex items-center justify-center px-8 py-4 text-base font-bold rounded-xl text-white bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 transition-all shadow-lg hover:shadow-xl hover:-translate-y-1"
+              className="inline-flex min-h-11 items-center justify-center px-8 py-4 text-base font-bold rounded-lg text-white bg-orange-700 hover:bg-orange-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
             >
               <ShieldAlert className="w-5 h-5 mr-2" />
               Report Heat
@@ -143,8 +143,8 @@ const LandingPage = () => {
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-600 rounded-xl flex items-center justify-center mb-6">
+            <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-700 rounded-lg flex items-center justify-center mb-6">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">
@@ -155,8 +155,8 @@ const LandingPage = () => {
                 location and a severity from 1 to 5.
               </p>
             </div>
-            <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-600 rounded-xl flex items-center justify-center mb-6">
+            <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-700 rounded-lg flex items-center justify-center mb-6">
                 <Activity className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">
@@ -168,8 +168,8 @@ const LandingPage = () => {
                 hotspot is ranked by its Thermal Vulnerability Index.
               </p>
             </div>
-            <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-600 rounded-xl flex items-center justify-center mb-6">
+            <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
+              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-700 rounded-lg flex items-center justify-center mb-6">
                 <MapIcon className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">
@@ -189,12 +189,12 @@ const LandingPage = () => {
       <footer className="bg-white border-t border-slate-200 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-green-600 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-green-700 flex items-center justify-center">
               <Flame className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="text-sm font-bold text-slate-900">ThermaX</span>
           </div>
-          <p className="text-xs text-slate-400 font-medium">
+          <p className="text-xs text-slate-500 font-medium">
             Urban Heat Intelligence Platform ·{' '}{new Date().getFullYear()}
           </p>
         </div>

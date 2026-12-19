@@ -15,20 +15,19 @@ const AdminPanel = ({
 }) => {
   const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const colorConfigs = {
-    red: 'text-red-600 bg-red-100',
-    orange: 'text-orange-600 bg-orange-100',
+    red: 'text-red-700 bg-red-100',
+    orange: 'text-orange-700 bg-orange-100',
     green: 'text-green-700 bg-green-50',
-    blue: 'text-blue-600 bg-blue-100',
-    purple: 'text-purple-600 bg-purple-100',
-    yellow: 'text-amber-600 bg-amber-100',
+    blue: 'text-slate-600 bg-slate-100',
+    purple: 'text-slate-600 bg-slate-100',
+    yellow: 'text-amber-700 bg-amber-100',
   };
-  const iconConfig = colorConfigs[iconColor] || colorConfigs.blue;
+  const iconConfig = colorConfigs[iconColor] || colorConfigs.green;
   return (
     <div
       className={`
-bg-white rounded-2xl border border-slate-200 shadow-sm
-overflow-hidden transition-all duration-300
-hover:border-slate-300 hover:shadow-lg
+bg-white rounded-xl border border-slate-200 shadow-sm
+overflow-hidden
 ${className}`}
     >
       {/* Header */}
@@ -60,7 +59,7 @@ border-b border-slate-100 ${headerClassName}`}
         {action && (
           <button
             onClick={onAction}
-            className="shrink-0 whitespace-nowrap inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs sm:text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="shrink-0 whitespace-nowrap inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs sm:text-sm font-semibold text-green-700 hover:text-green-800 transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
             <span>{actionLabel || 'View All'}</span>
             <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover:translate-x-0.5 transition-transform" />

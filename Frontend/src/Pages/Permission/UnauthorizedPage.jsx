@@ -8,9 +8,9 @@ const UnauthorizedPage = () => {
   const attemptedUrl = location.state?.from || '/admin';
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
         {/* Icon */}
-        <div className="w-20 h-20 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+        <div className="w-20 h-20 bg-red-100 rounded-xl flex items-center justify-center mx-auto mb-6">
           <ShieldX className="w-10 h-10 text-red-600" />
         </div>
         {/* Heading */}
@@ -41,7 +41,7 @@ const UnauthorizedPage = () => {
               <span
                 className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${
                   user.role === 'ADMIN'
-                    ? 'bg-purple-100 text-purple-700'
+                    ? 'bg-slate-100 text-slate-700'
                     : 'bg-green-100 text-green-700'
                 }`}
               >
@@ -54,7 +54,7 @@ const UnauthorizedPage = () => {
         <div className="space-y-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-full py-3 px-4 bg-orange-600 hover:bg-orange-700 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 bg-orange-700 hover:bg-orange-800 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
           >
             <Home className="w-4 h-4" />
             Go to Dashboard

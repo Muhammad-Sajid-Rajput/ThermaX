@@ -36,18 +36,22 @@ const PRIORITY_PILL = {
 const SkeletonPulse = ({ className = '' }) => (
   <div className={`animate-pulse bg-slate-200 rounded-xl ${className}`} />
 );
+// Mirrors the loaded layout below: advisory bar, KPI row (2 then 4
+// across), then map and side column at lg 2/1. The weather card above
+// renders during loading too, so it needs no skeleton.
 const LoadingSkeleton = () => (
-  <div className="space-y-6">
+  <div className="space-y-6" aria-hidden="true">
+    <SkeletonPulse className="h-16" />
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
       {[...Array(4)].map((_, i) => (
-        <SkeletonPulse key={i} className="h-28" />
+        <SkeletonPulse key={i} className="h-32" />
       ))}
     </div>
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-      <SkeletonPulse className="xl:col-span-8 h-96" />
-      <div className="xl:col-span-4 space-y-4">
-        <SkeletonPulse className="h-44" />
-        <SkeletonPulse className="h-44" />
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <SkeletonPulse className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh]" />
+      <div className="space-y-4">
+        <SkeletonPulse className="h-64" />
+        <SkeletonPulse className="h-64" />
       </div>
     </div>
   </div>
@@ -125,7 +129,7 @@ const SaaSDashboard = () => {
   if (error && !loadedOnce) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-6">
-        <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center">
+        <div className="w-16 h-16 rounded-xl bg-red-50 flex items-center justify-center">
           <AlertCircle className="w-8 h-8 text-red-500" />
         </div>
         <div className="text-center">
@@ -224,14 +228,14 @@ const SaaSDashboard = () => {
                 </div>
                 {/* Hotspot breakdown */}
                 <div className="lg:col-span-1 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
-                  <div className="rounded-2xl transition-shadow bg-white border border-slate-200 shadow-sm p-6 space-y-4 h-full flex flex-col min-h-0">
+                  <div className="rounded-xl transition-shadow bg-white border border-slate-200 shadow-sm p-6 space-y-4 h-full flex flex-col min-h-0">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <h2 className="font-semibold text-gray-900 text-xl flex items-center gap-2">
                           <Flame className="w-5 h-5 text-orange-500" />
                           Hotspot breakdown
                         </h2>
-                        <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold text-green-800 bg-green-50 border border-green-200/80 px-2.5 py-0.5 rounded-full">
                           Priority Zones
                         </span>
                       </div>

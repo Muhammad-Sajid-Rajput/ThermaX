@@ -75,7 +75,7 @@ export default function LiveWeatherCard({ className = '' }) {
 
       {locationError && !hasCoords && promptDismissed && (
         <p className="mt-2 flex items-start gap-2 text-sm text-slate-600">
-          <MapPinOff className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <MapPinOff className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
           <span>
             <span className="font-medium text-slate-700">Location unavailable.</span>{' '}
             {locationError}
@@ -129,11 +129,11 @@ export default function LiveWeatherCard({ className = '' }) {
                 {weather.humidity != null ? `${weather.humidity}%` : 'Not recorded'}
               </p>
             </div>
-            <div className="rounded-lg bg-sky-50 px-3 py-2">
-              <div className="flex items-center gap-1 text-xs text-sky-700">
+            <div className="rounded-lg bg-slate-50 px-3 py-2">
+              <div className="flex items-center gap-1 text-xs text-slate-600">
                 <Wind className="w-3.5 h-3.5" /> Wind
               </div>
-              <p className="text-lg font-bold text-sky-900">
+              <p className="text-lg font-bold text-slate-900">
                 {weather.windKph != null ? `${weather.windKph} km/h` : 'Not recorded'}
               </p>
             </div>

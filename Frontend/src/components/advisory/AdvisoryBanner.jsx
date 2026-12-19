@@ -17,13 +17,13 @@ const TIER_STYLES = {
   critical: {
     container: 'border-red-300 bg-red-50',
     icon: 'text-red-600',
-    badge: 'bg-red-600 text-white',
+    badge: 'bg-red-700 text-white',
     label: 'Critical heat risk',
   },
   high: {
     container: 'border-orange-300 bg-orange-50',
     icon: 'text-orange-600',
-    badge: 'bg-orange-500 text-white',
+    badge: 'bg-orange-700 text-white',
     label: 'High heat risk',
   },
 };
@@ -106,16 +106,16 @@ export default function AdvisoryBanner({ city: cityProp }) {
         <TriangleAlert className={`w-5 h-5 mt-0.5 shrink-0 ${styles.icon}`} aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${styles.badge}`}>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${styles.badge}`}>
               {styles.label}
             </span>
-            <span className="text-[11px] font-medium text-slate-600">{areaLabel}</span>
+            <span className="text-xs font-medium text-slate-600">{areaLabel}</span>
           </div>
           <p className={`text-sm text-slate-800 leading-relaxed ${lang === 'ur' ? 'font-[Noto_Nastaliq_Urdu,serif]' : ''}`}>
             {text}
           </p>
           {advisory.heatIndex != null && (
-            <p className="text-[11px] text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               Heat index: {advisory.heatIndex}°C
             </p>
           )}

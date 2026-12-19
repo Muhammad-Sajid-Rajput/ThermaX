@@ -6,29 +6,35 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-          950: '#042f2e',
+          // One primary token: Tailwind green. 700 is the text-bearing
+          // fill level (white on green-700 passes AA); 600 is for large
+          // icons and decorative marks only. Mirrors --color-primary
+          // in src/index.css.
+          50: '#f0fdf4',
+          100: '#dcfce7',
+          200: '#bbf7d0',
+          300: '#86efac',
+          400: '#4ade80',
+          500: '#22c55e',
+          600: '#16a34a',
+          700: '#15803d',
+          800: '#166534',
+          900: '#14532d',
+          950: '#052e16',
         },
         secondary: {
-          50: '#fef7ed',
-          100: '#fed7aa',
-          200: '#fdba74',
-          300: '#fb923c',
-          400: '#f97316',
-          500: '#ea580c',
-          600: '#c2410c',
-          700: '#9a3412',
-          800: '#7c2d12',
-          900: '#431407',
+          // Neutral slate tints (was orange; heat colours live in the
+          // amber/orange/red severity semantics, not in chrome).
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          200: '#e2e8f0',
+          300: '#cbd5e1',
+          400: '#94a3b8',
+          500: '#64748b',
+          600: '#475569',
+          700: '#334155',
+          800: '#1e293b',
+          900: '#0f172a',
         },
         accent: {
           50: '#fefce8',
@@ -62,7 +68,7 @@ export default {
         info: '#2f6f8b',
       },
       boxShadow: {
-        button: '0 2px 4px 0 rgb(22 163 74 / 0.2)',
+        button: '0 1px 2px 0 rgb(15 23 42 / 0.08)',
       },
       fontFamily: {
         sans: ['Inter', 'Segoe UI', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -73,6 +79,10 @@ export default {
         '88': '22rem',
         '128': '32rem',
       },
+      // Radius scale is intentionally larger than Tailwind defaults
+      // (lg 1rem, xl 1.5rem, 2xl 2rem) and the whole UI was built on it,
+      // so it stays. Usage convention: cards rounded-xl, controls
+      // (buttons, inputs) rounded-lg, pills/badges rounded-full.
       borderRadius: {
         DEFAULT: "0.5rem",
         lg: "1rem",

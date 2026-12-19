@@ -19,12 +19,12 @@ function ComponentBar({ name, value, weightUsed, isMissing }) {
   const pct = isNoData ? 0 : Math.round(value * 100);
   return (
     <div className="mb-1.5 print:mb-0.5">
-      <div className="flex justify-between text-[11px] print:text-[10px] mb-0.5 print:mb-0">
+      <div className="flex justify-between text-xs print:text-xs mb-0.5 print:mb-0">
         <span className="text-slate-600 font-medium">{COMPONENT_LABELS[name] || name}</span>
         <span className="text-slate-500 font-mono">
           {isNoData ? 'no data' : `${pct}%`}
           {weightUsed != null && !isNoData && (
-            <span className="text-slate-400"> · weight {weightUsed}</span>
+            <span className="text-slate-500"> · weight {weightUsed}</span>
           )}
         </span>
       </div>
@@ -105,15 +105,15 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       {/* TVI breakdown */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
             Thermal Vulnerability Index (TVI)
           </h4>
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${TIER_BADGE[tier] || TIER_BADGE.unknown}`}>
+          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${TIER_BADGE[tier] || TIER_BADGE.unknown}`}>
             {tier === 'unknown' ? 'Unscored' : `${tier} risk`}
           </span>
         </div>
         {hotspot.tvi == null ? (
-          <p className="text-[11px] text-slate-500 italic">
+          <p className="text-xs text-slate-500 italic">
             No Thermal Vulnerability Index (TVI) score: not enough component data, so the score is withheld rather than shown as zero.
           </p>
         ) : (
@@ -122,7 +122,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
               <span className="text-2xl font-bold text-slate-900 font-mono">
                 {hotspot.tvi.toFixed(2)}
               </span>
-              <span className="text-[11px] text-slate-500">/ 1.00</span>
+              <span className="text-xs text-slate-500">/ 1.00</span>
             </div>
             {Object.keys(COMPONENT_LABELS).map((name) => (
               <ComponentBar
@@ -133,13 +133,13 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
                 isMissing={missingDimensions.includes(name)}
               />
             ))}
-            <p className="text-[10px] text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               {scoreFactorsText}
               {Object.keys(weightsUsed).length > 0 && Object.keys(weightsUsed).length < 3
                 && ', adjusted for available data'}
             </p>
             {isPopulationUnavailable && (
-              <p className="text-[10px] text-slate-400 italic mt-0.5">
+              <p className="text-xs text-slate-500 italic mt-0.5">
                 Score uses 2 of 3 components because population data is unavailable for this city
               </p>
             )}
@@ -150,13 +150,13 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       {/* Autonomous Mitigation Directives (No manual checkboxes) */}
       <div className="pt-2.5 border-t border-slate-100">
         <div className="flex items-center justify-between mb-2">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1">
-            <ShieldAlert className="w-3.5 h-3.5 text-emerald-600" />
+          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1">
+            <ShieldAlert className="w-3.5 h-3.5 text-green-700" />
             Recommended Actions for Authorities
           </h4>
         </div>
         {directives.length === 0 ? (
-          <p className="text-[11px] text-slate-500 italic">
+          <p className="text-xs text-slate-500 italic">
             No directives. This hotspot has no scored risk tier.
           </p>
         ) : (
@@ -166,7 +166,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
                 key={d.id || idx}
                 className="flex items-start gap-2 p-2 print:p-1.5 rounded-lg bg-slate-50/80 border border-slate-200/80 text-[12px] print:text-[10.5px] text-slate-800"
               >
-                <span className="w-4 h-4 rounded-full bg-emerald-600 text-white font-mono font-bold text-[9px] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                <span className="w-4 h-4 rounded-full bg-green-700 text-white font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
                   {idx + 1}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -182,7 +182,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       {advisory && (advisory.en || advisory.ur) && (
         <div className="pt-2.5 print:pt-1.5 border-t border-slate-100">
           <div className="flex items-center justify-between mb-1.5 print:mb-1">
-            <h4 className="text-[11px] print:text-[10px] font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1">
+            <h4 className="text-xs print:text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1">
               <Flame className="w-3.5 h-3.5 print:w-3 print:h-3 text-amber-500" />
               Public Safety Advisory
             </h4>
@@ -191,7 +191,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
           <div className="text-[12px] print:text-[10.5px] text-slate-800 leading-relaxed rounded-lg bg-amber-50/60 border border-amber-200/80 p-2.5 print:p-1.5">
             <p>{advisoryText}</p>
           </div>
-          <p className="text-[10px] text-slate-500 mt-1 font-mono">
+          <p className="text-xs text-slate-500 mt-1 font-mono">
             Feels-like temperature: <strong className="text-slate-800">{hotspot.heatIndexMean != null ? `${hotspot.heatIndexMean}°C` : 'N/A'}</strong>
           </p>
         </div>

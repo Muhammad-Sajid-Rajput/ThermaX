@@ -64,19 +64,13 @@ const TrendChart = ({ trend = [], loading = false, emptyMessage }) => {
 
   const summary = summariseTrend(data);
 
-  const renderChart = (width, gradientId) => (
+  const renderChart = (width) => (
     <AreaChart
       width={width}
       height={125}
       data={data}
       margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
     >
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="5%" stopColor="#059669" stopOpacity={0.3} />
-          <stop offset="95%" stopColor="#059669" stopOpacity={0} />
-        </linearGradient>
-      </defs>
       <XAxis
         dataKey="date"
         tick={AXIS_TICK}
@@ -98,9 +92,10 @@ const TrendChart = ({ trend = [], loading = false, emptyMessage }) => {
         type="monotone"
         dataKey="reports"
         name="Reports"
-        stroke="#059669"
+        stroke="#15803d"
         strokeWidth={2}
-        fill={`url(#${gradientId})`}
+        fill="#15803d"
+        fillOpacity={0.12}
         isAnimationActive={false}
       />
     </AreaChart>
@@ -118,11 +113,11 @@ const TrendChart = ({ trend = [], loading = false, emptyMessage }) => {
         }
       >
         <ResponsiveContainer width="100%" height={125} minWidth={0} initialDimension={{ width: 220, height: 125 }}>
-          {renderChart(undefined, 'trendGrad')}
+          {renderChart(undefined)}
         </ResponsiveContainer>
       </div>
       <div className="hidden print:block w-full" aria-hidden="true">
-        {renderChart(325, 'trendGradPrint')}
+        {renderChart(325)}
       </div>
       {summary && (
         <p className="mt-2 text-xs text-slate-600">
@@ -246,11 +241,11 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '', 
         <CardHeader className="pb-2 print:p-2.5 print:pb-1">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm print:text-xs font-semibold flex items-center gap-1.5 print:gap-1 text-slate-900">
-              <Activity className="w-4 h-4 print:w-3.5 print:h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+              <Activity className="w-4 h-4 print:w-3.5 print:h-3.5 text-green-700 shrink-0" aria-hidden="true" />
               <span>Reports per Day</span>
             </CardTitle>
             {timeLabel && (
-              <span className="text-[11px] print:text-[10px] text-slate-500 font-semibold shrink-0">
+              <span className="text-xs print:text-xs text-slate-500 font-semibold shrink-0">
                 {timeLabel}
               </span>
             )}
@@ -269,7 +264,7 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '', 
               <BarChart2 className="w-4 h-4 print:w-3.5 print:h-3.5 text-orange-500 shrink-0" aria-hidden="true" />
               <span>Severity Breakdown</span>
             </CardTitle>
-            <span className="text-[11px] print:text-[10px] text-slate-500 font-semibold shrink-0">
+            <span className="text-xs print:text-xs text-slate-500 font-semibold shrink-0">
               Levels 1 to 5
             </span>
           </div>

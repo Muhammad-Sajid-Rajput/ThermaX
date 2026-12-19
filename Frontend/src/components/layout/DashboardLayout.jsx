@@ -40,7 +40,6 @@ const DashboardLayout = ({ children }) => {
   useFocusTrap(contextPanelRef, contextDrawerActive, {
     onEscape: clearLocation,
   });
-  const isProfileRoute = location.pathname === '/profile';
 
   // The main element is the scroll container, so reset it on route change
   // instead of keeping the previous page's scroll position.
@@ -48,13 +47,13 @@ const DashboardLayout = ({ children }) => {
     mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname]);
 
-  const mainClassName = isProfileRoute
-    ? 'flex-1 w-full min-h-0 overflow-y-auto lg:overflow-hidden relative bg-slate-50'
-    : 'flex-1 overflow-y-auto w-full relative scroll-smooth bg-slate-50';
+  // One scroll model for every page, profile included: the main element
+  // scrolls, so nothing is clipped inside fixed-height nested columns.
+  const mainClassName =
+    'flex-1 overflow-y-auto w-full relative scroll-smooth bg-slate-50';
 
-  const contentClassName = isProfileRoute
-    ? 'min-h-full lg:h-full max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-3 lg:py-4'
-    : 'px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-7xl mx-auto w-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-8';
+  const contentClassName =
+    'px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-7xl mx-auto w-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-8';
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-slate-50 font-sans">

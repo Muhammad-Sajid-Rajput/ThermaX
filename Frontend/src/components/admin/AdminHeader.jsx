@@ -30,21 +30,21 @@ const AdminHeader = ({ onMenuClick }) => {
         type="button"
         onClick={onMenuClick}
         aria-label="Open navigation menu"
-        className="lg:hidden min-h-11 min-w-11 flex items-center justify-center -ml-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+        className="lg:hidden min-h-11 min-w-11 flex items-center justify-center -ml-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
       >
         <Menu className="w-5 h-5" />
       </button>
       {/* Section label only: the page heading below names the destination,
           so the top bar does not repeat it. */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0" aria-hidden="true">
+        <div className="w-8 h-8 rounded-lg bg-green-50 text-green-700 flex items-center justify-center shrink-0" aria-hidden="true">
           <Shield className="w-4 h-4" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-bold text-slate-900 leading-tight truncate">
             Admin
           </p>
-          <p className="text-[11px] text-slate-400 font-medium truncate">
+          <p className="text-xs text-slate-500 font-medium truncate">
             ThermaX Operations
           </p>
         </div>
@@ -63,26 +63,26 @@ const AdminHeader = ({ onMenuClick }) => {
                 ? 'Connection status: API connected'
                 : 'Connection status: API offline'
           }
-          className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold ${
+          className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap ${
             isOnline === null
               ? 'bg-slate-50 border border-slate-200 text-slate-700'
               : isOnline
-                ? 'bg-emerald-50 border border-emerald-200/60 text-emerald-800'
+                ? 'bg-green-50 border border-green-200/60 text-green-800'
                 : 'bg-red-50 border border-red-200/60 text-red-800'
           }`}
         >
           <span
             aria-hidden="true"
             className={`w-2 h-2 rounded-full shrink-0 ${
-              isOnline === null ? 'bg-slate-400' : isOnline ? 'bg-emerald-500' : 'bg-red-500'
+              isOnline === null ? 'bg-slate-400' : isOnline ? 'bg-green-500' : 'bg-red-500'
             }`}
           />
           <span>{isOnline === null ? 'Checking connection' : isOnline ? 'API Connected' : 'API Offline'}</span>
         </div>
 
         {/* Clock with date and timezone, updated per minute */}
-        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-mono font-medium">
-          <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+        <div className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 text-xs font-mono font-medium whitespace-nowrap">
+          <Clock className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
           <time dateTime={currentTime.toISOString()}>
             {currentTime.toLocaleString('en-GB', {
               day: 'numeric',

@@ -85,7 +85,7 @@ const KpiCards = ({ kpis = [] }) => {
             className={`relative overflow-hidden rounded-xl border p-5 shadow-sm ${config.bg} ${config.border}`}
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <p className={`text-xs font-semibold uppercase tracking-wider ${config.label}`}>
+              <p className={`min-w-0 text-xs font-semibold uppercase tracking-wider leading-snug break-words ${config.label}`}>
                 {kpi.label}
               </p>
               <div className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${config.icon}`}>

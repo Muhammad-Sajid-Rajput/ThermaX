@@ -5,7 +5,7 @@ const PermissionDeniedPage = () => {
   const navigate = useNavigate();
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
         <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
           <AlertTriangle className="w-8 h-8" />
         </div>
@@ -24,7 +24,7 @@ const PermissionDeniedPage = () => {
         <div className="space-y-3">
           <button
             onClick={() => navigate('/report')}
-            className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
           >
             <MapPin className="w-4 h-4" /> Enter coordinates manually
           </button>

@@ -52,7 +52,7 @@ const SkeletonBlocks = ({
 const LoadingState = ({ message = 'Loading...', className = '', ...props }) => {
   return (
     <div className={`py-12 text-center ${className}`} {...props}>
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600 mb-4 mx-auto"></div>
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-700 mb-4 mx-auto"></div>
       <p className="text-slate-600">{message}</p>
     </div>
   );
@@ -66,7 +66,7 @@ const EmptyState = ({
 }) => {
   return (
     <div className={`py-12 text-center ${className}`} {...props}>
-      <Icon className="h-12 w-12 text-slate-400 mb-4 mx-auto" />
+      <Icon className="h-12 w-12 text-slate-500 mb-4 mx-auto" />
       <h3 className="text-lg font-medium text-slate-900 mb-2">No data</h3>
       <p className="text-slate-600 mb-4">{message}</p>
       {cta}

@@ -3,9 +3,8 @@ const KPICard = ({
   value,
   change,
   icon: Icon,
-  color = 'green', //'red','orange','green','blue','purple'
+  color = 'green', // 'red' | 'orange' | 'green' | 'blue' | 'purple' (last two render slate)
   trend,
-  glow = false,
   onClick,
 }) => {
   const colorConfigs = {
@@ -13,44 +12,40 @@ const KPICard = ({
       bg: 'bg-red-50',
       border: 'border-red-200',
       iconBg: 'bg-red-100',
-      iconColor: 'text-red-600',
+      iconColor: 'text-red-700',
       text: 'text-red-600',
-      glow: 'shadow-lg shadow-red-500/10',
     },
     orange: {
       bg: 'bg-orange-50',
       border: 'border-orange-200',
       iconBg: 'bg-orange-100',
-      iconColor: 'text-orange-600',
+      iconColor: 'text-orange-700',
       text: 'text-orange-600',
-      glow: 'shadow-lg shadow-orange-500/10',
     },
     green: {
       bg: 'bg-green-50',
       border: 'border-green-200',
       iconBg: 'bg-green-100',
-      iconColor: 'text-green-600',
-      text: 'text-green-600',
-      glow: 'shadow-lg shadow-green-500/10',
+      iconColor: 'text-green-700',
+      text: 'text-green-700',
     },
+    // Neutral slate for non-heat counts; heat states keep red/orange.
     blue: {
-      bg: 'bg-blue-50',
-      border: 'border-blue-200',
-      iconBg: 'bg-blue-100',
-      iconColor: 'text-blue-600',
-      text: 'text-blue-600',
-      glow: 'shadow-lg shadow-blue-500/10',
+      bg: 'bg-slate-50',
+      border: 'border-slate-200',
+      iconBg: 'bg-slate-100',
+      iconColor: 'text-slate-600',
+      text: 'text-slate-700',
     },
     purple: {
-      bg: 'bg-purple-50',
-      border: 'border-purple-200',
-      iconBg: 'bg-purple-100',
-      iconColor: 'text-purple-600',
-      text: 'text-purple-600',
-      glow: 'shadow-lg shadow-purple-500/10',
+      bg: 'bg-slate-50',
+      border: 'border-slate-200',
+      iconBg: 'bg-slate-100',
+      iconColor: 'text-slate-600',
+      text: 'text-slate-700',
     },
   };
-  const config = colorConfigs[color] || colorConfigs.blue;
+  const config = colorConfigs[color] || colorConfigs.green;
   // A clickable card is a real button, so it is keyboard operable and
   // announced as an action. A static card stays a plain div.
   const Wrapper = onClick ? 'button' : 'div';
@@ -58,20 +53,15 @@ const KPICard = ({
     <Wrapper
       {...(onClick ? { type: 'button', onClick } : {})}
       className={`
-relative overflow-hidden rounded-2xl border p-4 sm:p-6 bg-white text-left w-full
+relative overflow-hidden rounded-xl border p-4 sm:p-6 bg-white text-left w-full
 ${config.border}
-transition-all duration-300 ease-out
-${onClick ? 'cursor-pointer hover:scale-[1.02] hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600' : ''}
-${glow ? config.glow : ''}`}
+shadow-xs transition-colors duration-200
+${onClick ? 'cursor-pointer hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700' : ''}`}
     >
-      {/* Background glow effect */}
-      <div
-        className={`absolute -top-10 -right-10 w-32 h-32 rounded-full ${config.bg} blur-3xl opacity-60`}
-      ></div>
       <div className="relative z-10">
         <div className="flex items-start justify-between gap-2 mb-4">
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-medium text-slate-500 uppercase tracking-wider">
+            <p className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wider leading-snug break-words">
               {title}
             </p>
             <p className="text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight break-words">
@@ -93,10 +83,6 @@ ${glow ? config.glow : ''}`}
           </div>
         )}
       </div>
-      {/* Animated border glow on hover */}
-      <div
-        className={`absolute inset-0 rounded-2xl ${config.border} opacity-0 hover:opacity-100 transition-opacity duration-300 pointer-events-none`}
-      ></div>
     </Wrapper>
   );
 };

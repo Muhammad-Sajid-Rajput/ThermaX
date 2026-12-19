@@ -3,8 +3,8 @@ import { cn } from '../../utils/cn';
 const cardVariants = {
   default: 'bg-white border border-slate-200',
   muted: 'bg-slate-50 border border-slate-200',
-  primary: 'bg-primary-50 border border-primary-200',
-  secondary: 'bg-secondary-50 border border-secondary-200',
+  primary: 'bg-primary-50 border border-primary-200', // green tint
+  secondary: 'bg-secondary-50 border border-secondary-200', // slate tint
 };
 const Card = React.forwardRef(
   ({ className, variant = 'default', children, ...props }, ref) => {

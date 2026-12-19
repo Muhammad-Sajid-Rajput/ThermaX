@@ -64,7 +64,7 @@ export default function Modal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className={`flex max-h-[calc(100dvh-2rem)] w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.md} flex-col rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none animate-fade-in duration-150`}
+        className={`flex max-h-[calc(100dvh-2rem)] w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.md} flex-col rounded-xl border border-slate-200 bg-white shadow-2xl outline-none animate-fade-in duration-150`}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
@@ -89,7 +89,7 @@ export default function Modal({
               onClick={requestClose}
               disabled={closeDisabled}
               aria-label={closeLabel}
-              className="-mt-2 -mr-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+              className="-mt-2 -mr-2 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -144,7 +144,7 @@ export function ConfirmDialog({
             data-autofocus
             onClick={onClose}
             disabled={busy}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
             {cancelLabel}
           </button>
@@ -152,10 +152,10 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
               destructive
                 ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-emerald-600 hover:bg-emerald-700'
+                : 'bg-green-700 hover:bg-green-800'
             }`}
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}

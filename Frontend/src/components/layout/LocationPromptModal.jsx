@@ -144,7 +144,7 @@ export default function LocationPromptModal() {
             type="button"
             data-autofocus={canPrompt ? undefined : true}
             onClick={() => setPromptDismissed(true)}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
             Not now
           </button>
@@ -154,7 +154,7 @@ export default function LocationPromptModal() {
               data-autofocus
               onClick={handleEnableLocation}
               disabled={isEnabling}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             >
               {isEnabling ? (
                 <>
@@ -173,7 +173,7 @@ export default function LocationPromptModal() {
       }
     >
       <div className="flex flex-col items-center text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-green-100 text-green-700">
           <Navigation className="h-7 w-7" aria-hidden="true" />
         </div>
         <p className="text-sm leading-relaxed text-slate-600">

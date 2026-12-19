@@ -108,12 +108,12 @@ function MyReports() {
       return 'text-slate-700 bg-slate-100 border border-slate-200';
     if (severity >= 4) return 'text-red-700 bg-red-100 border border-red-200';
     if (severity === 3) return 'text-orange-700 bg-orange-100 border border-orange-200';
-    return 'text-emerald-700 bg-emerald-100 border border-emerald-200';
+    return 'text-green-700 bg-green-100 border border-green-200';
   };
 
   const renderStatusBadge = (status) => {
     const styles = {
-      verified: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      verified: 'bg-green-100 text-green-800 border-green-200',
       flagged: 'bg-amber-100 text-amber-800 border-amber-200',
       rejected: 'bg-red-100 text-red-800 border-red-200',
       pending: 'bg-amber-100 text-amber-800 border-amber-200',
@@ -141,9 +141,9 @@ function MyReports() {
           </p>
         </div>
         {data && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl">
-            <FileText className="w-4 h-4 text-emerald-600" />
-            <span className="text-sm font-semibold text-emerald-800">
+          <div className="flex items-center gap-2 px-4 py-2 bg-green-50 border border-green-200 rounded-xl">
+            <FileText className="w-4 h-4 text-green-700" />
+            <span className="text-sm font-semibold text-green-800">
               {normalizedReports.length} {normalizedReports.length === 1 ? 'Submission' : 'Submissions'}
             </span>
           </div>
@@ -184,21 +184,21 @@ function MyReports() {
                 label: STATUS_LABELS.pending,
                 count: statusCounts.pending,
                 icon: Clock,
-                activeColor: 'bg-amber-600 text-white',
+                activeColor: 'bg-amber-700 text-white',
               },
               {
                 key: 'verified',
                 label: STATUS_LABELS.verified,
                 count: statusCounts.verified,
                 icon: CheckCircle,
-                activeColor: 'bg-emerald-600 text-white',
+                activeColor: 'bg-green-700 text-white',
               },
               {
                 key: 'flagged',
                 label: STATUS_LABELS.flagged,
                 count: statusCounts.flagged,
                 icon: Flag,
-                activeColor: 'bg-amber-500 text-white',
+                activeColor: 'bg-amber-700 text-white',
               },
               {
                 key: 'rejected',
@@ -222,7 +222,7 @@ function MyReports() {
                 <Icon className="w-3.5 h-3.5" />
                 <span>{label}</span>
                 <span
-                  className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] ${
+                  className={`ml-1 px-1.5 py-0.5 rounded-full text-[11px] ${
                     filter === key ? 'bg-white/20' : 'bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -233,8 +233,8 @@ function MyReports() {
           </div>
 
           {/* Policy Note */}
-          <div className="flex items-start gap-2.5 p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs text-emerald-800">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+          <div className="flex items-start gap-2.5 p-3.5 bg-green-50/70 border border-green-200 rounded-xl text-xs text-green-800">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-green-700" />
             <p>
               Reports go through quality checks before they appear on public heat maps. A report can be <strong>Pending</strong>, <strong>Verified</strong>, <strong>Flagged</strong> for review, or <strong>Rejected</strong>. Only verified reports appear on public maps.
             </p>
@@ -245,7 +245,7 @@ function MyReports() {
             {filteredReports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5"
+                className="rounded-xl border border-slate-200 bg-white p-5"
               >
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                   <div className="flex-1 min-w-0">
@@ -300,7 +300,7 @@ function MyReports() {
                         <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                         <div>
                           <p className="font-bold">Status: Rejected</p>
-                          <p className="text-[11px] text-red-700 mt-0.5 leading-normal">
+                          <p className="text-xs text-red-700 mt-0.5 leading-normal">
                             {report.rejectionReason || report.moderationReason || report.reviewNote
                               ? report.rejectionReason || report.moderationReason || report.reviewNote
                               : 'No rejection reason was recorded for this report. It does not appear on public heat maps.'}
@@ -318,7 +318,7 @@ function MyReports() {
                       <button
                         onClick={() => openDeleteModal(report)}
                         disabled={deletingId === report.id}
-                        className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                        className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                         aria-label={`Delete pending report for ${report.area || 'area not recorded'}`}
                         title="Delete report (only pending reports can be deleted)"
                       >
@@ -339,7 +339,7 @@ function MyReports() {
               <div className="text-center py-12 rounded-xl border border-dashed border-slate-200 text-slate-500">
                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                 <p className="font-semibold text-slate-700 text-sm">No reports in this category</p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-slate-500 mt-0.5">
                   {normalizedReports.length === 0
                     ? 'You have not submitted any reports yet.'
                     : 'Try a different status filter.'}

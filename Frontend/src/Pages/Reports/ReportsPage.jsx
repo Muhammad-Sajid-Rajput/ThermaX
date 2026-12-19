@@ -91,7 +91,7 @@ function ReportsPage() {
       {/* ── Page Header ────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-green-600 mb-1">
+          <p className="text-xs font-semibold uppercase tracking-widest text-green-700 mb-1">
             Heat Intelligence
           </p>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
@@ -108,7 +108,7 @@ function ReportsPage() {
               ? navigate('/report')
               : navigate('/login', { state: { from: '/report' } })
           }
-          className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm"
         >
           <Flame className="w-4 h-4" />
           {isAuthenticated ? 'Submit a Report' : 'Sign in to Report'}
@@ -308,7 +308,7 @@ function ReportsPage() {
           </Panel>
           {/* ── User CTA banners ─────────────────────────────────────────── */}
           {!isAuthenticated && (
-            <div className="rounded-2xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
+            <div className="rounded-xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <p className="font-bold text-slate-900 mb-1">
                   Spotted a heat vulnerability?
@@ -320,7 +320,7 @@ function ReportsPage() {
               </div>
               <Link
                 to="/login"
-                className="shrink-0 flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+                className="shrink-0 flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors"
               >
                 Get Started
                 <ArrowRight className="w-4 h-4" />
@@ -328,7 +328,7 @@ function ReportsPage() {
             </div>
           )}
           {isAuthenticated && (
-            <div className="rounded-2xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
+            <div className="rounded-xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <p className="font-bold text-slate-900 mb-1">
                   Track your submitted reports
@@ -340,7 +340,7 @@ function ReportsPage() {
               </div>
               <Link
                 to="/my-reports"
-                className="shrink-0 flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors"
+                className="shrink-0 flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors"
               >
                 My Reports
                 <ArrowRight className="w-4 h-4" />

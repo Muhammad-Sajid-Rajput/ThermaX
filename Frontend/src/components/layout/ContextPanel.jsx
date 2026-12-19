@@ -72,7 +72,7 @@ export const ContextPanel = () => {
           data-autofocus
           onClick={clearLocation}
           aria-label="Close location context"
-          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -82,7 +82,7 @@ export const ContextPanel = () => {
           <div className="space-y-6">
             <div className="flex gap-3">
               <div className="mt-1">
-                <MapPin className="w-5 h-5 text-green-600" />
+                <MapPin className="w-5 h-5 text-green-700" />
               </div>
               <div>
                 <h4 className="font-semibold text-slate-900 leading-tight">
@@ -92,7 +92,7 @@ export const ContextPanel = () => {
                   {selectedLocation.address ?? condition ?? 'Live conditions'}
                 </p>
                 {weather?.cached && (
-                  <p className="text-xs text-slate-400 mt-1">Cached reading</p>
+                  <p className="text-xs text-slate-500 mt-1">Cached reading</p>
                 )}
               </div>
             </div>
@@ -137,7 +137,7 @@ export const ContextPanel = () => {
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
+              <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
                 <div className="flex items-center gap-1.5 text-sm text-slate-500 font-medium">
                   <Thermometer className="w-4 h-4 text-orange-500" /> Temp
                 </div>
@@ -145,7 +145,7 @@ export const ContextPanel = () => {
                   {temperature === 'N/A' ? 'N/A' : `${temperature}°C`}
                 </div>
               </div>
-              <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
+              <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
                 <div className="flex items-center gap-1.5 text-sm text-slate-500 font-medium">
                   <Droplets className="w-4 h-4 text-green-500" /> Humidity
                 </div>
@@ -154,7 +154,7 @@ export const ContextPanel = () => {
                 </div>
               </div>
               {heatIndex != null && (
-                <div className="bg-orange-50 border border-orange-100 p-4 rounded-2xl flex flex-col gap-1">
+                <div className="bg-orange-50 border border-orange-100 p-4 rounded-xl flex flex-col gap-1">
                   <div className="flex items-center gap-1.5 text-sm text-orange-700 font-medium">
                     <Thermometer className="w-4 h-4" /> Heat index
                   </div>
@@ -164,7 +164,7 @@ export const ContextPanel = () => {
                 </div>
               )}
               {uv != null && (
-                <div className="bg-amber-50 border border-amber-100 p-4 rounded-2xl flex flex-col gap-1">
+                <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex flex-col gap-1">
                   <div className="flex items-center gap-1.5 text-sm text-amber-700 font-medium">
                     <Sun className="w-4 h-4" /> UV
                   </div>
@@ -191,7 +191,7 @@ export const ContextPanel = () => {
 
             <div className="pt-6 border-t border-slate-100 space-y-4">
               <h5 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <Clock className="w-4 h-4 text-slate-400" /> Conditions
+                <Clock className="w-4 h-4 text-slate-500" /> Conditions
               </h5>
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-2 border-b border-slate-50">
@@ -225,11 +225,11 @@ export const ContextPanel = () => {
               <>
                 <h4 className="font-semibold text-slate-900">{weather.location}</h4>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl">
+                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
                     <p className="text-sm text-slate-500">Temperature</p>
                     <p className="text-2xl font-bold">{weather.temperature}°C</p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-2xl">
+                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
                     <p className="text-sm text-slate-500">Humidity</p>
                     <p className="text-2xl font-bold">{weather.humidity}%</p>
                   </div>

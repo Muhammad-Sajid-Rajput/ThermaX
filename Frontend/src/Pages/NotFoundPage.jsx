@@ -3,7 +3,7 @@ import { Home, LayoutDashboard } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const linkClass =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
 
 const NotFoundPage = () => {
   const { isAuthenticated } = useAuth();
@@ -11,7 +11,7 @@ const NotFoundPage = () => {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
         <p className="text-sm font-bold uppercase tracking-wider text-green-700 mb-2">
           404
         </p>
@@ -26,7 +26,7 @@ const NotFoundPage = () => {
         <div className="space-y-3">
           <Link
             to="/"
-            className={`${linkClass} w-full bg-green-600 text-white hover:bg-green-700`}
+            className={`${linkClass} w-full bg-green-700 text-white hover:bg-green-800`}
           >
             <Home className="w-4 h-4" aria-hidden="true" />
             Go to home

@@ -12,11 +12,11 @@ Unified light theme for both User and Admin
 ============================================ */
 :root {
   /* ── Primary Colors ─────────────────────── */
-  --color-primary: #16a34a;
-  --color-primary-light: #22c55e;
-  --color-primary-dark: #15803d;
+  --color-primary: #15803d; /* green-700: white text on it passes AA */
+  --color-primary-light: #16a34a; /* green-600, decorative/large only */
+  --color-primary-dark: #166534; /* green-800, hover/active */
   --color-secondary: #f1f5f9;
-  --color-accent: #16a34a;
+  --color-accent: #15803d;
   /* Heat Severity Scale */
   --heat-safe: #10b981;
   --heat-moderate: #facc15;
@@ -37,16 +37,16 @@ Unified light theme for both User and Admin
   --border-color-strong: #d1d5db;
   --text-primary: #1f2937;
   --text-secondary: #6b7280;
-  --text-muted: #9ca3af;
+  --text-muted: #64748b; /* slate-500 floor for informative text */
   --text-disabled: #d1d5db;
   --text-inverse: #ffffff;
   /* Admin Accent */
-  --admin-accent: #16a34a;
-  --admin-accent-light: #22c55e;
+  --admin-accent: #15803d;
+  --admin-accent-light: #16a34a;
   /* ── Shadows ───────────────────────────── */
   --shadow-soft:
     0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-button: 0 2px 4px 0 rgb(22 163 74 / 0.2);
+  --shadow-button: 0 1px 2px 0 rgb(15 23 42 / 0.08);
   --shadow-card:
     0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
   --shadow-lg:
@@ -95,7 +95,7 @@ Unified light theme for both User and Admin
     display: none;
   }
   ::selection {
-    background: #e0f2fe;
+    background: #dcfce7;
     color: var(--text-primary);
   }
   .material-symbols-outlined {
@@ -122,6 +122,19 @@ Unified light theme for both User and Admin
       border-color 160ms ease,
       box-shadow 160ms ease,
       transform 160ms ease;
+  }
+  /* One shared keyboard focus ring. Utilities that set
+     focus-visible:outline-none plus their own ring still win by
+     specificity; everything else gets this instead of the browser
+     default or nothing. */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
   .active-tab {
     color: var(--color-primary);
@@ -164,7 +177,7 @@ Unified light theme for both User and Admin
   }
   /* Attribution stays fully visible and readable over the tiles */
   .leaflet-control-attribution {
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.5;
     padding: 1px 6px;
     background: rgba(255, 255, 255, 0.88);
@@ -173,6 +186,11 @@ Unified light theme for both User and Admin
   }
   .leaflet-control-attribution a {
     color: #047857;
+  }
+  /* Same ring as a class, for shared primitives. */
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
   }
   .theme-btn-primary {
     background-color: var(--color-primary);
@@ -183,7 +201,7 @@ Unified light theme for both User and Admin
     background-color: var(--color-primary-dark);
   }
   .theme-btn-primary:active {
-    background-color: var(--color-primary-light);
+    background-color: var(--color-primary-dark);
   }
   .theme-btn-secondary {
     border: 1px solid var(--border-color);
@@ -207,7 +225,7 @@ Unified light theme for both User and Admin
   }
   .theme-input:focus {
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 2px #f0fdf4;
+    box-shadow: 0 0 0 3px rgb(21 128 61 / 0.25);
     outline: none;
   }
   .theme-card-muted {

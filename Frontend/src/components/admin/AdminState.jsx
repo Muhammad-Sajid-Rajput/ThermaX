@@ -36,7 +36,7 @@ export function SkeletonCards({ count = 4, label = 'Loading' }) {
   return (
     <div role="status" aria-label={label} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} aria-hidden="true" className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <div key={i} aria-hidden="true" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6">
           <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
           <div className="mt-3 h-8 w-16 animate-pulse rounded bg-slate-200" />
           <div className="mt-3 h-3 w-32 animate-pulse rounded bg-slate-100" />

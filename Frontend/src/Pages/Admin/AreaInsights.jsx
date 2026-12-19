@@ -74,7 +74,7 @@ const ACTION_METADATA = {
     title: 'Broadcast Localized Public Heat & Hydration Advisory',
     leadAgency: 'District Administration / Public Info Office',
     urgency: 'PUBLIC HEALTH',
-    urgencyStyle: 'bg-blue-50 text-blue-700 border-blue-200',
+    urgencyStyle: 'bg-green-50 text-green-800 border-green-200',
   },
   'extreme-temp-protocol': {
     title: 'Activate Extreme Temperature Protocol (Nighttime Hours)',
@@ -92,7 +92,7 @@ const ACTION_METADATA = {
     title: 'Shift School & Vulnerable Facility Hours',
     leadAgency: 'District Education Authority',
     urgency: 'PROTECTION',
-    urgencyStyle: 'bg-purple-50 text-purple-700 border-purple-200',
+    urgencyStyle: 'bg-slate-100 text-slate-700 border-slate-200',
   },
 };
 
@@ -100,8 +100,8 @@ const PHASE_CONFIG = {
   1: {
     name: 'Phase 1: Immediate Relief (First 48 Hours)',
     short: 'Phase 1 • First 48h',
-    badge: 'bg-rose-50 text-rose-700 border-rose-200',
-    topBar: 'bg-rose-500',
+    badge: 'bg-red-50 text-red-700 border-red-200',
+    topBar: 'bg-red-500',
     icon: '⚡',
     timeline: 'Immediate (0–48 hours)',
     subtitle: 'Drinking water points, mobile cooling units & public heat alerts',
@@ -118,8 +118,8 @@ const PHASE_CONFIG = {
   3: {
     name: 'Phase 3: Ongoing Monitoring & Watch',
     short: 'Phase 3 • Ongoing Watch',
-    badge: 'bg-purple-50 text-purple-700 border-purple-200',
-    topBar: 'bg-purple-500',
+    badge: 'bg-green-50 text-green-800 border-green-200',
+    topBar: 'bg-green-700',
     icon: '👁️',
     timeline: 'Active Surveillance',
     subtitle: 'Track incoming heat reports and escalate if reports spike',
@@ -144,7 +144,7 @@ function resolveActionMetadata(id, text) {
       title: 'Prepare Health Clinics & Emergency Heat Stroke Wards',
       leadAgency: 'Health Department',
       urgency: 'HIGH PRIORITY',
-      urgencyStyle: 'bg-rose-50 text-rose-700 border-rose-200',
+      urgencyStyle: 'bg-red-50 text-red-700 border-red-200',
     };
   }
   if (/advisory|alert|warning|broadcast/i.test(cleanStr)) {
@@ -152,7 +152,7 @@ function resolveActionMetadata(id, text) {
       title: 'Broadcast Localized Public Heat Warning',
       leadAgency: 'District Administration',
       urgency: 'PUBLIC HEALTH',
-      urgencyStyle: 'bg-blue-50 text-blue-700 border-blue-200',
+      urgencyStyle: 'bg-green-50 text-green-800 border-green-200',
     };
   }
   if (/monitor|surveillance|double/i.test(cleanStr)) {
@@ -358,7 +358,7 @@ function CustomTooltip({ active, payload, label, unit = '' }) {
     return (
       <div className="bg-slate-900/95 text-white px-3 py-2 rounded-lg text-xs shadow-xl border border-slate-800">
         <p className="font-semibold text-slate-300 mb-0.5">{label}</p>
-        <p className="font-bold text-emerald-400">
+        <p className="font-bold text-green-400">
           {val != null ? `${val}${unit}` : 'No data'}
         </p>
       </div>
@@ -797,7 +797,7 @@ export default function AreaInsights() {
   }, [data?.receptorFlags]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 print:space-y-4 print:p-0 max-w-7xl mx-auto print-full-width">
+    <div className="space-y-6 print:space-y-4 print:p-0 print-full-width">
       {/* 1. Official Letterhead Print Header (print only) */}
       <header className="print-report-header hidden print:block border-b-2 border-black pb-2.5 mb-4">
         <div className="flex items-start justify-between gap-4">
@@ -813,7 +813,7 @@ export default function AreaInsights() {
             <span className="text-xs font-mono font-black text-black block">
               {data?.scope?.briefRef || 'Report reference not recorded'}
             </span>
-            <span className="text-[10px] text-black font-bold">
+            <span className="text-xs text-black font-bold">
               Analysis window ends{' '}
               {data?.scope?.to
                 ? `${formatAdminDate(data.scope.to)} PKT`
@@ -827,7 +827,7 @@ export default function AreaInsights() {
       <header className="no-print print:hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <Flame className="w-5 h-5 text-emerald-600" />
+            <Flame className="w-5 h-5 text-green-700" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               Area Insights
             </h1>
@@ -842,7 +842,7 @@ export default function AreaInsights() {
             type="button"
             onClick={handleExportReport}
             disabled={loading || !data || dataStale || Boolean(error)}
-            className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-green-700 text-white hover:bg-green-800 transition-colors shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             title="Export Thermal Report as PDF"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
@@ -865,9 +865,9 @@ export default function AreaInsights() {
               type="button"
               aria-pressed={scopeMode === 'city'}
               onClick={() => handleScopeModeChange('city')}
-              className={`min-h-10 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              className={`min-h-10 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
                 scopeMode === 'city'
-                  ? 'bg-white text-emerald-800 shadow-2xs font-extrabold'
+                  ? 'bg-white text-green-800 shadow-2xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -877,9 +877,9 @@ export default function AreaInsights() {
               type="button"
               aria-pressed={scopeMode === 'province'}
               onClick={() => handleScopeModeChange('province')}
-              className={`min-h-10 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+              className={`min-h-10 px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
                 scopeMode === 'province'
-                  ? 'bg-white text-emerald-800 shadow-2xs font-extrabold'
+                  ? 'bg-white text-green-800 shadow-2xs font-extrabold'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -892,7 +892,7 @@ export default function AreaInsights() {
         {scopeMode === 'province' ? (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-8">
-              <label htmlFor="area-province" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <label htmlFor="area-province" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Select Province
               </label>
               <div className="relative">
@@ -900,7 +900,7 @@ export default function AreaInsights() {
                   id="area-province"
                   value={selectedProvince}
                   onChange={(e) => handleProvinceChange(e.target.value)}
-                  className="min-h-10 w-full text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 focus:bg-white focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600 appearance-none cursor-pointer"
+                  className="min-h-10 w-full text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 focus:bg-white focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700 appearance-none cursor-pointer"
                 >
                   {PROVINCES.map((p) => (
                     <option key={p.id} value={p.name}>
@@ -908,12 +908,12 @@ export default function AreaInsights() {
                     </option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-3 pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-3 pointer-events-none" />
               </div>
             </div>
 
             <div className="md:col-span-3">
-              <span id="area-time-window-label" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <span id="area-time-window-label" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Time Window
               </span>
               <div role="group" aria-labelledby="area-time-window-label" className="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
@@ -924,9 +924,9 @@ export default function AreaInsights() {
                     aria-pressed={days === d}
                     aria-label={`Past ${d} days`}
                     onClick={() => setDays(d)}
-                    className={`min-h-10 flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    className={`min-h-10 flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
                       days === d
-                        ? 'bg-white text-emerald-800 shadow-2xs font-bold'
+                        ? 'bg-white text-green-800 shadow-2xs font-bold'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -941,11 +941,11 @@ export default function AreaInsights() {
                 type="button"
                 onClick={() => loadData('province', '', selectedProvince, days)}
                 disabled={loading}
-                className="flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 title="Refresh Province Briefing"
                 aria-label="Refresh province briefing"
               >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-green-700' : ''}`} />
               </button>
             </div>
           </div>
@@ -953,16 +953,16 @@ export default function AreaInsights() {
           <form onSubmit={handleCitySearchSubmit} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-8">
               <div className="flex items-center justify-between mb-1">
-                <label htmlFor="area-city-search" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <label htmlFor="area-city-search" className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                   Search City or Town in Pakistan
                 </label>
-                <span className="inline-flex items-center gap-1 text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="inline-flex items-center gap-1 text-xs text-green-700 font-semibold bg-green-50 px-2 py-0.5 rounded border border-green-200">
                   <Globe className="w-2.5 h-2.5" />
                   Live Location Search
                 </span>
               </div>
               <div ref={searchContainerRef} className="relative flex items-center">
-                <MapPin className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                <MapPin className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-3 pointer-events-none" />
                 <input
                   id="area-city-search"
                   type="text"
@@ -981,11 +981,11 @@ export default function AreaInsights() {
                   onFocus={() => setShowDropdown(true)}
                   onKeyDown={handleCityKeyDown}
                   placeholder="e.g. Moro, Liaquatpur, F-7, Kharian, Gwadar, Abbottabad..."
-                  className="min-h-10 w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg pl-8.5 pr-28 py-2.5 focus:bg-white focus:outline-none focus:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600 shadow-2xs"
+                  className="min-h-10 w-full text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg pl-8.5 pr-28 py-2.5 focus:bg-white focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700 shadow-2xs"
                 />
                 <div className="absolute right-1.5 flex items-center gap-1.5">
                   {searchingOsm && (
-                    <Loader2 className="w-3.5 h-3.5 text-emerald-600 animate-spin mr-0.5" />
+                    <Loader2 className="w-3.5 h-3.5 text-green-700 animate-spin mr-0.5" />
                   )}
                   {citySearchInput && (
                     <button
@@ -995,7 +995,7 @@ export default function AreaInsights() {
                         setNominatimResults([]);
                         setActiveSuggestion(-1);
                       }}
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-slate-500 hover:text-slate-700 text-xs cursor-pointer font-bold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center text-slate-500 hover:text-slate-700 text-xs cursor-pointer font-bold rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                       title="Clear city search"
                       aria-label="Clear city search"
                     >
@@ -1005,7 +1005,7 @@ export default function AreaInsights() {
                   <button
                     type="submit"
                     disabled={loading || !citySearchInput.trim()}
-                    className="inline-flex min-h-10 items-center px-3 py-1 text-xs font-semibold rounded-lg bg-emerald-700 text-white hover:bg-emerald-800 transition-colors shadow-2xs cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                    className="inline-flex min-h-10 items-center px-3 py-1 text-xs font-semibold rounded-lg bg-green-700 text-white hover:bg-green-800 transition-colors shadow-2xs cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                   >
                     Search
                   </button>
@@ -1021,12 +1021,12 @@ export default function AreaInsights() {
                     </p>
                     {nominatimResults.length > 0 && (
                       <div>
-                        <div className="px-3 py-1.5 bg-emerald-50/70 text-[10px] font-bold uppercase tracking-wider text-emerald-800 flex items-center justify-between border-b border-emerald-100/60">
+                        <div className="px-3 py-1.5 bg-green-50/70 text-xs font-bold uppercase tracking-wider text-green-800 flex items-center justify-between border-b border-green-100/60">
                           <span className="flex items-center gap-1 font-extrabold">
-                            <Globe className="w-3 h-3 text-emerald-600" />
+                            <Globe className="w-3 h-3 text-green-700" />
                             OpenStreetMap Nominatim Results
                           </span>
-                          <span className="text-[9px] text-emerald-600 font-medium">Live Geocoded</span>
+                          <span className="text-xs text-green-700 font-medium">Live Geocoded</span>
                         </div>
                         <ul
                           id="area-city-suggestions"
@@ -1046,28 +1046,28 @@ export default function AreaInsights() {
                             onMouseEnter={() => setActiveSuggestion(locIndex)}
                             className={`flex min-h-10 w-full cursor-pointer items-start gap-2.5 border-b border-slate-50 px-3 py-2 text-left transition-colors last:border-b-0 ${
                               activeSuggestion === locIndex
-                                ? 'bg-emerald-50'
-                                : 'hover:bg-emerald-50/60'
+                                ? 'bg-green-50'
+                                : 'hover:bg-green-50/60'
                             }`}
                           >
-                            <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
+                            <MapPin className="w-3.5 h-3.5 text-green-700 shrink-0 mt-0.5 group-hover:scale-110 transition-transform" />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">
+                                <span className="text-xs font-bold text-slate-900 group-hover:text-green-800 transition-colors">
                                   {loc.name}
                                 </span>
                                 {loc.province && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                  <span className="text-xs font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200">
                                     {loc.province}
                                   </span>
                                 )}
                                 {loc.district && (
-                                  <span className="text-[10px] text-slate-400">
+                                  <span className="text-xs text-slate-500">
                                     {loc.district}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[11px] text-slate-500 break-words mt-0.5" title={loc.displayName}>
+                              <p className="text-xs text-slate-500 break-words mt-0.5" title={loc.displayName}>
                                 {loc.displayName}
                               </p>
                             </div>
@@ -1077,13 +1077,13 @@ export default function AreaInsights() {
                       </div>
                     )}
                     {searchingOsm && nominatimResults.length === 0 && (
-                      <div className="px-4 py-3 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                      <div className="px-4 py-3 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-green-700" />
                         <span>Searching OpenStreetMap across Pakistan...</span>
                       </div>
                     )}
                     {!searchingOsm && nominatimResults.length === 0 && (
-                      <div className="px-4 py-3 text-center text-xs text-slate-400">
+                      <div className="px-4 py-3 text-center text-xs text-slate-500">
                         No locations found for &ldquo;{citySearchInput}&rdquo;. Press Search to query database directly.
                       </div>
                     )}
@@ -1093,7 +1093,7 @@ export default function AreaInsights() {
             </div>
 
             <div className="md:col-span-3">
-              <span id="area-time-window-label" className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              <span id="area-time-window-label" className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
                 Time Window
               </span>
               <div role="group" aria-labelledby="area-time-window-label" className="flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
@@ -1104,9 +1104,9 @@ export default function AreaInsights() {
                     aria-pressed={days === d}
                     aria-label={`Past ${d} days`}
                     onClick={() => setDays(d)}
-                    className={`min-h-10 flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                    className={`min-h-10 flex-1 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
                       days === d
-                        ? 'bg-white text-emerald-800 shadow-2xs font-bold'
+                        ? 'bg-white text-green-800 shadow-2xs font-bold'
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -1121,11 +1121,11 @@ export default function AreaInsights() {
                 type="button"
                 onClick={() => loadData('city', selectedCity, selectedCityProvince, days)}
                 disabled={loading}
-                className="flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                className="flex min-h-10 w-full items-center justify-center rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 title="Refresh City Briefing"
                 aria-label="Refresh city briefing"
               >
-                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-green-700' : ''}`} />
               </button>
             </div>
           </form>
@@ -1135,13 +1135,13 @@ export default function AreaInsights() {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 text-xs text-slate-500 border-t border-slate-100">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold text-slate-600">Active Area:</span>
-            <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
+            <span className="bg-green-50 text-green-800 border border-green-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
               {scopeMode === 'city'
                 ? `City: ${data?.scope?.city || selectedCity}`
                 : `Province: ${data?.scope?.province || selectedProvince} (All Districts Combined)`}
             </span>
             {data?.scope?.province && scopeMode === 'city' && (
-              <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-medium">
+              <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-medium">
                 {data.scope?.province}
               </span>
             )}
@@ -1152,7 +1152,7 @@ export default function AreaInsights() {
       {/* Loading state indicator */}
       {loading && !data && (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
-          <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
+          <Loader2 className="w-8 h-8 text-green-700 animate-spin mx-auto mb-3" />
           <p className="text-sm font-bold text-slate-800">Generating area insights...</p>
           <p className="text-xs text-slate-500 mt-1">
             Aggregating thermal readings, spatial clusters, and municipal response directives.
@@ -1199,22 +1199,22 @@ export default function AreaInsights() {
       {data && (
         <main className="space-y-6 print:space-y-4" aria-busy={loading || undefined}>
           {/* SECTION 1: Unified Executive Decision Memo & 48h Surge Surveillance */}
-          <section className="rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm overflow-hidden print-break-inside-avoid executive-memo-card print:border-slate-300 print:shadow-none">
+          <section className="rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm overflow-hidden print-break-inside-avoid executive-memo-card print:border-slate-300 print:shadow-none">
             {/* Top Masthead Bar */}
             <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 print:bg-slate-100 print:border-slate-300 print:py-2 print:px-4">
               <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 print:bg-emerald-700 animate-pulse" />
+                <span className="w-2.5 h-2.5 rounded-full bg-green-700 print:bg-green-700 animate-pulse" />
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[11px] font-extrabold uppercase tracking-widest text-emerald-800 print:text-black">
+                    <span className="text-xs font-extrabold uppercase tracking-widest text-green-800 print:text-black">
                       Executive Decision Memo
                     </span>
-                    <span className="text-[10px] text-slate-400 print:text-black">•</span>
-                    <span className="text-[10px] font-mono text-slate-600 print:text-black font-bold tracking-wide uppercase">
+                    <span className="text-xs text-slate-500 print:text-black">•</span>
+                    <span className="text-xs font-mono text-slate-600 print:text-black font-bold tracking-wide uppercase">
                       {data.scope?.briefRef || 'Report reference not recorded'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-500 mt-0.5 print:hidden">
+                  <p className="text-xs text-slate-500 mt-0.5 print:hidden">
                     Official Heat Summary: {scopeMode === 'province' ? `Province: ${data.scope?.province || selectedProvince}` : `City: ${data.scope?.city || selectedCity}`} (past {data.scope?.days ?? days} days)
                   </p>
                 </div>
@@ -1226,7 +1226,7 @@ export default function AreaInsights() {
               {/* Left Column: Primary Directive */}
               <div className="lg:col-span-7 xl:col-span-8 space-y-3 print:col-span-7 print:space-y-2">
                 <div>
-                  <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 uppercase tracking-widest mb-1.5">
+                  <span className="inline-block text-xs font-bold px-2 py-0.5 rounded bg-green-50 border border-green-200 text-green-800 uppercase tracking-widest mb-1.5">
                     Top Recommended Action
                   </span>
                   {data.actionPlan?.[0] ? (
@@ -1252,22 +1252,22 @@ export default function AreaInsights() {
                 {/* Summary details */}
                 <div className="pt-1 flex flex-wrap items-center gap-2 print:gap-1.5 text-slate-800">
                   {data.actionPlan?.[0]?.owner && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
-                      <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 print:py-0.5 print:px-2 print:text-xs">
+                      <Building2 className="w-3.5 h-3.5 text-green-700" />
                       <span>Suggested lead: <strong className="text-slate-900 font-semibold">{data.actionPlan[0].owner}</strong></span>
                     </span>
                   )}
 
                   {data.dangerWindow?.window && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
-                      <Clock className="w-3.5 h-3.5 text-rose-600" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 print:py-0.5 print:px-2 print:text-xs">
+                      <Clock className="w-3.5 h-3.5 text-red-700" />
                       <span>Peak Danger Hours: <strong className="text-slate-900 font-semibold">{data.dangerWindow.window}</strong></span>
                     </span>
                   )}
 
                   {data.scope?.population?.count != null && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-medium text-slate-700 print:py-0.5 print:px-2 print:text-[10px]">
-                      <Users className="w-3.5 h-3.5 text-sky-600" />
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 print:py-0.5 print:px-2 print:text-xs">
+                      <Users className="w-3.5 h-3.5 text-slate-600" />
                       <span>
                         Population:{' '}
                         <strong className="text-slate-900 font-semibold">
@@ -1291,12 +1291,12 @@ export default function AreaInsights() {
                 <div className="lg:col-span-5 xl:col-span-4 bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3 print:col-span-5 print:p-2.5 print:space-y-1.5">
                   <div className="flex items-center justify-between flex-wrap gap-1">
                     <div className="flex items-center gap-2">
-                      <Radio className="w-4 h-4 text-emerald-600 animate-pulse" />
+                      <Radio className="w-4 h-4 text-green-700 animate-pulse" />
                       <span className="text-xs font-bold text-slate-900 uppercase tracking-wider print:text-[10.5px]">
                         Recent Activity (Past 48 Hours)
                       </span>
                     </div>
-                    <span className="text-[10px] text-slate-500 font-mono whitespace-nowrap shrink-0">
+                    <span className="text-xs text-slate-500 font-mono whitespace-nowrap shrink-0">
                       {data.escalation.last48hCount ?? 0} reports in 48h
                     </span>
                   </div>
@@ -1329,13 +1329,13 @@ export default function AreaInsights() {
                       </p>
                     ) : (
                       <p className="font-medium">
-                        <strong className="text-emerald-800 font-bold block mb-0.5">Conditions are Stable:</strong>
+                        <strong className="text-green-800 font-bold block mb-0.5">Conditions are Stable:</strong>
                         No sudden heat spikes or emergency surges were detected in the past 48 hours. Standard monitoring continues.
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-slate-200">
+                  <div className="flex items-center justify-between text-xs text-slate-500 pt-1 border-t border-slate-200">
                     <span>Alert Triggers: Watch at 10 reports • Emergency at 20 reports</span>
                     {data.escalation.outlierNotifications &&
                       (data.escalation.outlierNotifications.extreme_contradiction > 0 ||
@@ -1360,19 +1360,19 @@ export default function AreaInsights() {
             {data.comparative && data.comparative.areaRank != null && (
               <div className="bg-white rounded-xl border border-slate-200 px-4 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-3 print:border-slate-300 print:shadow-none">
                 <div className="flex items-center gap-2 text-xs print:text-[10.5px] text-slate-800">
-                  <MapPin className="w-4 h-4 print:w-3.5 print:h-3.5 text-emerald-600 shrink-0" />
+                  <MapPin className="w-4 h-4 print:w-3.5 print:h-3.5 text-green-700 shrink-0" />
                   <span>
-                    <strong>Area Comparison:</strong> Ranked <strong className="text-emerald-700 font-mono font-bold">#{data.comparative.areaRank}</strong> of{' '}
+                    <strong>Area Comparison:</strong> Ranked <strong className="text-green-700 font-mono font-bold">#{data.comparative.areaRank}</strong> of{' '}
                     <strong>{data.comparative.areasRanked}</strong> areas in {data.scope?.city || 'city'} by overall heat risk.
                   </span>
                 </div>
                 {data.comparative.areaDeltaC != null && (
-                  <div className="text-[11px] print:text-[10px] font-medium text-slate-600 flex items-center gap-1.5">
+                  <div className="text-xs print:text-xs font-medium text-slate-600 flex items-center gap-1.5">
                     <span>City average: <strong className="font-mono text-slate-800">{data.comparative.cityAvgTemp != null ? `${data.comparative.cityAvgTemp}°C` : 'not recorded'}</strong></span>
                     <span>•</span>
                     <span>
                       Difference vs city:{' '}
-                      <strong className={`font-mono ${data.comparative.areaDeltaC > 0 ? 'text-red-600' : 'text-blue-600'}`}>
+                      <strong className={`font-mono ${data.comparative.areaDeltaC > 0 ? 'text-red-600' : 'text-green-700'}`}>
                         {data.comparative.areaDeltaC > 0 ? `+${data.comparative.areaDeltaC}` : data.comparative.areaDeltaC}°C
                       </strong>
                     </span>
@@ -1385,22 +1385,22 @@ export default function AreaInsights() {
             <div className="grid grid-cols-2 md:grid-cols-5 print-grid-5 gap-3.5 print:gap-2">
               {/* Confirmed Reports */}
               <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300">
-                <div className="flex items-center justify-between text-slate-400 mb-1 print:mb-0.5">
-                  <span className="text-[11px] print:text-[10px] font-bold uppercase tracking-wider">Confirmed Reports</span>
-                  <CheckCircle2 className="w-4 h-4 print:w-3.5 print:h-3.5 text-emerald-600" />
+                <div className="flex items-center justify-between text-slate-500 mb-1 print:mb-0.5">
+                  <span className="text-xs print:text-xs font-bold uppercase tracking-wider">Confirmed Reports</span>
+                  <CheckCircle2 className="w-4 h-4 print:w-3.5 print:h-3.5 text-green-700" />
                 </div>
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
                   {data.summary?.totalReports ?? 'Not recorded'}
                 </p>
-                <p className="mt-1 text-[10px] leading-snug text-slate-500">
+                <p className="mt-1 text-xs leading-snug text-slate-500">
                   Verified reports in this window. Hotspot report counts come from the current published hotspot run and may not add up to this total.
                 </p>
               </div>
 
               {/* Average Temperature */}
               <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300">
-                <div className="flex items-center justify-between text-slate-400 mb-1 print:mb-0.5">
-                  <span className="text-[11px] print:text-[10px] font-bold uppercase tracking-wider">Average Temperature</span>
+                <div className="flex items-center justify-between text-slate-500 mb-1 print:mb-0.5">
+                  <span className="text-xs print:text-xs font-bold uppercase tracking-wider">Average Temperature</span>
                   <Thermometer className="w-4 h-4 print:w-3.5 print:h-3.5 text-amber-500" />
                 </div>
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
@@ -1409,11 +1409,11 @@ export default function AreaInsights() {
                 <div className="mt-1 print:mt-0.5 break-words">
                   {data.scope?.area && data.baseline?.areaAvgTempDelta != null ? (
                     <span
-                      className={`inline-flex items-center gap-0.5 text-[11px] print:text-[9px] font-semibold ${
+                      className={`inline-flex items-center gap-0.5 text-xs print:text-[11px] font-semibold ${
                         data.baseline.areaAvgTempDelta > 0
                           ? 'text-red-600'
                           : data.baseline.areaAvgTempDelta < 0
-                            ? 'text-blue-600'
+                            ? 'text-green-700'
                             : 'text-slate-600'
                       }`}
                     >
@@ -1428,7 +1428,7 @@ export default function AreaInsights() {
                       °C vs {data.scope?.province || data.scope?.city}
                     </span>
                   ) : data.scope?.area && data.baseline?.cityAvgTemp != null ? (
-                    <span className="text-[10px] print:text-[9px] text-slate-400">
+                    <span className="text-xs print:text-[11px] text-slate-500">
                       Province baseline: {data.baseline.cityAvgTemp}°C
                     </span>
                   ) : null}
@@ -1437,8 +1437,8 @@ export default function AreaInsights() {
 
               {/* Highest Temperature */}
               <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300">
-                <div className="flex items-center justify-between text-slate-400 mb-1 print:mb-0.5">
-                  <span className="text-[11px] print:text-[10px] font-bold uppercase tracking-wider">Highest Temperature</span>
+                <div className="flex items-center justify-between text-slate-500 mb-1 print:mb-0.5">
+                  <span className="text-xs print:text-xs font-bold uppercase tracking-wider">Highest Temperature</span>
                   <Flame className="w-4 h-4 print:w-3.5 print:h-3.5 text-red-500" />
                 </div>
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
@@ -1448,9 +1448,9 @@ export default function AreaInsights() {
 
               {/* Active Hotspots */}
               <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300">
-                <div className="flex items-center justify-between text-slate-400 mb-1 print:mb-0.5">
-                  <span className="text-[11px] print:text-[10px] font-bold uppercase tracking-wider">Active Hotspots</span>
-                  <Layers className="w-4 h-4 print:w-3.5 print:h-3.5 text-indigo-500" />
+                <div className="flex items-center justify-between text-slate-500 mb-1 print:mb-0.5">
+                  <span className="text-xs print:text-xs font-bold uppercase tracking-wider">Active Hotspots</span>
+                  <Layers className="w-4 h-4 print:w-3.5 print:h-3.5 text-slate-600" />
                 </div>
                 <p className="text-2xl print:text-xl font-extrabold text-slate-900 font-mono">
                   {data.summary?.activeHotspots ?? 'Not recorded'}
@@ -1459,8 +1459,8 @@ export default function AreaInsights() {
 
               {/* Critical Hotspots */}
               <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300 col-span-2 md:col-span-1 print:col-span-1">
-                <div className="flex items-center justify-between text-slate-400 mb-1 print:mb-0.5">
-                  <span className="text-[11px] print:text-[10px] font-bold uppercase tracking-wider">Critical Hotspots</span>
+                <div className="flex items-center justify-between text-slate-500 mb-1 print:mb-0.5">
+                  <span className="text-xs print:text-xs font-bold uppercase tracking-wider">Critical Hotspots</span>
                   <ShieldAlert className="w-4 h-4 print:w-3.5 print:h-3.5 text-red-600" />
                 </div>
                 <p className="text-2xl print:text-xl font-extrabold text-red-600 font-mono">
@@ -1474,14 +1474,14 @@ export default function AreaInsights() {
           <section className="space-y-3 print:space-y-2 print-break-inside-avoid">
             <header className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs print:w-5 print:h-5">
+                <div className="w-7 h-7 rounded-lg bg-green-700 text-white flex items-center justify-center shadow-xs print:w-5 print:h-5">
                   <Lightbulb className="w-4 h-4 print:w-3.5 print:h-3.5" />
                 </div>
                 <div>
                   <h2 className="text-sm font-bold text-slate-900 tracking-tight print:text-xs">
                     Priority Action Areas
                   </h2>
-                  <p className="text-[11px] text-slate-500 print:text-[10px]">
+                  <p className="text-xs text-slate-500 print:text-xs">
                     Where to send help, what hours are dangerous, and which public places need protection.
                   </p>
                 </div>
@@ -1494,10 +1494,10 @@ export default function AreaInsights() {
               <article className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs space-y-2.5 print:space-y-1 flex flex-col justify-between print:border-slate-300">
                 <div>
                   <div className="flex items-center justify-between mb-2 print:mb-1">
-                    <span className="text-[10px] print:text-[9px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <span className="text-xs print:text-[11px] font-extrabold uppercase tracking-wider text-green-700 bg-green-50 px-2 py-0.5 rounded border border-green-200">
                       Hottest Area
                     </span>
-                    <MapPin className="w-4 h-4 print:w-3 print:h-3 text-emerald-600" />
+                    <MapPin className="w-4 h-4 print:w-3 print:h-3 text-green-700" />
                   </div>
                   <h3 className="text-sm print:text-xs font-bold text-slate-900">
                     {data.hotspots?.[0]?.area || data.scope?.area || data.scope?.city || 'Priority Area'}
@@ -1528,7 +1528,7 @@ export default function AreaInsights() {
               <article className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs space-y-2.5 print:space-y-1 flex flex-col justify-between print:border-slate-300">
                 <div>
                   <div className="flex items-center justify-between mb-2 print:mb-1">
-                    <span className="text-[10px] print:text-[9px] font-extrabold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                    <span className="text-xs print:text-[11px] font-extrabold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                       Peak Heat Hours
                     </span>
                     <Clock className="w-4 h-4 print:w-3 print:h-3 text-amber-600" />
@@ -1589,13 +1589,13 @@ export default function AreaInsights() {
                       className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 print:p-2.5 print:border-slate-300"
                     >
                       <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-900 print:text-[11px]">
-                        <Activity className="w-4 h-4 text-emerald-600 print:w-3 print:h-3" aria-hidden="true" />
+                        <Activity className="w-4 h-4 text-green-700 print:w-3 print:h-3" aria-hidden="true" />
                         {heading}
                       </h3>
                       <ul className="mt-2 space-y-1.5 print:mt-1">
                         {items.map((item) => (
-                          <li key={item} className="flex gap-2 text-xs leading-relaxed text-slate-700 print:text-[10px]">
-                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+                          <li key={item} className="flex gap-2 text-xs leading-relaxed text-slate-700 print:text-xs">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-green-500" aria-hidden="true" />
                             <span>{item}</span>
                           </li>
                         ))}
@@ -1633,11 +1633,11 @@ export default function AreaInsights() {
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   {data.dangerWindow?.reason === 'insufficient-data' && (
-                    <span className="text-[10px] text-slate-400 italic">
+                    <span className="text-xs text-slate-500 italic">
                       Not enough readings to determine peak hours
                     </span>
                   )}
-                  <span className="text-[11px] print:text-[10px] text-slate-400 font-mono">
+                  <span className="text-xs print:text-xs text-slate-500 font-mono">
                     {formatDate(data.scope?.from)} to {formatDate(data.scope?.to)}
                   </span>
                 </div>
@@ -1717,13 +1717,13 @@ export default function AreaInsights() {
                             </ResponsiveContainer>
                           </div>
                           <div className="hidden print:block w-full" aria-hidden="true">
-                            {renderTempChart(680, 140, 10)}
+                            {renderTempChart(680, 140, 11)}
                           </div>
                         </>
                       );
                     })()}
                   </div>
-                  <div className="mt-2.5 pt-2 border-t border-slate-100 text-xs print:text-[10px] text-slate-600 space-y-1">
+                  <div className="mt-2.5 pt-2 border-t border-slate-100 text-xs print:text-xs text-slate-600 space-y-1">
                     <span className="flex items-center gap-1.5 font-medium text-slate-700">
                       <span className="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block" aria-hidden="true" />
                       Daily Average Temperature
@@ -1740,14 +1740,14 @@ export default function AreaInsights() {
             <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:border-slate-300 print:shadow-none space-y-3 print:space-y-1.5 print-break-inside-avoid">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-slate-100 pb-2 print:pb-1">
                   <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs">
+                    <div className="w-6 h-6 rounded-lg bg-amber-700 text-white flex items-center justify-center shadow-xs">
                       <Flame className="w-3.5 h-3.5" />
                     </div>
                     <h3 className="text-xs font-bold text-slate-900 tracking-tight">
                       Why Is This Area Hot? (Reported by Citizens)
                     </h3>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-medium">
+                  <span className="text-xs text-slate-500 font-medium">
                     {data.causeBreakdown?.length ? `Top ${data.causeBreakdown.length} causes cited, percentages of reports that gave a cause` : 'Causes cited on verified reports'}
                   </span>
                 </div>
@@ -1760,12 +1760,12 @@ export default function AreaInsights() {
                 <div className="grid grid-cols-1 md:grid-cols-2 print-grid-2 gap-x-4 gap-y-2 pt-1">
                   {data.causeBreakdown.map((item, idx) => (
                     <div key={idx} className="space-y-0.5">
-                      <div className="flex items-center justify-between text-[11px] print:text-[10px]">
+                      <div className="flex items-center justify-between text-xs print:text-xs">
                         <span className="font-semibold text-slate-800">
                           {humaniseCategory(item.cause) || item.cause}
                         </span>
                         <div className="flex items-center gap-1.5 font-mono">
-                          <span className="text-slate-500 text-[10px]">
+                          <span className="text-slate-500 text-xs">
                             {item.count} {item.count === 1 ? 'report' : 'reports'}
                           </span>
                           <span className="font-bold text-slate-900">
@@ -1802,7 +1802,7 @@ export default function AreaInsights() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                     Ranked Heat Hotspots
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     Sorted from highest to lowest heat risk.
                   </p>
                 </div>
@@ -1815,7 +1815,7 @@ export default function AreaInsights() {
                 );
                 if (criticalWithFlags.length === 0) return null;
                 return (
-                  <div className="mx-4 my-2 p-3 print:p-2 rounded-lg bg-red-50/90 border border-red-200 text-xs print:text-[10px] text-red-900 flex items-center gap-2">
+                  <div className="mx-4 my-2 p-3 print:p-2 rounded-lg bg-red-50/90 border border-red-200 text-xs print:text-xs text-red-900 flex items-center gap-2">
                     <ShieldAlert className="w-4 h-4 print:w-3.5 print:h-3.5 text-red-600 shrink-0" />
                     <span>
                       <strong>High Danger Facility Alert:</strong> {criticalWithFlags.length} critical hotspot(s) overlap school, healthcare, or market/labor areas ({criticalWithFlags.map((c) => c.area).join(', ')}).
@@ -1865,7 +1865,7 @@ export default function AreaInsights() {
                       <col className="w-[11%]" />
                       <col className="hidden w-[11%] md:table-column print:table-column" />
                     </colgroup>
-                    <thead className="bg-slate-50/80 text-slate-500 uppercase text-[10px] font-bold border-b border-slate-200">
+                    <thead className="bg-slate-50/80 text-slate-500 uppercase text-xs font-bold border-b border-slate-200">
                       <tr>
                         <th scope="col" className="py-2.5 px-3">#</th>
                         <th scope="col" className="py-2.5 px-3 whitespace-nowrap">Zone Code</th>
@@ -1884,10 +1884,10 @@ export default function AreaInsights() {
                         const receptors = receptorMap.get(String(h.id || h.clusterId)) || receptorMap.get(String(h.area || '').toLowerCase()) || [];
                         return (
                           <tr key={h.id || h._id || `${h.clusterId || 'hs'}-${i}`} className="group hover:bg-slate-50/60 transition-colors">
-                            <td className="py-2.5 px-3 font-mono font-bold text-slate-400">{i + 1}</td>
+                            <td className="py-2.5 px-3 font-mono font-bold text-slate-500">{i + 1}</td>
                             <td className="py-2.5 px-3 font-mono font-semibold text-slate-900 whitespace-nowrap">
                               <span
-                                className="inline-block whitespace-nowrap px-2 py-0.5 rounded bg-slate-100 border border-slate-200/80 font-bold text-[11px] print:text-[10px] font-mono tracking-tight"
+                                className="inline-block whitespace-nowrap px-2 py-0.5 rounded bg-slate-100 border border-slate-200/80 font-bold text-xs print:text-xs font-mono tracking-tight"
                                 
                               >
                                 {formatClusterCode(h, scopeMode, i)}
@@ -1908,18 +1908,18 @@ export default function AreaInsights() {
                                     : (Array.isArray(h.tviComponents)
                                         ? !h.tviComponents.includes('population')
                                         : h.tviComponents?.population == null)) && (
-                                    <span className="block font-sans text-[9px] font-normal text-slate-400">
+                                    <span className="block font-sans text-xs font-normal text-slate-500">
                                       Score uses 2 of 3 components because population data is unavailable for this city
                                     </span>
                                   )}
                                 </>
                               ) : (
-                                <span className="text-slate-400 font-normal italic">Unscored</span>
+                                <span className="text-slate-500 font-normal italic">Unscored</span>
                               )}
                             </td>
                             <td className="py-2.5 px-3">
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                                   TIER_STYLES[tier] || TIER_STYLES.unknown
                                 }`}
                               >
@@ -1930,17 +1930,17 @@ export default function AreaInsights() {
                             </td>
                             <td className="hidden py-2.5 px-3 lg:table-cell print:table-cell">
                               {receptors.length === 0 ? (
-                                <span className="text-slate-400 text-[11px]">N/A</span>
+                                <span className="text-slate-500 text-xs">N/A</span>
                               ) : (
                                 <div className="flex flex-wrap gap-1">
                                   {receptors.map((rec) => (
                                     <span
                                       key={rec}
-                                      className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${
+                                      className={`text-xs font-bold px-1.5 py-0.5 rounded uppercase tracking-wider border ${
                                         rec === 'school'
-                                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                          ? 'bg-slate-100 text-slate-700 border-slate-200'
                                           : rec === 'health'
-                                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                            ? 'bg-red-50 text-red-700 border-red-200'
                                             : 'bg-amber-50 text-amber-700 border-amber-200'
                                       }`}
                                     >
@@ -1963,7 +1963,7 @@ export default function AreaInsights() {
                 </div>
               )}
 
-              <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] print:text-[9.5px] text-slate-500 italic">
+              <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs print:text-[9.5px] text-slate-500 italic">
                 <span>Nearby places are identified from descriptions in citizen reports.</span>
               </div>
             </div>
@@ -1979,7 +1979,7 @@ export default function AreaInsights() {
                 <header className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                      <Sparkles className="w-3.5 h-3.5 text-green-700" />
                       Detailed Area Summaries &amp; Safety Instructions
                     </h3>
                   </div>
@@ -2031,7 +2031,7 @@ export default function AreaInsights() {
               <header className="p-4 py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-slate-900 text-xs font-bold flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-emerald-600" />
+                    <Activity className="w-4 h-4 text-green-700" />
                     City Heat Action Plan
                   </h3>
                 </div>
@@ -2044,7 +2044,7 @@ export default function AreaInsights() {
                     return (
                       <article
                         key={action.id || idx}
-                        className="rounded-xl border border-slate-200/90 bg-white shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between overflow-hidden print:border-slate-300 print-break-inside-avoid"
+                        className="rounded-xl border border-slate-200/90 bg-white shadow-2xs flex flex-col justify-between overflow-hidden print:border-slate-300 print-break-inside-avoid"
                       >
                         {/* Top Accent Bar */}
                         <div className={`h-1.5 w-full ${cfg.topBar}`} />
@@ -2059,11 +2059,11 @@ export default function AreaInsights() {
                               </span>
 
                               <div className="flex items-center gap-1.5 flex-wrap">
-                                <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${action.urgencyStyle}`}>
+                                <span className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${action.urgencyStyle}`}>
                                   {action.urgency}
                                 </span>
                                 {action.costBand && (
-                                  <span className="text-[9px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                                     Budget: {String(action.costBand).charAt(0).toUpperCase() + String(action.costBand).slice(1)} cost
                                   </span>
                                 )}
@@ -2072,8 +2072,8 @@ export default function AreaInsights() {
 
                             {/* Lead Agency */}
                             <div className="flex items-center gap-2 text-xs bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">
-                              <Building2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span className="text-slate-400 font-medium shrink-0">Lead Agency:</span>
+                              <Building2 className="w-3.5 h-3.5 text-green-700 shrink-0" />
+                              <span className="text-slate-500 font-medium shrink-0">Lead Agency:</span>
                               <span className="font-semibold text-slate-800 leading-tight">
                                 {action.leadAgency}
                               </span>
@@ -2103,17 +2103,17 @@ export default function AreaInsights() {
                                 {action.targetLocations.map((loc, lIdx) => (
                                   <span
                                     key={lIdx}
-                                    className="inline-flex max-w-full items-center gap-1 text-[10px] print:text-[9px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200"
+                                    className="inline-flex max-w-full items-center gap-1 text-xs print:text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200"
                                   >
                                     <span className="break-words" title={loc.area}>{loc.area}</span>
-                                    <span className="font-mono text-slate-500 text-[9px] whitespace-nowrap">
+                                    <span className="font-mono text-slate-500 text-xs whitespace-nowrap">
                                       ({loc.clusterId})
                                     </span>
                                   </span>
                                 ))}
                               </div>
                             ) : (
-                              <span className="text-[10px] text-slate-400 italic">
+                              <span className="text-xs text-slate-500 italic">
                                 Applies across all monitored areas.
                               </span>
                             )}
@@ -2133,8 +2133,8 @@ export default function AreaInsights() {
             {/* Header: Title & Certification Badges */}
             <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-200/60 print:pb-1 print:border-slate-300/80">
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-blue-50 border border-blue-200/80 text-blue-700 flex items-center justify-center print:w-4 print:h-4">
-                  <Info className="w-3.5 h-3.5 text-blue-600 print:w-3 print:h-3" />
+                <div className="w-6 h-6 rounded-md bg-slate-50 border border-slate-200 text-slate-700 flex items-center justify-center print:w-4 print:h-4">
+                  <Info className="w-3.5 h-3.5 text-slate-600 print:w-3 print:h-3" />
                 </div>
                 <div>
                   <h4 className="text-xs font-bold text-slate-800 tracking-tight flex items-center gap-1.5">
@@ -2150,7 +2150,7 @@ export default function AreaInsights() {
               <div className="bg-white rounded-lg p-2.5 border border-slate-200/70 shadow-2xs print:bg-white print:border-slate-200 print:p-1.5 print:shadow-none flex flex-col justify-between min-w-0">
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 block">
+                    <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-500 block">
                       Report ID
                     </span>
                     <button
@@ -2162,7 +2162,7 @@ export default function AreaInsights() {
                           'No report ID was recorded to copy'
                         )
                       }
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 print:hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 print:hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                       title="Copy full Report ID"
                       aria-label="Copy full Report ID"
                     >
@@ -2170,7 +2170,7 @@ export default function AreaInsights() {
                     </button>
                   </div>
                   <strong
-                    className="text-[11px] sm:text-xs font-bold font-mono tracking-tight text-slate-800 break-all select-all block leading-snug print:text-[10px]"
+                    className="text-xs sm:text-xs font-bold font-mono tracking-tight text-slate-800 break-all select-all block leading-snug print:text-xs"
                     title={data.scope?.briefRef || undefined}
                   >
                     {data.scope?.briefRef || 'Not recorded'}
@@ -2181,17 +2181,17 @@ export default function AreaInsights() {
               {/* Tile 2: Total Reports */}
               <div className="bg-white rounded-lg p-2.5 border border-slate-200/70 shadow-2xs print:bg-white print:border-slate-200 print:p-1.5 print:shadow-none flex flex-col justify-between min-w-0">
                 <div>
-                  <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                  <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-500 block mb-1">
                     Total Reports
                   </span>
-                  <div className="text-xs font-bold text-slate-800 block leading-snug print:text-[10px]">
+                  <div className="text-xs font-bold text-slate-800 block leading-snug print:text-xs">
                     {data.dataQuality?.verifiedCount ?? 'Not recorded'} verified{' '}
-                    <span className="font-normal text-slate-500 text-[10px] whitespace-nowrap">
+                    <span className="font-normal text-slate-500 text-xs whitespace-nowrap">
                       of {data.dataQuality?.reportCount ?? 'not recorded'} total
                     </span>
                   </div>
                 </div>
-                <span className="text-[9px] text-slate-400 block mt-1.5">
+                <span className="text-xs text-slate-500 block mt-1.5">
                   {data.dataQuality?.flaggedCount ?? 'Not recorded'} flagged by the quality check and excluded from scoring
                 </span>
               </div>
@@ -2199,15 +2199,15 @@ export default function AreaInsights() {
               {/* Tile 3: Time Period */}
               <div className="bg-white rounded-lg p-2.5 border border-slate-200/70 shadow-2xs print:bg-white print:border-slate-200 print:p-1.5 print:shadow-none flex flex-col justify-between min-w-0">
                 <div>
-                  <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                  <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-500 block mb-1">
                     Time Period
                   </span>
-                  <strong className="text-xs font-bold text-slate-800 block print:text-[10px]">
+                  <strong className="text-xs font-bold text-slate-800 block print:text-xs">
                     {data.scope?.days ?? days} days
                   </strong>
                 </div>
                 <span
-                  className="text-[9.5px] text-slate-400 block mt-1.5 font-mono wrap-break-word leading-tight"
+                  className="text-[9.5px] text-slate-500 block mt-1.5 font-mono wrap-break-word leading-tight"
                   title={`${formatAdminDate(data.scope?.from)} to ${formatAdminDate(data.scope?.to)}`}
                 >
                   {formatAdminDate(data.scope?.from)} to {formatAdminDate(data.scope?.to)}
@@ -2217,15 +2217,15 @@ export default function AreaInsights() {
               {/* Tile 4: Data Quality */}
               <div className="bg-white rounded-lg p-2.5 border border-slate-200/70 shadow-2xs print:bg-white print:border-slate-200 print:p-1.5 print:shadow-none flex flex-col justify-between min-w-0">
                 <div>
-                  <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                  <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-500 block mb-1">
                     Data Quality
                   </span>
-                  <div className="text-xs font-bold text-emerald-700 print:text-[10px]">
+                  <div className="text-xs font-bold text-green-700 print:text-xs">
                     {data.dataQuality?.reportCount > 0 && data.dataQuality?.verifiedCount != null
                       ? `${Math.round((data.dataQuality.verifiedCount / data.dataQuality.reportCount) * 100)}% of reports in the window are verified (${data.dataQuality.verifiedCount} of ${data.dataQuality.reportCount})`
                       : 'Verified share not recorded'}
                   </div>
-                  <p className="mt-1 text-[10px] text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500">
                     Only verified reports are used for scoring.
                   </p>
                 </div>
@@ -2235,7 +2235,7 @@ export default function AreaInsights() {
               <div className="bg-white rounded-lg p-2.5 border border-slate-200/70 shadow-2xs print:bg-white print:border-slate-200 print:p-1.5 print:shadow-none flex flex-col justify-between min-w-0">
                 <div>
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-400 block">
+                    <span className="text-[9.5px] uppercase font-bold tracking-wider text-slate-500 block">
                       Hotspot Analysis Run
                     </span>
                     <button
@@ -2247,7 +2247,7 @@ export default function AreaInsights() {
                           'No single run reference to copy for this briefing'
                         )
                       }
-                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 print:hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 print:hidden transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                       title="Copy full Run ID"
                       aria-label="Copy full Run ID"
                     >
@@ -2255,7 +2255,7 @@ export default function AreaInsights() {
                     </button>
                   </div>
                   <strong
-                    className="text-[10.5px] sm:text-[11px] font-bold font-mono tracking-tight text-slate-800 break-all select-all block leading-snug print:text-[9.5px]"
+                    className="text-[10.5px] sm:text-xs font-bold font-mono tracking-tight text-slate-800 break-all select-all block leading-snug print:text-[9.5px]"
                     title={data.dataQuality?.hotspotRunId || undefined}
                   >
                     {data.dataQuality?.hotspotRunId ||
@@ -2268,7 +2268,7 @@ export default function AreaInsights() {
             </div>
 
             {/* Bottom Footnote & Comparison Baseline */}
-            <div className="pt-2 border-t border-slate-200/60 print:border-slate-300/80 flex items-center justify-between text-[10.5px] print:text-[8.5px] text-slate-400 flex-wrap gap-2">
+            <div className="pt-2 border-t border-slate-200/60 print:border-slate-300/80 flex items-center justify-between text-[10.5px] print:text-[8.5px] text-slate-500 flex-wrap gap-2">
               <p className="italic">
                 Comparison is based on{' '}
                 <strong className="font-semibold text-slate-600">
