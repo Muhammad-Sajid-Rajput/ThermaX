@@ -39,11 +39,6 @@ export default function LiveWeatherCard({ className = '' }) {
           <h3 className="text-base font-bold text-slate-900 mt-0.5">
             {weather?.location ?? (hasCoords ? 'Loading area…' : 'Your location')}
           </h3>
-          {hasCoords && (
-            <p className="text-xs text-slate-400 font-mono mt-0.5">
-              {Number(lat).toFixed(4)}, {Number(lon).toFixed(4)}
-            </p>
-          )}
         </div>
         <button
           type="button"
@@ -56,8 +51,9 @@ export default function LiveWeatherCard({ className = '' }) {
               }
             })
           }
-          className="shrink-0 p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+          className="shrink-0 min-h-10 min-w-10 flex items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
           title="Refresh location and weather"
+          aria-label="Refresh location and weather"
         >
           <Navigation className="w-4 h-4" />
         </button>
@@ -90,6 +86,13 @@ export default function LiveWeatherCard({ className = '' }) {
           <div>
             <p className="font-medium">Weather unavailable</p>
             <p className="mt-0.5">{weatherError}</p>
+            <button
+              type="button"
+              onClick={() => refetchWeather()}
+              className="mt-2 min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800"
+            >
+              Try again
+            </button>
           </div>
         </div>
       )}
@@ -108,7 +111,7 @@ export default function LiveWeatherCard({ className = '' }) {
                 <Thermometer className="w-3.5 h-3.5" /> Temperature
               </div>
               <p className="text-lg font-bold text-orange-900">
-                {weather.temperature}°C
+                {weather.temperature != null ? `${weather.temperature}\u00b0C` : 'Not recorded'}
               </p>
             </div>
             <div className="rounded-lg bg-green-50 px-3 py-2">
@@ -116,7 +119,7 @@ export default function LiveWeatherCard({ className = '' }) {
                 <Droplets className="w-3.5 h-3.5" /> Humidity
               </div>
               <p className="text-lg font-bold text-green-900">
-                {weather.humidity}%
+                {weather.humidity != null ? `${weather.humidity}%` : 'Not recorded'}
               </p>
             </div>
             <div className="rounded-lg bg-sky-50 px-3 py-2">
@@ -124,23 +127,32 @@ export default function LiveWeatherCard({ className = '' }) {
                 <Wind className="w-3.5 h-3.5" /> Wind
               </div>
               <p className="text-lg font-bold text-sky-900">
-                {weather.windKph} km/h
+                {weather.windKph != null ? `${weather.windKph} km/h` : 'Not recorded'}
               </p>
             </div>
             <div className="rounded-lg bg-slate-50 px-3 py-2 sm:col-span-1 col-span-2">
               <p className="text-xs text-slate-500">Condition</p>
               <p className="text-sm font-semibold text-slate-900 leading-snug">
-                {weather.condition}
+                {weather.condition || 'Not recorded'}
               </p>
             </div>
           </div>
-          {weather.heatIndex != null &&
-            weather.heatIndex !== weather.temperature && (
-              <p className="text-xs text-slate-500">
-                Heat index {weather.heatIndex}°C · UV {weather.uv ?? 'N/A'}
-                {weather.cached ? ' · cached' : ''}
-              </p>
-            )}
+          {(() => {
+            const observedAt =
+              weather.observedAt || weather.observationTime || weather.timestamp || weather.updatedAt;
+            const observedDate = observedAt ? new Date(observedAt) : null;
+            const details = [
+              weather.heatIndex != null ? `Heat index ${weather.heatIndex}\u00b0C` : null,
+              weather.uv != null ? `UV index ${weather.uv}` : null,
+              weather.cached ? 'Cached reading' : null,
+              observedDate && !Number.isNaN(observedDate.getTime())
+                ? `Observed ${new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'short' }).format(observedDate)}`
+                : null,
+            ].filter(Boolean);
+            return details.length ? (
+              <p className="text-[13px] text-slate-600">{details.join(' \u00b7 ')}</p>
+            ) : null;
+          })()}
         </div>
       )}
     </div>

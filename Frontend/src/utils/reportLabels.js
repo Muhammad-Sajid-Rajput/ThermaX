@@ -1,0 +1,71 @@
+/**
+ * One shared vocabulary for report status and severity on user pages.
+ * Admin pages adopt this module in a later chunk; do not add a second map.
+ *
+ * Severity words match the report submission form, which is where a
+ * report's severity level gets its meaning:
+ *   1 Mild, 2 Moderate, 3 High, 4 Severe, 5 Extreme.
+ * (This settles the old Level 3 = Moderate vs High contradiction in
+ * favour of the form: Level 3 is High.)
+ *
+ * Unknown or missing values return an honest "not recorded" label or
+ * null, never a guessed status or severity.
+ */
+
+export const STATUS_LABELS = {
+  pending: 'Pending',
+  verified: 'Verified',
+  flagged: 'Flagged',
+  rejected: 'Rejected',
+};
+
+// Legacy aliases kept for old records.
+const STATUS_ALIASES = { validated: 'verified', anomaly: 'flagged' };
+
+export function canonicalStatus(status) {
+  const key = String(status || '').trim().toLowerCase();
+  return STATUS_ALIASES[key] || key;
+}
+
+export function statusLabel(status) {
+  return STATUS_LABELS[canonicalStatus(status)] || 'Status not recorded';
+}
+
+export const SEVERITY_LABELS = {
+  1: 'Mild',
+  2: 'Moderate',
+  3: 'High',
+  4: 'Severe',
+  5: 'Extreme',
+};
+
+/** Word for an integer severity level 1-5, or null when not recorded. */
+export function severityWord(level) {
+  const n = Number(level);
+  if (!Number.isInteger(n)) return null;
+  return SEVERITY_LABELS[n] || null;
+}
+
+/** "Level 3 (High)" for a recorded level, or null when not recorded. */
+export function severityLabel(level) {
+  const word = severityWord(level);
+  return word ? `Level ${Number(level)} (${word})` : null;
+}
+
+/**
+ * Humanise a stored category enum for display:
+ * "urban_heat_island" becomes "Urban heat island".
+ * Returns null when there is no category to show.
+ */
+export function humaniseCategory(category) {
+  const text = String(category || '').trim().replace(/[_-]+/g, ' ');
+  if (!text) return null;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** Badge text for demo/synthetic reports (Report.isSynthetic). */
+export const SYNTHETIC_LABEL = 'Demo data';
+
+export function isSyntheticReport(report) {
+  return report?.isSynthetic === true;
+}

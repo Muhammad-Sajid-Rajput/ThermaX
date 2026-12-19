@@ -16,6 +16,15 @@ import {
   Flag,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import {
+  STATUS_LABELS,
+  SYNTHETIC_LABEL,
+  canonicalStatus,
+  humaniseCategory,
+  isSyntheticReport,
+  severityLabel,
+  statusLabel,
+} from '../../utils/reportLabels.js';
 
 function MyReports() {
   const reportsState = useApiResource(fetchMyReports);
@@ -32,7 +41,7 @@ function MyReports() {
     setDeleteModal({
       isOpen: true,
       reportId: report.id,
-      reportArea: report.area,
+      reportArea: report.area || 'this area',
     });
   };
 
@@ -61,10 +70,13 @@ function MyReports() {
     return rawList.map((r) => ({
       ...r,
       id: r._id || r.id,
-      area: r.areaName || r.area || 'Unknown area',
-      severity: r.severityLevel || r.severity || 3,
-      status: (r.status || 'pending').toLowerCase(),
+      area: r.areaName || r.area || null,
+      // Unknown severity and status stay unknown; never default them.
+      severity: r.severityLevel ?? r.severity ?? null,
+      status: canonicalStatus(r.status),
       timestamp: r.createdAt || r.timestamp,
+      temperature: r.ambientTemp ?? r.temperature ?? null,
+      categoryLabel: humaniseCategory(r.category),
     }));
   }, [data]);
 
@@ -72,9 +84,7 @@ function MyReports() {
     return {
       all: normalizedReports.length,
       // 'validated' kept as a legacy alias of 'verified' for old records
-      verified: normalizedReports.filter(
-        (r) => r.status === 'verified' || r.status === 'validated'
-      ).length,
+      verified: normalizedReports.filter((r) => r.status === 'verified').length,
       pending: normalizedReports.filter((r) => r.status === 'pending').length,
       flagged: normalizedReports.filter((r) => r.status === 'flagged').length,
       rejected: normalizedReports.filter((r) => r.status === 'rejected').length,
@@ -84,8 +94,7 @@ function MyReports() {
   const filteredReports = useMemo(() => {
     return normalizedReports.filter((r) => {
       if (filter === 'all') return true;
-      if (filter === 'verified')
-        return r.status === 'verified' || r.status === 'validated';
+      if (filter === 'verified') return r.status === 'verified';
       if (filter === 'pending') return r.status === 'pending';
       if (filter === 'flagged') return r.status === 'flagged';
       if (filter === 'rejected') return r.status === 'rejected';
@@ -94,40 +103,28 @@ function MyReports() {
   }, [normalizedReports, filter]);
 
   const getSeverityColor = (severity) => {
+    if (!severityLabel(severity))
+      return 'text-slate-700 bg-slate-100 border border-slate-200';
     if (severity >= 4) return 'text-red-700 bg-red-100 border border-red-200';
     if (severity === 3) return 'text-orange-700 bg-orange-100 border border-orange-200';
     return 'text-emerald-700 bg-emerald-100 border border-emerald-200';
   };
 
   const renderStatusBadge = (status) => {
-    if (status === 'verified' || status === 'validated') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-          <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-          Verified
-        </span>
-      );
-    }
-    if (status === 'flagged') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
-          <Flag className="w-3.5 h-3.5 text-amber-600" />
-          Flagged
-        </span>
-      );
-    }
-    if (status === 'rejected') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 border border-red-200">
-          <XCircle className="w-3.5 h-3.5 text-red-600" />
-          Rejected
-        </span>
-      );
-    }
+    const styles = {
+      verified: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+      flagged: 'bg-amber-100 text-amber-800 border-amber-200',
+      rejected: 'bg-red-100 text-red-800 border-red-200',
+      pending: 'bg-amber-100 text-amber-800 border-amber-200',
+    };
+    const icons = { verified: CheckCircle, flagged: Flag, rejected: XCircle, pending: Clock };
+    const Icon = icons[status] || Clock;
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-        <Clock className="w-3.5 h-3.5 text-amber-600" />
-        Under Review
+      <span
+        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${styles[status] || 'bg-slate-100 text-slate-700 border-slate-200'}`}
+      >
+        <Icon className="w-3.5 h-3.5" />
+        {statusLabel(status)}
       </span>
     );
   };
@@ -139,14 +136,14 @@ function MyReports() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">My Heat Reports</h1>
           <p className="text-slate-600 mt-1">
-            Track your submitted citizen heat reports and their administrator validation status
+            Track your submitted heat reports and their review status
           </p>
         </div>
         {data && (
           <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 border border-emerald-200 rounded-xl">
             <FileText className="w-4 h-4 text-emerald-600" />
             <span className="text-sm font-semibold text-emerald-800">
-              {normalizedReports.length} Submissions
+              {normalizedReports.length} {normalizedReports.length === 1 ? 'Submission' : 'Submissions'}
             </span>
           </div>
         )}
@@ -160,9 +157,15 @@ function MyReports() {
         <Panel className="space-y-6">
           {/* User Info */}
           <SectionHeading
-            eyebrow={data.user?.role || 'Citizen'}
-            title={data.user?.fullName || data.user?.name || 'Citizen Contributor'}
-            description={`Signed in as ${data.user?.email || ''}`}
+            eyebrow={
+              data.user?.role
+                ? String(data.user.role).toUpperCase() === 'ADMIN'
+                  ? 'Administrator'
+                  : humaniseCategory(data.user.role)
+                : undefined
+            }
+            title={data.user?.fullName || data.user?.name || 'Your reports'}
+            description={data.user?.email ? `Signed in as ${data.user.email}` : undefined}
           />
 
           {/* Filter Pills with real counts */}
@@ -177,28 +180,28 @@ function MyReports() {
               },
               {
                 key: 'pending',
-                label: 'Under Review',
+                label: STATUS_LABELS.pending,
                 count: statusCounts.pending,
                 icon: Clock,
                 activeColor: 'bg-amber-600 text-white',
               },
               {
                 key: 'verified',
-                label: 'Verified',
+                label: STATUS_LABELS.verified,
                 count: statusCounts.verified,
                 icon: CheckCircle,
                 activeColor: 'bg-emerald-600 text-white',
               },
               {
                 key: 'flagged',
-                label: 'Flagged',
+                label: STATUS_LABELS.flagged,
                 count: statusCounts.flagged,
                 icon: Flag,
                 activeColor: 'bg-amber-500 text-white',
               },
               {
                 key: 'rejected',
-                label: 'Rejected',
+                label: STATUS_LABELS.rejected,
                 count: statusCounts.rejected,
                 icon: XCircle,
                 activeColor: 'bg-red-600 text-white',
@@ -207,10 +210,12 @@ function MyReports() {
               <button
                 key={key}
                 onClick={() => setFilter(key)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                disabled={key !== 'all' && count === 0}
+                aria-pressed={filter === key}
+                className={`flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   filter === key
                     ? `${activeColor} shadow-xs`
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -230,7 +235,7 @@ function MyReports() {
           <div className="flex items-start gap-2.5 p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs text-emerald-800">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
             <p>
-              Community reports are moderated to prevent fraudulent or duplicate heat anomalies. Unverified submissions are marked as <strong>Rejected</strong> and excluded from public heat maps.
+              Reports go through quality checks before they appear on public heat maps. A report can be <strong>Pending</strong>, <strong>Verified</strong>, <strong>Flagged</strong> for review, or <strong>Rejected</strong>. Only verified reports appear on public maps.
             </p>
           </div>
 
@@ -239,29 +244,53 @@ function MyReports() {
             {filteredReports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 hover:shadow-md transition-shadow"
+                className="rounded-2xl border border-slate-200 bg-white p-5"
               >
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <p className="font-bold text-slate-900 text-base truncate min-w-0">
-                        {report.area}
+                      <p
+                        className="font-bold text-slate-900 text-base truncate min-w-0"
+                        title={
+                          report.area && report.city && report.area !== report.city
+                            ? `${report.area}, ${report.city}`
+                            : report.area || 'Area not recorded'
+                        }
+                      >
+                        {report.area
+                          ? report.city && report.area !== report.city
+                            ? `${report.area}, ${report.city}`
+                            : report.area
+                          : 'Area not recorded'}
                       </p>
                       <span
                         className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 ${getSeverityColor(
                           report.severity
                         )}`}
                       >
-                        Severity L{report.severity}
+                        {severityLabel(report.severity) || 'Severity not recorded'}
                       </span>
+                      {isSyntheticReport(report) && (
+                        <span className="text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 bg-slate-100 text-slate-700 border border-slate-300">
+                          {SYNTHETIC_LABEL}
+                        </span>
+                      )}
                     </div>
 
                     <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                      {report.description || 'Heat vulnerability observation submitted via mobile report.'}
+                      {report.description || 'No description recorded.'}
                     </p>
 
-                    <p className="mt-2 text-xs font-semibold text-slate-400">
-                      Submitted on {formatTimestamp(report.timestamp)}
+                    <p className="mt-2 text-[13px] text-slate-600">
+                      {[
+                        report.categoryLabel,
+                        report.temperature != null && Number.isFinite(Number(report.temperature))
+                          ? `${report.temperature}\u00b0C`
+                          : null,
+                        `Submitted ${formatTimestamp(report.timestamp)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' \u00b7 ')}
                     </p>
 
                     {/* Explanatory banner if Rejected */}
@@ -269,9 +298,11 @@ function MyReports() {
                       <div className="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5">
                         <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-bold">Status: Rejected by Moderator</p>
+                          <p className="font-bold">Status: Rejected</p>
                           <p className="text-[11px] text-red-700 mt-0.5 leading-normal">
-                            This report did not meet validation criteria (e.g. duplicate coordinates or insufficient thermal threshold). It has been removed from active moderation queues and public map clusters.
+                            {report.rejectionReason || report.moderationReason || report.reviewNote
+                              ? report.rejectionReason || report.moderationReason || report.reviewNote
+                              : 'No rejection reason was recorded for this report. It does not appear on public heat maps.'}
                           </p>
                         </div>
                       </div>
@@ -307,7 +338,9 @@ function MyReports() {
                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                 <p className="font-semibold text-slate-700 text-sm">No reports in this category</p>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Try switching between All, Under Review, Verified, Flagged, or Rejected filters.
+                  {normalizedReports.length === 0
+                    ? 'You have not submitted any reports yet.'
+                    : 'Try a different status filter.'}
                 </p>
               </div>
             )}

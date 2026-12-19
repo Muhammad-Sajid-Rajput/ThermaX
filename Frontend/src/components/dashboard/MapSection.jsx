@@ -13,6 +13,7 @@ import {
 } from '../../utils/geo/heatmapLayer';
 import { createUserLocationMarker } from '../../utils/geo/userLocationMarker';
 import { getHotspotRadius, getHotspotColor } from '../../utils/geo/hotspotUtils';
+import { severityLabel } from '../../utils/reportLabels.js';
 
 const SEVERITY_COLORS = {
   5: '#dc2626',
@@ -356,7 +357,7 @@ const SeverityLegend = () => (
           className="w-3 h-3 rounded-full border border-white/60"
           style={{ background: color }}
         />
-        <span className="text-[11px] text-slate-500">S{level}</span>
+        <span className="text-xs text-slate-600">{severityLabel(level)}</span>
       </div>
     ))}
   </div>

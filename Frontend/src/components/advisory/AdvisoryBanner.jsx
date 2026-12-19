@@ -33,7 +33,13 @@ export default function AdvisoryBanner({ city: cityProp }) {
   const [tier, setTier] = useState(null);
   const [areaLabel, setAreaLabel] = useState('');
   const [lang, setLang] = useState('en');
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissedKey, setDismissedKey] = useState(() => {
+    try {
+      return sessionStorage.getItem('thermax-advisory-dismissed');
+    } catch {
+      return null;
+    }
+  });
   const [city, setCity] = useState(cityProp || null);
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
   const storedCityName = useUserLocationStore((s) => s.cityName);
@@ -79,7 +85,10 @@ export default function AdvisoryBanner({ city: cityProp }) {
     };
   }, [city]);
 
-  if (dismissed || !advisory || !tier || !TIER_STYLES[tier]) return null;
+  // Dismissal lasts for this browser session and only for this advisory
+  // (same city, area and tier). A different or escalated advisory shows again.
+  const advisoryKey = advisory && tier ? `${city || ''}|${areaLabel}|${tier}` : null;
+  if (!advisory || !tier || !TIER_STYLES[tier] || dismissedKey === advisoryKey) return null;
   const styles = TIER_STYLES[tier];
   // A missing translation falls back to the available language, the
   // banner must never render blank text for a language the API didn't send.
@@ -88,7 +97,8 @@ export default function AdvisoryBanner({ city: cityProp }) {
 
   return (
     <div
-      role="alert"
+      role="status"
+      aria-label="Heat advisory"
       dir={lang === 'ur' ? 'rtl' : 'ltr'}
       className={`rounded-xl border p-4 shadow-sm ${styles.container}`}
     >
@@ -114,7 +124,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
           <button
             type="button"
             onClick={() => setLang((l) => (l === 'en' ? 'ur' : 'en'))}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/60 transition-colors"
+            className="min-h-10 min-w-10 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-800 hover:bg-white/60 transition-colors"
             title={lang === 'en' ? 'اردو میں دیکھیں' : 'View in English'}
             aria-label={lang === 'en' ? 'Switch to Urdu' : 'Switch to English'}
           >
@@ -122,8 +132,15 @@ export default function AdvisoryBanner({ city: cityProp }) {
           </button>
           <button
             type="button"
-            onClick={() => setDismissed(true)}
-            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/60 transition-colors"
+            onClick={() => {
+              setDismissedKey(advisoryKey);
+              try {
+                sessionStorage.setItem('thermax-advisory-dismissed', advisoryKey);
+              } catch {
+                // Session storage unavailable: dismissal still applies now.
+              }
+            }}
+            className="min-h-10 min-w-10 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-800 hover:bg-white/60 transition-colors"
             aria-label="Dismiss advisory"
           >
             <X className="w-4 h-4" />

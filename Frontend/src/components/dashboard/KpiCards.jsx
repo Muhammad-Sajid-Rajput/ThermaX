@@ -1,127 +1,103 @@
-import React from 'react';
 import {
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Thermometer,
+  Activity,
+  CheckCircle,
+  Clock,
+  FileText,
+  Flame,
   MapPin,
-  AlertTriangle,
   Satellite,
+  Thermometer,
 } from 'lucide-react';
+
+// Subtext uses a dark slate on every tone so it stays readable on the
+// tinted card backgrounds (the old coloured-on-tint text was too faint).
 const TONE_CONFIG = {
   neutral: {
-    bg: 'bg-gradient-to-br from-slate-50 to-slate-100',
+    bg: 'bg-slate-50',
     border: 'border-slate-200',
     icon: 'bg-slate-100 text-slate-600',
     value: 'text-slate-900',
-    label: 'text-slate-600',
-    change: 'text-slate-500',
-    glow: '',
+    label: 'text-slate-700',
   },
   warm: {
-    bg: 'bg-gradient-to-br from-orange-50 to-amber-50',
+    bg: 'bg-orange-50',
     border: 'border-orange-200',
-    icon: 'bg-orange-100 text-orange-600',
-    value: 'text-orange-900',
-    label: 'text-orange-700',
-    change: 'text-orange-500',
-    glow: 'shadow-orange-100',
+    icon: 'bg-orange-100 text-orange-700',
+    value: 'text-orange-950',
+    label: 'text-orange-900',
   },
   hot: {
-    bg: 'bg-gradient-to-br from-red-50 to-rose-50',
+    bg: 'bg-red-50',
     border: 'border-red-200',
-    icon: 'bg-red-100 text-red-600',
-    value: 'text-red-900',
-    label: 'text-red-700',
-    change: 'text-red-500',
-    glow: 'shadow-red-100',
+    icon: 'bg-red-100 text-red-700',
+    value: 'text-red-950',
+    label: 'text-red-900',
   },
   cool: {
-    bg: 'bg-gradient-to-br from-green-50 to-emerald-50',
+    bg: 'bg-green-50',
     border: 'border-green-200',
-    icon: 'bg-green-100 text-green-700',
-    value: 'text-green-900',
-    label: 'text-green-800',
-    change: 'text-green-600',
-    glow: 'shadow-green-100',
+    icon: 'bg-green-100 text-green-800',
+    value: 'text-green-950',
+    label: 'text-green-900',
   },
 };
-const ICON_MAP = [
-  <MapPin className="w-5 h-5" />,
-  <AlertTriangle className="w-5 h-5" />,
-  <Thermometer className="w-5 h-5" />,
-  <Satellite className="w-5 h-5" />,
-];
+
+// Icons follow the KPI label, not the card position, so reordered or
+// renamed KPIs never show a mismatched icon.
+function iconForLabel(label) {
+  const text = String(label || '').toLowerCase();
+  if (text.includes('pending') || text.includes('review') || text.includes('queue')) return Clock;
+  if (text.includes('verified') || text.includes('approved')) return CheckCircle;
+  if (text.includes('hotspot') || text.includes('zone') || text.includes('critical')) return Flame;
+  if (text.includes('severity') || text.includes('temperature') || text.includes('temp')) return Thermometer;
+  if (text.includes('satellite')) return Satellite;
+  if (text.includes('report')) return FileText;
+  if (text.includes('area') || text.includes('city') || text.includes('location')) return MapPin;
+  return Activity;
+}
+
 const KpiCards = ({ kpis = [] }) => {
-  // Default placeholder data if no kpis passed
-  const displayKpis =
-    kpis.length > 0
-      ? kpis
-      : [
-          {
-            label: 'Total Reports',
-            value: '…',
-            change: 'Loading...',
-            tone: 'neutral',
-          },
-          {
-            label: 'Active Hotspots',
-            value: '…',
-            change: 'Loading...',
-            tone: 'warm',
-          },
-          {
-            label: 'Avg Severity',
-            value: '…',
-            change: 'Loading...',
-            tone: 'hot',
-          },
-          {
-            label: 'Satellite Correlation',
-            value: '…',
-            change: 'Loading...',
-            tone: 'cool',
-          },
-        ];
+  // An empty KPI list is an empty state, not a loading state: the caller
+  // shows skeletons while data loads. Never invent placeholder values.
+  if (!kpis.length) {
+    return (
+      <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-600">
+        No summary figures are available yet.
+      </div>
+    );
+  }
+
   return (
     <>
-      {displayKpis.map((kpi, index) => {
-        const config = TONE_CONFIG[kpi.tone] ?? TONE_CONFIG.neutral;
+      {kpis.map((kpi) => {
+        // A pending count of zero is good news, not an alarm: keep it
+        // neutral instead of pink or red.
+        const numericValue = Number(String(kpi.value ?? '').replace(/[^0-9.-]/g, ''));
+        const isPendingZero =
+          /pending|review|queue/i.test(String(kpi.label || '')) && numericValue === 0;
+        const config = isPendingZero
+          ? TONE_CONFIG.neutral
+          : (TONE_CONFIG[kpi.tone] ?? TONE_CONFIG.neutral);
+        const Icon = iconForLabel(kpi.label);
         return (
           <div
-            key={index}
-            className={`
-relative overflow-hidden rounded-xl border p-5 shadow-sm transition-all duration-200
-hover:shadow-md hover:-translate-y-0.5
-${config.bg} ${config.border} ${config.glow}`}
+            key={kpi.label}
+            className={`relative overflow-hidden rounded-xl border p-5 shadow-sm ${config.bg} ${config.border}`}
           >
-            {/* Top row: label + icon */}
-            <div className="flex items-start justify-between mb-3">
-              <p
-                className={`text-xs font-semibold uppercase tracking-wider ${config.label}`}
-              >
+            <div className="flex items-start justify-between gap-2 mb-3">
+              <p className={`text-xs font-semibold uppercase tracking-wider ${config.label}`}>
                 {kpi.label}
               </p>
-              <div
-                className={`w-9 h-9 rounded-lg flex items-center justify-center ${config.icon}`}
-              >
-                {ICON_MAP[index % ICON_MAP.length]}
+              <div className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${config.icon}`}>
+                <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
             </div>
-            {/* Value */}
-            <div
-              className={`text-3xl font-bold tracking-tight mb-1 ${config.value}`}
-            >
-              {kpi.value}
+            <div className={`text-3xl font-bold tracking-tight mb-1 break-words ${config.value}`}>
+              {kpi.value ?? 'Not recorded'}
             </div>
-            {/* Change */}
-            <p className={`text-xs ${config.change} leading-snug`}>
-              {kpi.change}
-            </p>
-            {/* Decorative corner */}
-            <div
-              className={`absolute -bottom-3 -right-3 w-16 h-16 rounded-full opacity-10 ${config.icon}`}
-            />
+            {kpi.change ? (
+              <p className="text-[13px] text-slate-700 leading-snug">{kpi.change}</p>
+            ) : null}
           </div>
         );
       })}

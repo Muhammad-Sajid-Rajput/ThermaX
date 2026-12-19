@@ -101,9 +101,25 @@ describe('popup builders: stored-XSS regression', () => {
     expect(html).toContain('&lt;img');
   });
 
+  it('buildReportPopup humanises category, badges demo data, hides raw id', () => {
+    const html = buildReportPopup({
+      id: '64f1a2b3c4d5e6f7a8b9c0d1',
+      area: 'Gulshan',
+      category: 'urban_heat_island',
+      severity: 3,
+      isSynthetic: true,
+      description: 'Hot pavement.',
+    });
+    expect(html).toContain('Urban heat island');
+    expect(html).toContain('Demo data');
+    expect(html).toContain('Level 3 (High)');
+    expect(html).not.toContain('64f1a2b3c4d5e6f7a8b9c0d1');
+    expect(html).not.toContain('urban_heat_island');
+  });
+
   it('buildReportPopup handles missing fields without "undefined"', () => {
     const html = buildReportPopup({});
     expect(html).not.toContain('undefined');
-    expect(html).toContain('No description provided.');
+    expect(html).toContain('No description recorded.');
   });
 });

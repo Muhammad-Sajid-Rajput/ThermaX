@@ -1,4 +1,9 @@
 import { escapeHtml } from './escapeHtml';
+import {
+  SYNTHETIC_LABEL,
+  humaniseCategory,
+  severityLabel,
+} from './reportLabels.js';
 
 /**
  * Leaflet popup HTML builders.
@@ -50,7 +55,7 @@ export function buildHotspotPopup(hotspot, color = '#0f766e') {
           <span>Avg Severity:</span> <b>${escapeHtml(safeSeverity(hs.avgSeverity))}</b>
         </div>
         <div style="display:flex; justify-content:space-between;">
-          <span>Reports:</span> <b>${escapeHtml(hs.reportCount ?? 0)}</b>
+          <span>Reports:</span> <b>${escapeHtml(hs.reportCount ?? 'Not recorded')}</b>
         </div>
       </div>
     </div>`;
@@ -59,15 +64,19 @@ export function buildHotspotPopup(hotspot, color = '#0f766e') {
 /** Citizen-report marker popup (dashboard map + report mini-map). */
 export function buildReportPopup(report) {
   const r = report || {};
-  const areaLine =
-    escapeHtml(r.area || '') + (r.category ? ' · ' + escapeHtml(r.category) : '');
+  const area = r.area || r.city || 'Area not recorded';
+  const category = humaniseCategory(r.category);
+  const severity = severityLabel(r.severityLevel ?? r.severity);
+  const meta = [category, r.isSynthetic === true ? SYNTHETIC_LABEL : null]
+    .filter(Boolean)
+    .join(' \u00b7 ');
   return `
     <div style="min-width:210px;font-family:Inter,sans-serif;line-height:1.5">
-      <div style="font-weight:700;font-size:13px;margin-bottom:1px">${escapeHtml(r.id || 'Report')}</div>
-      <div style="font-size:11px;color:#64748b;margin-bottom:5px">${areaLine}</div>
-      <div style="font-size:12px;color:#334155;margin-bottom:5px">${escapeHtml(r.description || 'No description provided.')}</div>
-      <div style="font-size:11px;color:#94a3b8">
-        <b>Source:</b> ${escapeHtml(r.source || 'User')} &nbsp;·&nbsp; <b>Severity:</b> ${escapeHtml(r.severity)}/5
+      <div style="font-weight:700;font-size:13px;margin-bottom:1px">${escapeHtml(area)}</div>
+      ${meta ? `<div style="font-size:11px;color:#475569;margin-bottom:5px">${escapeHtml(meta)}</div>` : ''}
+      <div style="font-size:12px;color:#334155;margin-bottom:5px">${escapeHtml(r.description || 'No description recorded.')}</div>
+      <div style="font-size:11px;color:#475569">
+        <b>Severity:</b> ${escapeHtml(severity || 'Not recorded')}
       </div>
     </div>`;
 }
