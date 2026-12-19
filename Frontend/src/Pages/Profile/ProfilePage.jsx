@@ -182,7 +182,7 @@ function ProfilePage() {
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">My Profile</h1>
             <p className="text-sm text-slate-500">
-              Manage your identity, credentials, and track your thermal contribution history
+              Your account details and the reports you have submitted
             </p>
           </div>
           <button
@@ -411,7 +411,7 @@ function ProfilePage() {
               <div className="mb-3 flex items-center justify-between shrink-0">
                 <div>
                   <h3 className="text-base font-bold text-slate-900">Recent Report Activity</h3>
-                  <p className="text-xs text-slate-500">Live submissions recorded under your citizen profile</p>
+                  <p className="text-xs text-slate-500">Reports recorded under your account</p>
                 </div>
                 {reports.length > 0 && (
                   <button
@@ -437,7 +437,7 @@ function ProfilePage() {
                     </div>
                     <p className="text-sm font-semibold text-slate-800">No reports submitted yet</p>
                     <p className="text-xs text-slate-500 mt-0.5 max-w-sm">
-                      Citizen reports help calibrate satellite thermal imagery and detect urban heat islands in your neighborhood.
+                      Your reports help identify heat hotspots in your neighbourhood.
                     </p>
                     <Link
                       to="/report"

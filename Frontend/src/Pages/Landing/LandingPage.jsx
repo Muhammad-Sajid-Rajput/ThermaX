@@ -89,8 +89,7 @@ const LandingPage = () => {
       <section className="relative bg-white py-16 md:py-24 flex-1 flex justify-center border-b border-slate-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center self-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 text-sm font-semibold mb-8 border border-green-100">
-            <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-            Live Heat Mapping Active
+            Heat reports from across Pakistan
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-slate-900 tracking-tight mb-6 leading-[1.1]">
             Crowdsourced <br className="hidden md:block" />
@@ -105,14 +104,20 @@ const LandingPage = () => {
           </p>
 
           {/* Action Buttons - Right after description */}
-          <div className="flex flex-col sm:flex-row justify-center items-center gap-4 mt-8">
+          <div className="flex flex-col justify-center items-center gap-3 mt-8">
             <button
               onClick={handleReportClick}
               className="group inline-flex items-center justify-center px-8 py-4 text-base font-bold rounded-xl text-white bg-linear-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 transition-all shadow-lg hover:shadow-xl hover:-translate-y-1"
             >
-              <ShieldAlert className="w-5 h-5 mr-2 group-hover:animate-pulse" />
+              <ShieldAlert className="w-5 h-5 mr-2" />
               Report Heat
             </button>
+            {!isAuthenticated && (
+              <p className="text-sm text-slate-500">
+                An account is needed to submit a report. You will be asked
+                to sign in first.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -130,14 +135,14 @@ const LandingPage = () => {
           </div>
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
-              <div className="w-12 h-12 bg-red-50 border border-red-100 text-red-600 rounded-xl flex items-center justify-center mb-6">
+              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-600 rounded-xl flex items-center justify-center mb-6">
                 <ShieldAlert className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">
                 Crowdsource Reports
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Anyone can send a heat report from their phone, with a
+                People with an account can send a heat report, with a
                 location and a severity from 1 to 5.
               </p>
             </div>
@@ -146,12 +151,12 @@ const LandingPage = () => {
                 <Activity className="w-6 h-6" />
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">
-                Analyze Hotspots
+                Group Nearby Reports
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                DBSCAN groups nearby reports into hotspots, within 1 km and
-                at least 3 reports, then ranks each one by its Thermal
-                Vulnerability Index.
+                Reports within 1 km of each other are grouped into a
+                hotspot when there are at least 3 of them, then each
+                hotspot is ranked by its Thermal Vulnerability Index.
               </p>
             </div>
             <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
@@ -180,7 +185,7 @@ const LandingPage = () => {
             <span className="text-sm font-bold text-slate-900">ThermaX</span>
           </div>
           <p className="text-xs text-slate-400 font-medium">
-            Urban Heat Intelligence Platform · {new Date().getFullYear()}
+            Urban Heat Intelligence Platform ·{' '}{new Date().getFullYear()}
           </p>
         </div>
       </footer>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { forgotPassword, resetPassword } from '../../services/api';
 import {
@@ -397,13 +397,13 @@ const AuthPage = () => {
   const features = [
     {
       icon: Activity,
-      title: 'Live Heatmap',
-      description: 'Reports and hotspots as they come in'
+      title: 'Heat Map',
+      description: 'Reports and hotspots across Pakistan'
     },
     {
       icon: Zap,
       title: 'Checked Before It Counts',
-      description: 'Outliers and duplicates are flagged first'
+      description: 'Checked against weather, satellite temperature, location and photo presence'
     },
     {
       icon: Leaf,
@@ -539,8 +539,8 @@ const AuthPage = () => {
             </h2>
             <p className="text-slate-500 text-sm font-medium">
               {activeTab === 'login'
-                ? 'Sign in to access your thermal management dashboard'
-                : 'Join thousands optimizing urban thermal efficiency'}
+                ? 'Sign in to report heat and view hotspots'
+                : 'Create an account to report heat in your neighbourhood'}
             </p>
           </div>
 
@@ -1107,18 +1107,6 @@ const AuthPage = () => {
                   'Create Account'
                 )}
               </button>
-
-              {/* Terms */}
-              <p className="text-[10px] text-slate-500 text-center font-medium px-4 mt-1 leading-relaxed">
-                By creating an account, you agree to our{' '}
-                <Link to="#" className="font-bold text-slate-700 hover:text-green-600 transition-colors">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link to="#" className="font-bold text-slate-700 hover:text-green-600 transition-colors">
-                  Privacy Policy
-                </Link>
-              </p>
             </form>
           )}
         </>

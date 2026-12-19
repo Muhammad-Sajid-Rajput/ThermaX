@@ -475,7 +475,7 @@ function ReportManagement() {
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600 text-sm">No reports match your filters</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Try changing severity or status filters.</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Try a different search or status filter.</p>
                   </td>
                 </tr>
               ) : (

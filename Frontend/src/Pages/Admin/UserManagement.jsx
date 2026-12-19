@@ -266,7 +266,7 @@ function UserManagement() {
             <h1 className="text-xl font-bold text-slate-900">User Management</h1>
           </div>
           <p className="text-xs text-slate-500">
-            Real MongoDB accounts, access roles, and suspension governance
+            User accounts, access roles, and suspension controls
           </p>
         </div>
 

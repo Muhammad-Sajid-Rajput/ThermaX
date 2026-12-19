@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Home, MapPin, RefreshCw } from 'lucide-react';
 const PermissionDeniedPage = () => {
   const navigate = useNavigate();
   return (
@@ -13,14 +13,21 @@ const PermissionDeniedPage = () => {
           Location Access Denied
         </h2>
         <p className="text-slate-600 mb-8">
-          We cannot proceed with your report without location access. This is
-          necessary to pinpoint heat vulnerabilities on the map.
+          Location access is off, so ThermaX cannot fill in your position
+          for you. You can still submit a report by entering coordinates
+          manually.
         </p>
         <p className="text-sm text-slate-500 mb-8 bg-slate-50 p-4 rounded-xl">
           If you previously denied access, you may need to check your browser's
           site settings to re-enable location permissions for ThermaX.
         </p>
         <div className="space-y-3">
+          <button
+            onClick={() => navigate('/report')}
+            className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
+          >
+            <MapPin className="w-4 h-4" /> Enter coordinates manually
+          </button>
           <button
             onClick={() => navigate('/permission')}
             className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"

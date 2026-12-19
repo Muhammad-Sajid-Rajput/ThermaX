@@ -90,8 +90,7 @@ function ReportsPage() {
             Active Hotspot Reports
           </h1>
           <p className="text-slate-500 mt-1 max-w-xl leading-snug">
-            Heat vulnerability data across Pakistan, from citizen reports
-            and satellite data.
+            Heat reports and identified hotspots across Pakistan.
           </p>
         </div>
         {/* CTA (auth-aware) */}
@@ -154,7 +153,7 @@ function ReportsPage() {
           {/* ── Map ──────────────────────────────────────────────────────── */}
           <Panel className="space-y-4">
             <SectionHeading
-              eyebrow="Live Map"
+              eyebrow="Map"
               title="Hotspot distribution"
               description={`Showing ${data.hotspots?.length ?? 0} identified heat clusters across Pakistan. Updated ${formatTimestamp(data.lastUpdated ?? new Date().toISOString())}.`}
             />
@@ -175,7 +174,7 @@ function ReportsPage() {
             <SectionHeading
               eyebrow="Community Reports"
               title="Recent submissions"
-              description="Heat vulnerability reports submitted by citizens and field volunteers."
+              description="Heat reports submitted by ThermaX users."
             />
             <div className="space-y-3">
               {(data.reports ?? []).slice(0, 8).map((rpt, idx) => {

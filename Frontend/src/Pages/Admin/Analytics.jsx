@@ -132,7 +132,7 @@ export default function Analytics() {
             <h1 className="text-xl font-bold text-slate-900">System Analytics & Heat Intelligence</h1>
           </div>
           <p className="text-xs text-slate-500">
-            Real data aggregated from the MongoDB database and moderation pipeline
+            Aggregated report and moderation data
           </p>
         </div>
 

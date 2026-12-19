@@ -43,14 +43,15 @@ const PermissionPage = () => {
           Enable Location Access
         </h2>
         <p className="text-slate-600 mb-6">
-          ThermaX maps urban heat block by block. Your location lets us
-          attach your report to the right neighborhood and show you the
-          heat risk where you actually are.
+          ThermaX maps reported urban heat across Pakistan. Your location
+          lets us attach your report to the right neighbourhood and show
+          you the heat risk near you. Public maps use snapped,
+          grid-anonymised coordinates, not your exact position.
         </p>
         <ul className="text-left text-sm text-slate-600 space-y-3 mb-8 bg-slate-50 p-4 rounded-xl">
           <li className="flex items-start gap-2">
             <Thermometer className="w-4 h-4 mt-0.5 text-orange-500 shrink-0" />
-            <span>Pinpoint heat reports on the live map</span>
+            <span>Place your heat report on the map</span>
           </li>
           <li className="flex items-start gap-2">
             <MapPin className="w-4 h-4 mt-0.5 text-green-600 shrink-0" />

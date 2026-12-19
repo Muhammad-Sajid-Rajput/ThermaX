@@ -306,10 +306,6 @@ function HeatReport() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
-            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-            <span>Live</span>
-          </div>
           <div className="flex items-center gap-2 bg-slate-100 rounded-lg px-3 py-2">
             <Flame className="w-4 h-4 text-green-600" />
             <span className="text-sm font-medium text-slate-700">

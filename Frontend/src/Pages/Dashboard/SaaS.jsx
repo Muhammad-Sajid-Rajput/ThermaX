@@ -114,7 +114,7 @@ const SaaSDashboard = () => {
     loadSnapshot();
   }, [loadSnapshot]);
   const title = 'Urban Heat Intelligence';
-  const desc = 'Where the heat is worst in Pakistan, updated as reports come in';
+  const desc = 'Where the heat is worst in Pakistan, based on submitted reports';
   // ── Error state ─────────────────────────────────────────────────────────
   if (error && !snapshot) {
     return (
