@@ -12,22 +12,16 @@ import {
   Tooltip,
   ResponsiveContainer,
   Cell,
+  LabelList,
 } from 'recharts';
+import {
+  severityColor,
+  severityLabel,
+  parseSeverityLevel,
+} from '../../utils/reportLabels.js';
+import { isAllZero, summariseTrend } from '../../utils/chartHelpers.js';
 
-const SEVERITY_COLOR_MAP = {
-  1: '#10b981',
-  2: '#60a5fa',
-  3: '#facc15',
-  4: '#f97316',
-  5: '#dc2626',
-  S1: '#10b981',
-  S2: '#60a5fa',
-  S3: '#facc15',
-  S4: '#f97316',
-  S5: '#dc2626',
-};
-
-const SEVERITY_FALLBACKS = ['#10b981', '#60a5fa', '#facc15', '#f97316', '#dc2626'];
+const AXIS_TICK = { fontSize: 11, fill: '#475569' };
 
 // ─── Custom Tooltip ─────────────────────────────────────────────────────
 const CustomTooltip = ({ active, payload, label }) => {
@@ -44,223 +38,246 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
+const ChartMessage = ({ children }) => (
+  <div className="h-28 flex items-center justify-center text-center text-slate-500 text-xs px-4">
+    {children}
+  </div>
+);
+
 // ─── Report Trend (AreaChart) ──────────────────────────────────────────
-const TrendChart = ({ trend = [], onBarClick }) => {
+// One chart definition drives both the responsive screen copy and the
+// fixed-width print copy, so the two can never drift apart.
+const TrendChart = ({ trend = [], loading = false }) => {
   const data = useMemo(
     () =>
       trend.map((t) => ({
         date: t.date ?? t.label ?? '',
-        reports: t.reports ?? t.value ?? t.count ?? 0,
+        reports: Number(t.reports ?? t.value ?? t.count ?? 0) || 0,
       })),
     [trend]
   );
 
-  if (!data.length) {
-    return (
-      <div className="h-28 flex items-center justify-center text-slate-400 text-xs italic">
-        No trend data
-      </div>
-    );
+  if (loading) return <ChartMessage>Loading report trend…</ChartMessage>;
+  if (isAllZero(data.map((d) => d.reports))) {
+    return <ChartMessage>No reports recorded in this period yet.</ChartMessage>;
   }
+
+  const summary = summariseTrend(data);
+
+  const renderChart = (width, gradientId) => (
+    <AreaChart
+      width={width}
+      height={125}
+      data={data}
+      margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+    >
+      <defs>
+        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="5%" stopColor="#059669" stopOpacity={0.3} />
+          <stop offset="95%" stopColor="#059669" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <XAxis
+        dataKey="date"
+        tick={AXIS_TICK}
+        tickLine={false}
+        axisLine={{ stroke: '#e2e8f0' }}
+        interval="preserveStartEnd"
+      />
+      <YAxis
+        tick={AXIS_TICK}
+        tickLine={false}
+        axisLine={false}
+        allowDecimals={false}
+        width={32}
+        domain={[0, 'dataMax']}
+      />
+      <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" />
+      <Tooltip content={<CustomTooltip />} />
+      <Area
+        type="monotone"
+        dataKey="reports"
+        name="Reports"
+        stroke="#059669"
+        strokeWidth={2}
+        fill={`url(#${gradientId})`}
+        isAnimationActive={false}
+      />
+    </AreaChart>
+  );
 
   return (
     <>
-      <div className="print:hidden w-full">
+      <div
+        className="print:hidden w-full"
+        role="img"
+        aria-label={
+          summary
+            ? `Report trend chart: ${summary.total} reports in total, peak of ${summary.peakValue} on ${summary.peakDate}.`
+            : 'Report trend chart'
+        }
+      >
         <ResponsiveContainer width="100%" height={125} minWidth={0} initialDimension={{ width: 220, height: 125 }}>
-          <AreaChart
-            data={data}
-            margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
-            onClick={(state) => state?.activeLabel && onBarClick?.('date', state.activeLabel)}
-          >
-            <defs>
-              <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <XAxis
-              dataKey="date"
-              tick={{ fontSize: 9, fill: '#94a3b8' }}
-              tickLine={false}
-              axisLine={false}
-              interval="preserveStartEnd"
-            />
-            <YAxis hide />
-            <CartesianGrid
-              vertical={false}
-              strokeDasharray="3 3"
-              stroke="#f1f5f9"
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="reports"
-              name="Reports"
-              stroke="#10b981"
-              strokeWidth={2}
-              fill="url(#trendGrad)"
-              isAnimationActive={false}
-            />
-          </AreaChart>
+          {renderChart(undefined, 'trendGrad')}
         </ResponsiveContainer>
       </div>
-      <div className="hidden print:block w-full">
-        <AreaChart
-          width={325}
-          height={125}
-          data={data}
-          margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
-        >
-          <defs>
-            <linearGradient id="trendGradPrint" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-              <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <XAxis
-            dataKey="date"
-            tick={{ fontSize: 8, fill: '#64748b' }}
-            tickLine={false}
-            axisLine={false}
-            interval="preserveStartEnd"
-          />
-          <YAxis hide />
-          <CartesianGrid
-            vertical={false}
-            strokeDasharray="3 3"
-            stroke="#f1f5f9"
-          />
-          <Area
-            type="monotone"
-            dataKey="reports"
-            name="Reports"
-            stroke="#10b981"
-            strokeWidth={2}
-            fill="url(#trendGradPrint)"
-            isAnimationActive={false}
-          />
-        </AreaChart>
+      <div className="hidden print:block w-full" aria-hidden="true">
+        {renderChart(325, 'trendGradPrint')}
       </div>
+      {summary && (
+        <p className="mt-2 text-xs text-slate-600">
+          {summary.total} {summary.total === 1 ? 'report' : 'reports'} in total.
+          Peak: {summary.peakValue} on {summary.peakDate}.
+        </p>
+      )}
     </>
   );
 };
 
 // ─── Severity Distribution (BarChart) ──────────────────────────────────
-const SeverityChart = ({ severity = [], onBarClick }) => {
+const SeverityChart = ({ severity = [], loading = false }) => {
   const data = useMemo(
     () =>
-      severity.map((s) => ({
-        severity: s.severity ?? s.label ?? '?',
-        value: s.value ?? s.count ?? 0,
-      })),
+      severity.map((s) => {
+        const level = parseSeverityLevel(s.severity ?? s.label ?? s.level);
+        return {
+          level,
+          // Short axis label; the full plain wording is in the list below.
+          axisLabel: level ? `Level ${level}` : String(s.severity ?? s.label ?? 'Unknown'),
+          label: severityLabel(level) ?? String(s.severity ?? s.label ?? 'Severity not recorded'),
+          value: Number(s.value ?? s.count ?? 0) || 0,
+          fill: severityColor(level) ?? '#94a3b8',
+        };
+      }),
     [severity]
   );
 
-  if (!data.length) {
-    return (
-      <div className="h-28 flex items-center justify-center text-slate-400 text-xs italic">
-        No severity data
-      </div>
-    );
+  if (loading) return <ChartMessage>Loading severity breakdown…</ChartMessage>;
+  if (isAllZero(data.map((d) => d.value))) {
+    return <ChartMessage>No severity data in this period yet.</ChartMessage>;
   }
 
-  const renderBarChart = (w) => (
+  const renderChart = (width) => (
     <BarChart
-      width={w}
+      width={width}
       height={125}
       data={data}
-      margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+      margin={{ top: 16, right: 8, left: 0, bottom: 0 }}
     >
       <XAxis
-        dataKey="severity"
-        tick={{ fontSize: 9, fill: '#94a3b8' }}
+        dataKey="axisLabel"
+        tick={AXIS_TICK}
+        tickLine={false}
+        axisLine={{ stroke: '#e2e8f0' }}
+        interval={0}
+      />
+      <YAxis
+        tick={AXIS_TICK}
         tickLine={false}
         axisLine={false}
+        allowDecimals={false}
+        width={32}
+        domain={[0, 'dataMax']}
       />
-      <YAxis hide />
-      <CartesianGrid
-        vertical={false}
-        strokeDasharray="3 3"
-        stroke="#f1f5f9"
-      />
+      <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e2e8f0" />
       <Tooltip content={<CustomTooltip />} />
-      <Bar
-        dataKey="value"
-        name="Reports"
-        radius={[4, 4, 0, 0]}
-        isAnimationActive={false}
-        onClick={(d) => onBarClick?.('severity', d?.severity)}
-      >
-        {data.map((entry, i) => {
-          const fill =
-            SEVERITY_COLOR_MAP[entry.severity] ??
-            SEVERITY_FALLBACKS[i % SEVERITY_FALLBACKS.length];
-          return <Cell key={i} fill={fill} />;
-        })}
+      <Bar dataKey="value" name="Reports" radius={[4, 4, 0, 0]} isAnimationActive={false}>
+        {data.map((entry, i) => (
+          <Cell key={i} fill={entry.fill} />
+        ))}
+        <LabelList dataKey="value" position="top" style={{ fontSize: 11, fill: '#334155', fontWeight: 600 }} />
       </Bar>
     </BarChart>
   );
 
   return (
     <>
-      <div className="print:hidden w-full">
+      <div
+        className="print:hidden w-full"
+        role="img"
+        aria-label={`Severity breakdown chart: ${data
+          .map((d) => `${d.label}, ${d.value} reports`)
+          .join('; ')}.`}
+      >
         <ResponsiveContainer width="100%" height={125} minWidth={0} initialDimension={{ width: 220, height: 125 }}>
-          {renderBarChart(undefined)}
+          {renderChart(undefined)}
         </ResponsiveContainer>
       </div>
-      <div className="hidden print:block w-full">
-        {renderBarChart(325)}
+      <div className="hidden print:block w-full" aria-hidden="true">
+        {renderChart(325)}
       </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+        {data.map((d, i) => (
+          <li key={i} className="flex items-center gap-1.5">
+            <span
+              aria-hidden="true"
+              className="inline-block w-2.5 h-2.5 rounded-sm"
+              style={{ background: d.fill }}
+            />
+            {d.label}: <span className="font-semibold text-slate-800">{d.value}</span>
+          </li>
+        ))}
+      </ul>
     </>
   );
 };
 
 // ─── AnalyticsSection ──────────────────────────────────────────────────
-const AnalyticsSection = ({ charts = {}, onFilterChange, days, className = '' }) => {
+// Charts are read-only: there is no click-to-filter, because no caller
+// consumed it and it had no keyboard or aria path. Values are visible
+// on the axes, bar labels and summary lines, not hover-only.
+const AnalyticsSection = ({ charts = {}, days, loading = false, className = '' }) => {
   const { trend = [], severity = [] } = charts;
-  const handleFilterClick = (type, value) => {
-    onFilterChange?.(type, value);
-  };
-  const timeLabel = days ? `${days} Days` : '7 Days';
+  // Window label comes from the caller or from the data itself,
+  // never an invented default.
+  const timeLabel = days
+    ? `Past ${days} days`
+    : trend.length > 0
+      ? `${trend.length} ${trend.length === 1 ? 'day' : 'days'} shown`
+      : null;
 
   return (
-    <div className={`grid grid-cols-1 md:grid-cols-2 print-grid-2 print:grid-cols-2 gap-6 print:gap-2.5 ${className}`}>
+    <div
+      className={`grid grid-cols-1 md:grid-cols-2 print-grid-2 print:grid-cols-2 gap-6 print:gap-2.5 ${className}`}
+      aria-busy={loading || undefined}
+    >
       {/* Report Trend */}
       <Card className="lg:col-span-1 shadow-2xs border-slate-200 page-break-avoid print:shadow-none print:border-slate-300">
         <CardHeader className="pb-2 print:p-2.5 print:pb-1">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm print:text-xs font-semibold flex items-center gap-1.5 print:gap-1 text-slate-900">
-              <Activity className="w-4 h-4 print:w-3.5 print:h-3.5 text-emerald-600 shrink-0" />
+              <Activity className="w-4 h-4 print:w-3.5 print:h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
               <span>Report Trend</span>
             </CardTitle>
-            <span className="text-[10px] print:text-[9px] text-slate-400 uppercase tracking-wider font-semibold shrink-0">
-              {timeLabel}
-            </span>
+            {timeLabel && (
+              <span className="text-[11px] print:text-[10px] text-slate-500 font-semibold shrink-0">
+                {timeLabel}
+              </span>
+            )}
           </div>
         </CardHeader>
         <CardContent className="print:p-2.5 print:pt-0">
-          <TrendChart trend={trend} onBarClick={handleFilterClick} />
+          <TrendChart trend={trend} loading={loading} />
         </CardContent>
       </Card>
 
-      {/* Severity Distribution */}
+      {/* Severity Breakdown */}
       <Card className="lg:col-span-1 shadow-2xs border-slate-200 page-break-avoid print:shadow-none print:border-slate-300">
         <CardHeader className="pb-2 print:p-2.5 print:pb-1">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm print:text-xs font-semibold flex items-center gap-1.5 print:gap-1 text-slate-900">
-              <BarChart2 className="w-4 h-4 print:w-3.5 print:h-3.5 text-orange-500 shrink-0" />
+              <BarChart2 className="w-4 h-4 print:w-3.5 print:h-3.5 text-orange-500 shrink-0" aria-hidden="true" />
               <span>Severity Breakdown</span>
             </CardTitle>
-            <span className="text-[10px] print:text-[9px] text-slate-400 uppercase tracking-wider font-semibold shrink-0">
-              Levels 1–5
+            <span className="text-[11px] print:text-[10px] text-slate-500 font-semibold shrink-0">
+              Levels 1 to 5
             </span>
           </div>
         </CardHeader>
         <CardContent className="print:p-2.5 print:pt-0">
-          <SeverityChart severity={severity} onBarClick={handleFilterClick} />
+          <SeverityChart severity={severity} loading={loading} />
         </CardContent>
       </Card>
-
     </div>
   );
 };

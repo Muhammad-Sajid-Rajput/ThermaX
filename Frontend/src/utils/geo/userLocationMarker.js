@@ -12,7 +12,7 @@ export const createUserLocationIcon = () => {
           width: 28px;
           height: 28px;
           border-radius: 50%;
-          background: rgba(37, 99, 235, 0.35);
+          background: rgba(4, 120, 87, 0.35);
           animation: userLocationPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         "></div>
         <div style="
@@ -20,9 +20,9 @@ export const createUserLocationIcon = () => {
           width: 14px;
           height: 14px;
           border-radius: 50%;
-          background: #2563eb;
+          background: #047857;
           border: 2.5px solid #ffffff;
-          box-shadow: 0 2px 8px rgba(37, 99, 235, 0.6), 0 1px 3px rgba(0,0,0,0.3);
+          box-shadow: 0 2px 8px rgba(4, 120, 87, 0.6), 0 1px 3px rgba(0,0,0,0.3);
         "></div>
       </div>
     `,
@@ -57,8 +57,8 @@ export const createUserLocationMarker = (lat, lng, options = {}) => {
 
   marker.bindPopup(`
     <div style="font-family:Inter,system-ui,sans-serif;line-height:1.4;padding:4px 6px;min-width:160px;">
-      <div style="font-weight:700;font-size:13px;color:#1e40af;display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#2563eb;"></span>
+      <div style="font-weight:700;font-size:13px;color:#065f46;display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+        <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#047857;"></span>
         Your Location
       </div>
       ${cityLine}

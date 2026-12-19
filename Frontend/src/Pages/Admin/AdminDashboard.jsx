@@ -15,6 +15,7 @@ import {
   UserCheck,
   RefreshCw,
 } from 'lucide-react';
+import { getHotspotColor } from '../../utils/geo/hotspotUtils';
 import {
   fetchReports,
   fetchUsers,
@@ -51,7 +52,7 @@ function AdminDashboard() {
   const [pendingReports, setPendingReports] = useState([]);
   const [mapHotspots, setMapHotspots] = useState([]);
   const [mapReports, setMapReports] = useState([]);
-  const [unlocatableReports, setUnlocatableReports] = useState(0);
+  const [notShownReports, setNotShownReports] = useState({ notVerified: 0, verifiedNoLocation: 0 });
   const [mapHeatmap, setMapHeatmap] = useState([]);
   const [enrichmentFailures, setEnrichmentFailures] = useState([]);
   const [notifications, setNotifications] = useState([]);
@@ -105,13 +106,22 @@ function AdminDashboard() {
           Number.isFinite(r.coordinates[0]) &&
           Number.isFinite(r.coordinates[1])
       );
-      const unlocatableCount = formattedReports.length - locatableReports.length;
+      // Honest breakdown of what the map cannot show: reports that are
+      // not verified yet are a different thing from verified reports
+      // that have no location data.
+      const verifiedCount = formattedReports.filter(
+        (r) => (r.status || '').toLowerCase() === 'verified'
+      ).length;
+      const notShown = {
+        notVerified: formattedReports.length - verifiedCount,
+        verifiedNoLocation: verifiedCount - locatableReports.length,
+      };
 
       setPendingReports(pReports.slice(0, 5));
       setMapHotspots(hSpots);
       setMapHeatmap(hPoints);
       setMapReports(locatableReports);
-      setUnlocatableReports(unlocatableCount);
+      setNotShownReports(notShown);
 
       setStats({
         pendingReports: statsData?.pendingReports ?? pReports.length,
@@ -268,7 +278,8 @@ function AdminDashboard() {
       {/* Row 2: Map + Hotspots Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map (2 Cols) */}
-        <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-135 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
+        <div className="lg:col-span-2 flex flex-col gap-2">
+          <div className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
           <MapSection
             heatmap={mapHeatmap}
             hotspots={mapHotspots}
@@ -279,12 +290,22 @@ function AdminDashboard() {
             showHeatmap={true}
             showHotspots={true}
             showMarkers={true}
-            disableLegend={true}
           />
-          {unlocatableReports > 0 && (
-            <p className="px-4 py-2 text-[11px] text-slate-400 bg-white border-t border-slate-100">
-              {unlocatableReports} report{unlocatableReports === 1 ? '' : 's'} without
-              location data {unlocatableReports === 1 ? 'is' : 'are'} not shown on the map.
+          </div>
+          {(notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
+            <p className="px-1 text-xs text-slate-500">
+              Not shown on the map:{' '}
+              {[
+                notShownReports.notVerified > 0
+                  ? `${notShownReports.notVerified} report${notShownReports.notVerified === 1 ? '' : 's'} not verified yet`
+                  : null,
+                notShownReports.verifiedNoLocation > 0
+                  ? `${notShownReports.verifiedNoLocation} verified report${notShownReports.verifiedNoLocation === 1 ? '' : 's'} without location data`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' and ')}
+              .
             </p>
           )}
         </div>
@@ -296,7 +317,7 @@ function AdminDashboard() {
             subtitle={`${mapHotspots.length} active spatial clusters`}
             icon={Flame}
             iconColor="orange"
-            className="h-[420px] sm:h-[480px] lg:h-135 flex flex-col"
+            className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col"
           >
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
               {mapHotspots.length === 0 ? (
@@ -319,11 +340,7 @@ function AdminDashboard() {
                     ? 'bg-orange-50 text-orange-700 border-orange-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200';
 
-                  const stripeColor = isCritical
-                    ? 'bg-red-500'
-                    : isHigh
-                    ? 'bg-orange-500'
-                    : 'bg-amber-500';
+                  const stripeColor = getHotspotColor(hs);
 
                   const areaTitle = hs.area || hs.district || hs.name || hs.city || 'Hotspot Zone';
                   const citySubtitle = hs.city && hs.city.toLowerCase() !== areaTitle.toLowerCase()
@@ -337,7 +354,11 @@ function AdminDashboard() {
                       className="relative overflow-hidden p-3 pl-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50/70 hover:border-slate-300 transition-all duration-200 cursor-pointer shadow-2xs group"
                     >
                       {/* Clean left accent stripe */}
-                      <div className={`absolute left-0 top-0 bottom-0 w-1 ${stripeColor} transition-all duration-200 group-hover:w-1.5`} />
+                      <div
+                        aria-hidden="true"
+                        className="absolute left-0 top-0 bottom-0 w-1 transition-all duration-200 group-hover:w-1.5"
+                        style={{ background: stripeColor }}
+                      />
 
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">

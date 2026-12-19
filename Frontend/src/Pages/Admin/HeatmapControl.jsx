@@ -13,6 +13,7 @@ import {
   Check,
 } from 'lucide-react';
 import { fetchHeatmap, fetchHotspots, fetchReports } from '../../services/api';
+import { getHotspotColor } from '../../utils/geo/hotspotUtils';
 
 // Static province list, module-level so its identity is stable across
 // renders. (Defined inside the component it would be a fresh array every
@@ -85,6 +86,7 @@ function HeatmapControl() {
   const [hotspotsData, setHotspotsData] = useState([]);
   const [reportsData, setReportsData] = useState([]);
   const [provinceMenuOpen, setProvinceMenuOpen] = useState(false);
+  const [selectedHotspotKey, setSelectedHotspotKey] = useState(null);
   const provinceMenuRef = useRef(null);
 
   useEffect(() => {
@@ -161,7 +163,17 @@ function HeatmapControl() {
       );
   }, [reportsData]);
 
-  const unlocatableReports = reportsData.length - formattedReports.length;
+  // Honest breakdown of what the map cannot show: not verified yet is
+  // a different thing from verified without location data.
+  const notShownReports = useMemo(() => {
+    const verifiedCount = reportsData.filter(
+      (r) => (r.status || '').toLowerCase() === 'verified'
+    ).length;
+    return {
+      notVerified: reportsData.length - verifiedCount,
+      verifiedNoLocation: verifiedCount - formattedReports.length,
+    };
+  }, [reportsData, formattedReports]);
 
   // Spatial filters according to selected province bounds
   const filteredHotspots = useMemo(() => {
@@ -215,15 +227,24 @@ function HeatmapControl() {
   const handleSelectProvince = (provinceId) => {
     setSelectedProvince(provinceId);
     setCustomCenter(null);
+    setSelectedHotspotKey(null);
   };
 
   const handleFocusHotspot = (hs) => {
     const lat = hs.latitude || hs.location?.lat || hs.centroid?.lat || hs.lat;
     const lng = hs.longitude || hs.location?.lng || hs.centroid?.lng || hs.lng;
     if (lat && lng) {
+      // No remount: MapSection flies to the new centre, keeping the
+      // map (and its layers) alive.
       setCustomCenter([lat, lng]);
+      setSelectedHotspotKey(String(hs.id ?? hs._id ?? hs.clusterId ?? ''));
       toast.success(`Centered on ${hs.name || hs.area || 'Hotspot Zone'}`);
     }
+  };
+
+  const handleClearSelection = () => {
+    setSelectedHotspotKey(null);
+    setCustomCenter(null);
   };
 
   const activeCenter = customCenter || currentProvince.coords;
@@ -302,24 +323,35 @@ function HeatmapControl() {
       {/* Main Grid: Map (2 Cols) + Active Hotspots (1 Col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map */}
-        <div className="lg:col-span-2 h-95 sm:h-115 lg:h-140 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
-          <MapSection
-            key={`${currentProvince.id}-${activeCenter.join(',')}`}
-            heatmap={filteredHeatmap}
-            hotspots={filteredHotspots}
-            reports={filteredReports}
-            title={`Urban Heat Map: ${currentProvince.name}`}
-            initialCenter={activeCenter}
-            initialZoom={activeZoom}
-            showHeatmap={true}
-            showHotspots={true}
-            showMarkers={true}
-            disableLegend={true}
-          />
-          {unlocatableReports > 0 && (
-            <p className="px-4 py-2 text-[11px] text-slate-400 bg-white border-t border-slate-100">
-              {unlocatableReports} report{unlocatableReports === 1 ? '' : 's'} without
-              location data {unlocatableReports === 1 ? 'is' : 'are'} not shown on the map.
+        <div className="lg:col-span-2 flex flex-col gap-2">
+          <div className="h-[540px] sm:h-[580px] lg:h-160 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
+            <MapSection
+              heatmap={filteredHeatmap}
+              hotspots={filteredHotspots}
+              reports={filteredReports}
+              title={`Urban Heat Map: ${currentProvince.name}`}
+              initialCenter={activeCenter}
+              initialZoom={activeZoom}
+              showHeatmap={true}
+              showHotspots={true}
+              showMarkers={true}
+              selectedHotspotKey={selectedHotspotKey}
+            />
+          </div>
+          {(notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
+            <p className="px-1 text-xs text-slate-500">
+              Not shown on the map:{' '}
+              {[
+                notShownReports.notVerified > 0
+                  ? `${notShownReports.notVerified} report${notShownReports.notVerified === 1 ? '' : 's'} not verified yet`
+                  : null,
+                notShownReports.verifiedNoLocation > 0
+                  ? `${notShownReports.verifiedNoLocation} verified report${notShownReports.verifiedNoLocation === 1 ? '' : 's'} without location data`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' and ')}
+              .
             </p>
           )}
         </div>
@@ -330,8 +362,17 @@ function HeatmapControl() {
           subtitle={`${filteredHotspots.length} clusters in ${currentProvince.name}`}
           icon={Flame}
           iconColor="orange"
-          className="flex flex-col h-105 sm:h-120 lg:h-140"
+          className="flex flex-col h-[540px] sm:h-[580px] lg:h-160"
         >
+          {selectedHotspotKey && (
+            <button
+              type="button"
+              onClick={handleClearSelection}
+              className="mb-3 inline-flex items-center justify-center gap-1.5 min-h-10 px-3 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              Clear selection and reset map view
+            </button>
+          )}
           <div className="space-y-3 overflow-y-auto flex-1 pr-1">
             {filteredHotspots.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs">
@@ -346,16 +387,30 @@ function HeatmapControl() {
                     : priority === 'High'
                     ? 'bg-orange-50 text-orange-700 border-orange-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200';
-                const hsKey = hs.id || hs._id || idx;
+                const hsKey = hs.id || hs._id || hs.clusterId || idx;
+                const isSelected = selectedHotspotKey === String(hsKey);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={hsKey}
+                    aria-pressed={isSelected}
                     onClick={() => handleFocusHotspot(hs)}
-                    className="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-white hover:bg-slate-50/50 transition-all duration-150 cursor-pointer shadow-2xs group"
+                    className={`w-full text-left p-3.5 rounded-xl border transition-all duration-150 cursor-pointer shadow-2xs group ${
+                      isSelected
+                        ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500'
+                        : 'border-slate-200 hover:border-emerald-300 bg-white hover:bg-slate-50/50'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                      <span className="font-semibold text-xs text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
-                        {hs.name || hs.area || 'Hotspot Zone'}
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className="w-3 h-3 rounded-full border-2 border-white shadow-sm shrink-0"
+                          style={{ background: getHotspotColor(hs) }}
+                        />
+                        <span className="font-semibold text-xs text-slate-900 group-hover:text-emerald-700 transition-colors truncate">
+                          {hs.name || hs.area || 'Hotspot Zone'}
+                        </span>
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeColor}`}>
                         {priority}
@@ -367,7 +422,12 @@ function HeatmapControl() {
                         {hs.avgTemp ?? hs.avgTemperature ? `${hs.avgTemp ?? hs.avgTemperature}°C` : 'Elevated'}
                       </span>
                     </div>
-                  </div>
+                    {isSelected && (
+                      <span className="mt-1.5 block text-[11px] font-semibold text-emerald-700">
+                        Selected on map
+                      </span>
+                    )}
+                  </button>
                 );
               })
             )}

@@ -155,6 +155,25 @@ Unified light theme for both User and Admin
   .leaflet-popup-content-wrapper {
     border-radius: 12px;
   }
+  /* 40px zoom buttons, matching the map's own controls */
+  .leaflet-bar a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    font-size: 20px;
+  }
+  /* Attribution stays fully visible and readable over the tiles */
+  .leaflet-control-attribution {
+    font-size: 10px;
+    line-height: 1.5;
+    padding: 1px 6px;
+    background: rgba(255, 255, 255, 0.88);
+    color: #475569;
+    white-space: nowrap;
+  }
+  .leaflet-control-attribution a {
+    color: #047857;
+  }
   .theme-btn-primary {
     background-color: var(--color-primary);
     color: #fff;

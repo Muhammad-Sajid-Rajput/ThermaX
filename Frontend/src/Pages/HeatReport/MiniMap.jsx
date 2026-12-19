@@ -7,7 +7,7 @@ import { buildHotspotPopup, buildReportPopup } from '../../utils/popupBuilders';
 import { getHotspotColor, getHotspotRadius } from '../../utils/geo/hotspotUtils';
 import { HEATMAP_CONFIG } from '../../utils/geo/heatmapLayer';
 import { createUserLocationMarker } from '../../utils/geo/userLocationMarker';
-import { severityColor } from '../../utils/reportLabels.js';
+import { severityColor, severityTextColor } from '../../utils/reportLabels.js';
 
 const PAKISTAN_CENTER = [30.3753, 69.3451];
 
@@ -158,7 +158,7 @@ const MiniMap = ({
         // Coerce: a non-numeric severity must never reach the icon HTML.
         const severity = Number.isFinite(Number(report.severity)) ? Number(report.severity) : 1;
         const color = severityColor(severity) ?? '#94a3b8';
-        const textColor = severity === 2 || severity === 3 ? '#1e293b' : 'white';
+        const textColor = severityTextColor(severity);
         const size = 10 + severity * 3;
 
         const icon = L.divIcon({
@@ -269,8 +269,7 @@ const MiniMap = ({
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
 
     const color = severityColor(pinSeverity) ?? '#16a34a';
-    const textColor =
-      Number(pinSeverity) === 2 || Number(pinSeverity) === 3 ? '#1e293b' : 'white';
+    const textColor = severityTextColor(pinSeverity);
     const icon = L.divIcon({
       html: `
         <div style="

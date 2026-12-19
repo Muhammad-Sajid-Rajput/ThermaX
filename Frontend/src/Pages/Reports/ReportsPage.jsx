@@ -192,7 +192,7 @@ function ReportsPage() {
                 </button>
               </div>
             )}
-            <div className="h-[380px] sm:h-[460px] lg:h-[60vh] flex flex-col">
+            <div className="h-[540px] sm:h-[580px] lg:h-[70vh] flex flex-col">
               <MapSection
                 heatmap={data.heatmap ?? []}
                 reports={data.reports ?? []}

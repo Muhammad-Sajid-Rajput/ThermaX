@@ -89,3 +89,34 @@ export const SYNTHETIC_LABEL = 'Demo data';
 export function isSyntheticReport(report) {
   return report?.isSynthetic === true;
 }
+
+/**
+ * Parse a severity value in any shape the API or older UI produced
+ * (3, "3", "S3", "Level 3") into an integer level 1-5, or null.
+ */
+export function parseSeverityLevel(value) {
+  if (value == null) return null;
+  const match = String(value).trim().match(/^(?:s|level\s*)?([1-5])$/i);
+  return match ? Number(match[1]) : null;
+}
+
+/** Readable text colour on a severity fill: dark on the amber levels. */
+export function severityTextColor(level) {
+  const n = parseSeverityLevel(level);
+  return n === 2 || n === 3 ? '#1e293b' : '#ffffff';
+}
+
+/**
+ * Legend entries for the severity scale, lowest first:
+ * [{ level, label: "Level 1 (Mild)", color, textColor }, ...]
+ * Map, chart and form legends all read from here so wording and
+ * colours never drift between views.
+ */
+export function severityLegendItems() {
+  return [1, 2, 3, 4, 5].map((level) => ({
+    level,
+    label: severityLabel(level),
+    color: SEVERITY_COLORS[level],
+    textColor: severityTextColor(level),
+  }));
+}

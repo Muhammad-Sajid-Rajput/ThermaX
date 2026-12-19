@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import KpiCards from '../../components/dashboard/KpiCards';
 import MapSection from '../../components/dashboard/MapSection';
+import { getHotspotColor } from '../../utils/geo/hotspotUtils';
 import {
   fetchDashboardSnapshot,
   fetchHotspots,
@@ -196,7 +197,7 @@ const SaaSDashboard = () => {
               {/* Map + Recommendations */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Map */}
-                <div className="lg:col-span-2 h-[380px] sm:h-[460px] lg:h-[75vh] flex flex-col overflow-hidden">
+                <div className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
                   {(sectionErrors.heatmap || sectionErrors.reports) && (
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                       <span>
@@ -219,11 +220,10 @@ const SaaSDashboard = () => {
                     showHeatmap={true}
                     showHotspots={displayPrefs.showHotspots}
                     showMarkers={displayPrefs.showMarkers}
-                    disableLegend={true}
                   />
                 </div>
                 {/* Hotspot breakdown */}
-                <div className="lg:col-span-1 h-[380px] sm:h-[460px] lg:h-[75vh] flex flex-col overflow-hidden">
+                <div className="lg:col-span-1 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
                   <div className="rounded-2xl transition-shadow bg-white border border-slate-200 shadow-sm p-6 space-y-4 h-full flex flex-col min-h-0">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
@@ -285,6 +285,7 @@ const SaaSDashboard = () => {
                                 <div
                                   key={hotspot.id || hotspot._id || `${hotspot.clusterId || 'hs'}-${idx}`}
                                   className={`border-l-4 rounded-r-xl p-3 ${borderStyle}`}
+                                  style={{ borderLeftColor: getHotspotColor(hotspot) }}
                                 >
                                   <div className="flex items-center justify-between gap-2 mb-1">
                                     <p className="font-semibold text-slate-900 text-sm truncate" title={placeLabel}>

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet.heat';
+import 'leaflet.markercluster';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Map, Eye, EyeOff, RotateCcw, Maximize, Minimize, Navigation } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -12,16 +13,28 @@ import {
   HEATMAP_CONFIG,
 } from '../../utils/geo/heatmapLayer';
 import { createUserLocationMarker } from '../../utils/geo/userLocationMarker';
-import { getHotspotRadius, getHotspotColor } from '../../utils/geo/hotspotUtils';
-import { severityLabel } from '../../utils/reportLabels.js';
+import {
+  getHotspotRadius,
+  getHotspotColor,
+  TVI_TIER_COLORS,
+} from '../../utils/geo/hotspotUtils';
+import {
+  severityColor,
+  severityTextColor,
+  severityLegendItems,
+  parseSeverityLevel,
+} from '../../utils/reportLabels.js';
 
-const SEVERITY_COLORS = {
-  5: '#dc2626',
-  4: '#f97316',
-  3: '#facc15',
-  2: '#2a9d8f',
-  1: '#3b82f6',
-};
+// Hotspot risk tiers, coloured by the same tier palette the map
+// circles use (utils/geo/hotspotUtils), named for the legend.
+const HOTSPOT_TIER_LEGEND = [
+  { key: 'critical', label: 'Critical risk hotspot' },
+  { key: 'high', label: 'High risk hotspot' },
+  { key: 'moderate', label: 'Moderate risk hotspot' },
+  { key: 'low', label: 'Low risk hotspot' },
+];
+
+const hotspotKeyOf = (hs) => String(hs?.id ?? hs?._id ?? hs?.clusterId ?? '');
 
 const PAKISTAN_CENTER = [30.3753, 69.3451];
 const PAKISTAN_ZOOM = 5.5;
@@ -38,6 +51,8 @@ const LeafletMapInner = ({
   zoom = PAKISTAN_ZOOM,
   isFullscreen = false,
   userLocation = null,
+  selectedHotspotKey = null,
+  onScrollZoomChange = null,
 }) => {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -45,7 +60,7 @@ const LeafletMapInner = ({
   const layerRefs = useRef({
     heat: null,
     hotspotLayers: [],
-    reportMarkers: [],
+    reportCluster: null,
     userLocationMarker: null,
   });
 
@@ -57,7 +72,10 @@ const LeafletMapInner = ({
       center: center || PAKISTAN_CENTER,
       zoom: zoom || PAKISTAN_ZOOM,
       zoomControl: false,
-      scrollWheelZoom: true,
+      // Off until the map is clicked or focused, so wheeling over the
+      // map scrolls the page instead of trapping the reader. The hint
+      // pill under the map says how to turn it on.
+      scrollWheelZoom: false,
       doubleClickZoom: true,
       touchZoom: true,
       boxZoom: true,
@@ -77,6 +95,24 @@ const LeafletMapInner = ({
 
     mapRef.current = map;
 
+    const enableScrollZoom = () => {
+      if (!map.scrollWheelZoom.enabled()) {
+        map.scrollWheelZoom.enable();
+        onScrollZoomChange?.(true);
+      }
+    };
+    const disableScrollZoom = () => {
+      if (map.scrollWheelZoom.enabled()) {
+        map.scrollWheelZoom.disable();
+        onScrollZoomChange?.(false);
+      }
+    };
+    map.on('click', enableScrollZoom);
+    const containerEl = containerRef.current;
+    containerEl.addEventListener('focusin', enableScrollZoom);
+    containerEl.addEventListener('mouseleave', disableScrollZoom);
+    containerEl.addEventListener('focusout', disableScrollZoom);
+
     const resizeObserver = new ResizeObserver(() => {
       if (
         containerRef.current?.offsetWidth > 0 &&
@@ -88,6 +124,9 @@ const LeafletMapInner = ({
     resizeObserver.observe(containerRef.current);
 
     return () => {
+      containerEl.removeEventListener('focusin', enableScrollZoom);
+      containerEl.removeEventListener('mouseleave', disableScrollZoom);
+      containerEl.removeEventListener('focusout', disableScrollZoom);
       resizeObserver.disconnect();
       if (mapRef.current) {
         mapRef.current.stop();
@@ -141,6 +180,10 @@ const LeafletMapInner = ({
       const newLayers = hotspotsData
         .flatMap((hs) => {
           const color = getHotspotColor(hs);
+          const isSelected =
+            selectedHotspotKey != null &&
+            selectedHotspotKey !== '' &&
+            hotspotKeyOf(hs) === String(selectedHotspotKey);
           const popupContent = buildHotspotPopup(hs, color);
           const created = [];
 
@@ -155,10 +198,10 @@ const LeafletMapInner = ({
             const circle = L.circle([hs.centroid.lat, hs.centroid.lng], {
               color,
               fillColor: color,
-              fillOpacity: focus === 'hotspots' ? 0.38 : 0.28,
-              weight: focus === 'hotspots' ? 3 : 2,
+              fillOpacity: isSelected ? 0.5 : focus === 'hotspots' ? 0.38 : 0.28,
+              weight: isSelected ? 4 : focus === 'hotspots' ? 3 : 2,
               radius,
-              dashArray: focus === 'hotspots' ? null : '5 4',
+              dashArray: isSelected || focus === 'hotspots' ? null : '5 4',
             });
             circle.bindPopup(popupContent);
 
@@ -168,7 +211,7 @@ const LeafletMapInner = ({
             });
             circle.on('mouseout', function () {
               this.setStyle({
-                fillOpacity: focus === 'hotspots' ? 0.42 : 0.32,
+                fillOpacity: isSelected ? 0.5 : focus === 'hotspots' ? 0.42 : 0.32,
               });
             });
             circle.addTo(map);
@@ -176,7 +219,7 @@ const LeafletMapInner = ({
 
             // Centroid beacon to pinpoint hotspot center
             const centerMarker = L.circleMarker([hs.centroid.lat, hs.centroid.lng], {
-              radius: 7,
+              radius: isSelected ? 9 : 7,
               color: '#ffffff',
               weight: 2.5,
               fillColor: color,
@@ -190,10 +233,10 @@ const LeafletMapInner = ({
             const poly = L.geoJSON(hs.geojson, {
               style: {
                 color,
-                weight: focus === 'hotspots' ? 3.5 : 2.5,
+                weight: isSelected ? 4.5 : focus === 'hotspots' ? 3.5 : 2.5,
                 fillColor: color,
-                fillOpacity: focus === 'hotspots' ? 0.35 : 0.25,
-                dashArray: focus === 'hotspots' ? null : '6 4',
+                fillOpacity: isSelected ? 0.45 : focus === 'hotspots' ? 0.35 : 0.25,
+                dashArray: isSelected || focus === 'hotspots' ? null : '6 4',
               },
             });
             poly.bindPopup(popupContent);
@@ -203,7 +246,7 @@ const LeafletMapInner = ({
             });
             poly.on('mouseout', function () {
               this.setStyle({
-                fillOpacity: focus === 'hotspots' ? 0.35 : 0.25,
+                fillOpacity: isSelected ? 0.45 : focus === 'hotspots' ? 0.35 : 0.25,
               });
             });
             poly.addTo(map);
@@ -216,55 +259,93 @@ const LeafletMapInner = ({
 
       layerRefs.current.hotspotLayers = newLayers;
     }
-  }, [hotspotsData, layers.hotspots, focus]);
+  }, [hotspotsData, layers.hotspots, focus, selectedHotspotKey]);
 
-  // Report markers
+  // Report markers, clustered so nearby reports collapse into one
+  // numbered circle (the count of reports inside, explained in the
+  // legend) instead of overlapping severity pins. Clicking a cluster
+  // zooms in until the individual reports separate.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    layerRefs.current.reportMarkers.forEach((m) => map.removeLayer(m));
-    layerRefs.current.reportMarkers = [];
+    if (layerRefs.current.reportCluster) {
+      map.removeLayer(layerRefs.current.reportCluster);
+      layerRefs.current.reportCluster = null;
+    }
 
     if (layers.reports && reportsData?.length > 0) {
       const verifiedReports = reportsData.filter(
         (rpt) => (rpt.status || '').toLowerCase() === 'verified'
       );
-      const newMarkers = verifiedReports
-        .map((rpt) => {
-          // Public DTO carries the snapped (anonymized) location; admin
-          // documents carry exact coordinates via the `coordinates` virtual.
-          const loc = rpt.location ?? {};
-          const lat = loc.lat ?? rpt.coordinates?.[0] ?? rpt.lat;
-          const lng = loc.lng ?? rpt.coordinates?.[1] ?? rpt.lng;
-          if (!lat || !lng) return null;
 
-          // Coerce: a non-numeric severity must never reach the icon HTML.
-          const sev = Number.isFinite(Number(rpt.severity)) ? Number(rpt.severity) : 1;
-          const color = SEVERITY_COLORS[sev] ?? '#94a3b8';
-          const size = 10 + sev * 3;
+      const clusterGroup = L.markerClusterGroup({
+        showCoverageOnHover: false,
+        spiderfyOnMaxZoom: true,
+        iconCreateFunction: (cluster) => {
+          const children = cluster.getAllChildMarkers();
+          const count = children.length;
+          // Colour the cluster by the highest severity inside it, so
+          // the shared severity palette still carries the meaning.
+          const maxSev = Math.max(
+            ...children.map((m) => m.options.severityLevel || 1)
+          );
+          const color = severityColor(maxSev) ?? '#475569';
+          const size = count >= 25 ? 48 : count >= 10 ? 42 : 36;
+          return L.divIcon({
+            html: `<div style="
+              width:${size}px;height:${size}px;border-radius:50%;
+              background:${color};border:3px solid white;
+              box-shadow:0 3px 8px rgba(0,0,0,0.4),0 0 0 1px rgba(0,0,0,0.15);
+              display:flex;align-items:center;justify-content:center;
+              color:${severityTextColor(maxSev)};font-size:13px;font-weight:800;
+              font-family:Inter,sans-serif">${count}</div>`,
+            className: '',
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+          });
+        },
+      });
 
-          const icon = L.divIcon({
-            html: `
+      verifiedReports.forEach((rpt) => {
+        // Public DTO carries the snapped (anonymized) location; admin
+        // documents carry exact coordinates via the `coordinates` virtual.
+        const loc = rpt.location ?? {};
+        const lat = loc.lat ?? rpt.coordinates?.[0] ?? rpt.lat;
+        const lng = loc.lng ?? rpt.coordinates?.[1] ?? rpt.lng;
+        if (!lat || !lng) return;
+
+        // Coerce: a non-numeric severity must never reach the icon HTML.
+        // An unrecorded severity gets a neutral grey pin with no number,
+        // never a guessed level.
+        const sev = parseSeverityLevel(rpt.severity ?? rpt.severityLevel);
+        const color = severityColor(sev) ?? '#94a3b8';
+        const size = 10 + (sev ?? 2) * 3;
+
+        const icon = L.divIcon({
+          html: `
             <div style="
               width:${size * 2}px;height:${size * 2}px;border-radius:50%;
               background:${color};border:2px solid white;
               box-shadow:0 3px 8px rgba(0,0,0,0.4),0 0 0 1px rgba(0,0,0,0.15);
               display:flex;align-items:center;justify-content:center;
-              color:white;font-size:11px;font-weight:700;font-family:Inter,sans-serif">${sev}</div>`,
-            className: '',
-            iconSize: [size * 2, size * 2],
-            iconAnchor: [size, size],
-          });
+              color:${severityTextColor(sev)};font-size:11px;font-weight:700;
+              font-family:Inter,sans-serif">${sev ?? ''}</div>`,
+          className: '',
+          iconSize: [size * 2, size * 2],
+          iconAnchor: [size, size],
+        });
 
-          const marker = L.marker([lat, lng], { icon, zIndexOffset: 1000 }).bindPopup(buildReportPopup(rpt));
+        const marker = L.marker([lat, lng], {
+          icon,
+          zIndexOffset: 1000,
+          severityLevel: sev ?? 1,
+        }).bindPopup(buildReportPopup(rpt));
+        clusterGroup.addLayer(marker);
+      });
 
-          marker.addTo(map);
-          return marker;
-        })
-        .filter(Boolean);
-
-      layerRefs.current.reportMarkers = newMarkers;
+      clusterGroup.addTo(map);
+      layerRefs.current.reportCluster = clusterGroup;
     }
   }, [reportsData, layers.reports, focus]);
 
@@ -292,36 +373,16 @@ const LeafletMapInner = ({
     }
   }, [userLocation?.lat, userLocation?.lng, userLocation?.cityName, userLocation?.accuracy]);
 
-  // Click interaction (lat/lng popup)
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    const onMapClick = (e) => {
-      L.popup()
-        .setLatLng(e.latlng)
-        .setContent(
-          `
-          <div style="font-family:Inter; font-size:12px;">
-            <strong>Location:</strong><br/>
-            Lat: ${e.latlng.lat.toFixed(5)}<br/>
-            Lng: ${e.latlng.lng.toFixed(5)}
-          </div>
-        `
-        )
-        .openOn(map);
-    };
-
-    map.on('click', onMapClick);
-    return () => {
-      map.off('click', onMapClick);
-    };
-  }, []);
-
   // Update the view when center/zoom changes or reset is triggered
   useEffect(() => {
     const map = mapRef.current;
     if (map && map._mapPane && center) {
+      const current = map.getCenter();
+      const alreadyThere =
+        Math.abs(current.lat - center[0]) < 0.0001 &&
+        Math.abs(current.lng - center[1]) < 0.0001 &&
+        Math.abs(map.getZoom() - zoom) < 0.01;
+      if (alreadyThere) return;
       map.stop();
       if (typeof map.flyTo === 'function') {
         map.flyTo(center, zoom, { duration: 1.0 });
@@ -331,74 +392,132 @@ const LeafletMapInner = ({
     }
   }, [center, zoom, resetTrigger]);
 
-  // Handle fullscreen map resize
+  // Handle fullscreen map resize. In fullscreen there is no page
+  // behind the map to trap, so scroll zoom stays on.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    if (isFullscreen) {
+      map.scrollWheelZoom.enable();
+      onScrollZoomChange?.(true);
+    }
     setTimeout(() => {
       map.invalidateSize();
     }, 100);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFullscreen]);
 
   return (
     <div
       ref={containerRef}
-      className="w-full h-full min-h-80 flex-1 z-0 rounded-b-xl"
+      className="w-full h-full min-h-0 flex-1 z-0 rounded-b-xl"
     />
   );
 };
 
-// ─── Severity legend items ────────────────────────────────────────────────
+// ─── Legend ──────────────────────────────────────────────────────────────
+// Colour carries meaning on this map, so every layer that is on gets a
+// plain-words legend entry, all from the shared palettes.
 const SeverityLegend = () => (
-  <div className="flex items-center gap-3 flex-wrap">
-    {Object.entries(SEVERITY_COLORS).map(([level, color]) => (
-      <div key={level} className="flex items-center gap-1.5">
-        <div
-          className="w-3 h-3 rounded-full border border-white/60"
-          style={{ background: color }}
+  <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
+    <span className="text-xs font-semibold text-slate-700">
+      Report severity (number on marker):
+    </span>
+    {severityLegendItems().map(({ level, label, color, textColor }) => (
+      <span key={level} className="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className="w-4.5 h-4.5 rounded-full border border-white shadow-sm flex items-center justify-center text-[10px] font-bold"
+          style={{ background: color, color: textColor, width: 18, height: 18 }}
+        >
+          {level}
+        </span>
+        <span className="text-xs text-slate-600">{label}</span>
+      </span>
+    ))}
+    <span className="flex items-center gap-1.5">
+      <span
+        aria-hidden="true"
+        className="rounded-full border-2 border-white shadow-sm flex items-center justify-center text-[10px] font-extrabold bg-slate-700 text-white"
+        style={{ width: 22, height: 22 }}
+      >
+        12
+      </span>
+      <span className="text-xs text-slate-600">
+        Numbered circle: that many reports grouped here, click to zoom in
+      </span>
+    </span>
+  </div>
+);
+
+const HotspotLegend = () => (
+  <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
+    <span className="text-xs font-semibold text-slate-700">Hotspots:</span>
+    {HOTSPOT_TIER_LEGEND.map(({ key, label }) => (
+      <span key={key} className="flex items-center gap-1.5">
+        <span
+          aria-hidden="true"
+          className="rounded-full border-2 bg-white"
+          style={{
+            width: 14,
+            height: 14,
+            borderColor: TVI_TIER_COLORS[key],
+            background: `${TVI_TIER_COLORS[key]}33`,
+          }}
         />
-        <span className="text-xs text-slate-600">{severityLabel(level)}</span>
-      </div>
+        <span className="text-xs text-slate-600">{label}</span>
+      </span>
     ))}
   </div>
 );
 
-// ─── Heat gradient bar ───────────────────────────────────────────────────
-const HeatGradient = () => (
-  <div className="flex items-center gap-2">
-    <span className="text-[10px] text-slate-400">Low</span>
-    <div
-      className="h-2 rounded-full w-24"
-      style={{
-        background:
-          'linear-gradient(to right, #2a9d8f, #facc15, #f97316, #dc2626, #991b1b)',
-      }}
-    />
-    <span className="text-[10px] text-slate-400">High</span>
-  </div>
-);
+// The heat layer value is a normalised intensity (report severity
+// divided by 5, see Backend/routes/heatmap.js), not a temperature,
+// so the scale is labelled Low to High heat intensity, never degrees.
+const HeatGradient = () => {
+  const stops = Object.entries(HEATMAP_CONFIG.gradient)
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([stop, color]) => `${color} ${Number(stop) * 100}%`)
+    .join(', ');
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="text-xs font-semibold text-slate-700">Heat intensity:</span>
+      <span className="text-xs text-slate-600">Low</span>
+      <div
+        aria-hidden="true"
+        className="h-2.5 rounded-full w-28 border border-slate-200"
+        style={{ background: `linear-gradient(to right, ${stops})` }}
+      />
+      <span className="text-xs text-slate-600">High</span>
+      <span className="text-xs text-slate-500">(from report severity, not temperature)</span>
+    </div>
+  );
+};
 
 // ─── Layer toggle panel ──────────────────────────────────────────────────
 const LayerToggle = ({ layers, onChange }) => (
-  <div className="flex items-center gap-3 text-xs">
+  <div className="flex items-center gap-2 text-xs" role="group" aria-label="Map layers">
     {[
-      { key: 'heat', label: 'Heatmap', color: 'text-orange-500' },
-      { key: 'hotspots', label: 'Hotspots', color: 'text-red-500' },
-      { key: 'reports', label: 'Reports', color: 'text-green-600' },
+      { key: 'heat', label: 'Heatmap', color: 'text-orange-600' },
+      { key: 'hotspots', label: 'Hotspots', color: 'text-red-600' },
+      { key: 'reports', label: 'Reports', color: 'text-emerald-700' },
     ].map(({ key, label, color }) => (
       <button
         key={key}
+        type="button"
+        aria-pressed={Boolean(layers[key])}
+        aria-label={`${label} layer`}
         onClick={() => onChange(key, !layers[key])}
-        className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg transition-colors font-medium ${
+        className={`flex items-center gap-1.5 min-h-10 px-3 rounded-lg transition-colors font-medium ${
           layers[key]
             ? `${color} bg-slate-100`
-            : 'text-slate-400 hover:text-slate-600'
+            : 'text-slate-500 hover:text-slate-700'
         }`}
       >
         {layers[key] ? (
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-4 h-4" aria-hidden="true" />
         ) : (
-          <EyeOff className="w-3.5 h-3.5" />
+          <EyeOff className="w-4 h-4" aria-hidden="true" />
         )}
         {label}
       </button>
@@ -422,7 +541,7 @@ const MapSection = ({
   showMarkers = true,
   initialCenter = null,
   initialZoom = null,
-  disableLegend = false,
+  selectedHotspotKey = null,
 }) => {
   const { lat, lng, cityName, accuracy, status: locationStatus, requestLocation } = useUserLocationStore();
 
@@ -430,12 +549,22 @@ const MapSection = ({
 
   const [centerOverride, setCenterOverride] = useState(null);
   const [zoomOverride, setZoomOverride] = useState(null);
+  const [scrollZoomOn, setScrollZoomOn] = useState(false);
+
+  const initialCenterKey = initialCenter ? initialCenter.join(',') : null;
+  const stableInitialCenter = useMemo(
+    () =>
+      initialCenterKey
+        ? initialCenterKey.split(',').map(Number)
+        : null,
+    [initialCenterKey]
+  );
 
   const mapCenter = useMemo(() => {
     if (centerOverride) return centerOverride;
-    if (initialCenter) return initialCenter;
+    if (stableInitialCenter) return stableInitialCenter;
     return PAKISTAN_CENTER;
-  }, [centerOverride, initialCenter]);
+  }, [centerOverride, stableInitialCenter]);
 
   const mapZoom = useMemo(() => {
     if (zoomOverride) return zoomOverride;
@@ -449,26 +578,29 @@ const MapSection = ({
   }, [title]);
 
   const [showLegend, setShowLegend] = useState(true);
-  const [layers, setLayers] = useState({
-    heat: showHeatmap && (focus === 'heatmap' || !focus),
-    hotspots: showHotspots && (focus === 'hotspots' || !focus),
-    reports: showMarkers && focus === 'reports',
-  });
-
-  useEffect(() => {
-    setLayers({
+  // A layer is on when the page asked for it and either no focus is
+  // set or the focus names that layer. In particular the reports
+  // layer is on whenever markers were requested with no focus.
+  const defaultLayers = useMemo(
+    () => ({
       heat: showHeatmap && (focus === 'heatmap' || !focus),
       hotspots: showHotspots && (focus === 'hotspots' || !focus),
-      reports: showMarkers && focus === 'reports',
-    });
-  }, [showHeatmap, showHotspots, showMarkers, focus]);
+      reports: showMarkers && (focus === 'reports' || !focus),
+    }),
+    [showHeatmap, showHotspots, showMarkers, focus]
+  );
+  const [layers, setLayers] = useState(defaultLayers);
 
   useEffect(() => {
-    if (initialCenter) {
+    setLayers(defaultLayers);
+  }, [defaultLayers]);
+
+  useEffect(() => {
+    if (stableInitialCenter) {
       setCenterOverride(null);
       setZoomOverride(null);
     }
-  }, [initialCenter, initialZoom]);
+  }, [stableInitialCenter, initialZoom]);
 
   const mapCardRef = useRef(null);
   const { isFullscreen, toggleFullscreen } = useFullscreen({
@@ -494,8 +626,8 @@ const MapSection = ({
           setResetTrigger((prev) => prev + 1);
         } else {
           toast.error(
-            'Location blocked in your browser. Click the 🔒 lock icon in your address bar to allow location access.',
-            { duration: 5000 }
+            'Location is blocked in your browser. Click the lock icon in the address bar, allow location for this site, then try Locate Me again.',
+            { duration: 9000 }
           );
         }
       });
@@ -503,7 +635,7 @@ const MapSection = ({
   };
 
   const handleResetView = () => {
-    setCenterOverride(initialCenter || PAKISTAN_CENTER);
+    setCenterOverride(stableInitialCenter || PAKISTAN_CENTER);
     setZoomOverride(initialZoom || PAKISTAN_ZOOM);
     setResetTrigger((prev) => prev + 1);
   };
@@ -543,51 +675,59 @@ const MapSection = ({
             <Map className="w-5 h-5 text-emerald-600" />
             {displayTitle}
           </CardTitle>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               onClick={handleLocateMe}
-              className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl border transition-all ${
+              aria-label={isUserLocated ? 'Center map on your location' : 'Locate me on the map'}
+              className={`flex items-center gap-1.5 min-h-10 text-xs font-semibold px-3 rounded-xl border transition-all ${
                 isUserLocated
-                  ? 'text-blue-700 bg-blue-50 border-blue-200 hover:bg-blue-100 hover:border-blue-300'
+                  ? 'text-emerald-800 bg-emerald-50 border-emerald-200 hover:bg-emerald-100 hover:border-emerald-300'
                   : 'text-slate-700 bg-slate-50 border-slate-200 hover:bg-slate-100 hover:border-slate-300'
               }`}
               title={isUserLocated ? 'Center on your location' : 'Detect your current location'}
             >
-              <Navigation className={`w-3.5 h-3.5 ${isUserLocated ? 'text-blue-600 fill-blue-600' : 'text-slate-500'}`} />
+              <Navigation aria-hidden="true" className={`w-4 h-4 ${isUserLocated ? 'text-emerald-700 fill-emerald-700' : 'text-slate-500'}`} />
               {isUserLocated ? cityName || 'My Location' : 'Locate Me'}
             </button>
-            {!hideControls && !disableLegend && (
+            {!hideControls && (
               <button
+                type="button"
+                aria-pressed={showLegend}
+                aria-label={showLegend ? 'Hide map legend' : 'Show map legend'}
                 onClick={() => setShowLegend((v) => !v)}
-                className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 transition-colors"
+                className="flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
               >
                 {showLegend ? (
-                  <EyeOff className="w-3.5 h-3.5" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <Eye className="w-3.5 h-3.5" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 )}
                 Legend
               </button>
             )}
 
             <button
+              type="button"
+              aria-label={isFullscreen ? 'Exit fullscreen map' : 'Show map fullscreen'}
               onClick={toggleFullscreen}
-              className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 transition-colors font-medium"
+              className="flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium"
             >
               {isFullscreen ? (
-                <Minimize className="w-3.5 h-3.5" />
+                <Minimize className="w-4 h-4" aria-hidden="true" />
               ) : (
-                <Maximize className="w-3.5 h-3.5" />
+                <Maximize className="w-4 h-4" aria-hidden="true" />
               )}
               {isFullscreen ? 'Exit' : 'Fullscreen'}
             </button>
             {hideControls && (
               <button
+                type="button"
+                aria-label="Reset map view"
                 onClick={handleResetView}
-                className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 transition-colors font-medium"
+                className="flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 Reset View
               </button>
             )}
@@ -596,46 +736,56 @@ const MapSection = ({
 
         {/* Layer toggles & Map Controls */}
         {!hideControls && (
-          <div className="flex items-center justify-between mt-2.5 flex-wrap gap-2">
+          <div className="flex items-center justify-between mt-2 flex-wrap gap-2">
             <LayerToggle layers={layers} onChange={handleLayerToggle} />
             <button
+              type="button"
+              aria-label="Reset map view"
               onClick={handleResetView}
-              className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-slate-900 transition-colors font-medium"
+              className="flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
               Reset View
             </button>
           </div>
         )}
 
-        {/* Legends */}
-        {!disableLegend && (showLegend || hideControls) && (
+        {/* Legend: one entry per layer that is switched on */}
+        {(showLegend || hideControls) && (
           <div
-            className={`flex flex-wrap items-center gap-x-6 gap-y-2 ${hideControls ? 'mt-1' : 'mt-2.5 pt-2 border-t border-slate-100'}`}
+            aria-label="Map legend"
+            className={`flex flex-col gap-y-2 ${hideControls ? 'mt-1' : 'mt-2 pt-2.5 border-t border-slate-100'}`}
           >
-            {(!hideControls ||
-              focus === 'hotspots' ||
-              focus === 'reports' ||
-              !focus) && <SeverityLegend />}
-            {(!hideControls || focus === 'heatmap') && <HeatGradient />}
+            {layers.reports && <SeverityLegend />}
+            {layers.hotspots && <HotspotLegend />}
+            {layers.heat && <HeatGradient />}
           </div>
         )}
       </CardHeader>
 
       {/* Map */}
       <CardContent className="p-0 flex-1 min-h-0 overflow-hidden rounded-b-xl relative">
+        {!scrollZoomOn && !isFullscreen && (
+          <p
+            aria-hidden="true"
+            className="absolute bottom-3 left-3 z-[500] pointer-events-none rounded-full bg-white/90 border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm"
+          >
+            Click the map to zoom with your scroll wheel
+          </p>
+        )}
         <LeafletMapInner
           heatmapData={finalHeatmap}
           hotspotsData={finalHotspots}
           reportsData={finalReports}
           focus={focus}
           layers={layers}
-          onLayersChange={handleLayerToggle}
           resetTrigger={resetTrigger}
           center={mapCenter}
           zoom={mapZoom}
           isFullscreen={isFullscreen}
           userLocation={isUserLocated ? { lat, lng, cityName, accuracy } : null}
+          selectedHotspotKey={selectedHotspotKey}
+          onScrollZoomChange={setScrollZoomOn}
         />
       </CardContent>
     </Card>

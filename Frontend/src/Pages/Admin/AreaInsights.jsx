@@ -41,6 +41,11 @@ import {
 import { fetchInsights, searchNominatimLocations } from '../../services/api';
 import HotspotDetailPanel from '../../components/admin/HotspotDetailPanel';
 import AnalyticsSection from '../../components/dashboard/AnalyticsSection';
+import {
+  temperatureAxisDomain,
+  summariseTemperature,
+  barWidthPct,
+} from '../../utils/chartHelpers.js';
 
 const TIER_STYLES = {
   critical: 'bg-red-50 text-red-700 border-red-200',
@@ -708,7 +713,9 @@ export default function AreaInsights() {
 
     // 2. Severity: map severityDistribution
     const severity = (data.severityDistribution || []).map((s) => ({
-      severity: `S${s.severity}`,
+      // Plain level number: AnalyticsSection names it Level N (word)
+      // from the shared severity vocabulary.
+      severity: s.severity,
       value: s.count ?? 0,
       count: s.count ?? 0,
     }));
@@ -1414,6 +1421,7 @@ export default function AreaInsights() {
             <AnalyticsSection
               charts={analyticsCharts}
               days={data.scope?.days || days}
+              loading={loading}
             />
 
             {/* Ambient Temperature Trajectory */}
@@ -1454,69 +1462,77 @@ export default function AreaInsights() {
               ) : (
                 <>
                   <div className="h-52 print:h-36 w-full min-w-0">
-                    {/* Screen version: responsive */}
-                    <div className="print:hidden w-full h-full">
-                      <ResponsiveContainer width="100%" height={208} minWidth={0} minHeight={200} initialDimension={{ width: 500, height: 208 }}>
-                        <LineChart data={data.tempSeries} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                    {(() => {
+                      // One chart definition for screen and print.
+                      // Missing days stay gaps (no connectNulls) and
+                      // the axis starts at 0 degrees, so the line is
+                      // never drawn on a truncated scale.
+                      const domain = temperatureAxisDomain(data.tempSeries);
+                      const renderTempChart = (width, height, tickSize) => (
+                        <LineChart
+                          width={width}
+                          height={height}
+                          data={data.tempSeries}
+                          margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                        >
                           <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
                           <XAxis
                             dataKey="date"
                             tickFormatter={formatDate}
-                            tick={{ fontSize: 10, fill: '#94a3b8' }}
+                            tick={{ fontSize: tickSize, fill: '#475569' }}
                             stroke="#e2e8f0"
                           />
                           <YAxis
-                            tick={{ fontSize: 10, fill: '#94a3b8' }}
+                            tick={{ fontSize: tickSize, fill: '#475569' }}
                             stroke="#e2e8f0"
-                            domain={['dataMin - 2', 'dataMax + 2']}
+                            domain={domain}
+                            width={44}
+                            tickFormatter={(v) => `${v}°C`}
                           />
                           <Tooltip content={<CustomTooltip unit="°C" />} />
                           <Line
                             type="monotone"
                             dataKey="avgTemp"
-                            stroke="#f59e0b"
+                            name="Daily average temperature"
+                            stroke="#d97706"
                             strokeWidth={2.5}
-                            connectNulls
-                            dot={{ r: 3, fill: '#f59e0b' }}
+                            dot={{ r: 3, fill: '#d97706' }}
                             activeDot={{ r: 5 }}
                             isAnimationActive={false}
                           />
                         </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-
-                    {/* Print version: fixed vector chart */}
-                    <div className="hidden print:block w-full">
-                      <LineChart width={680} height={140} data={data.tempSeries} margin={{ top: 8, right: 10, left: -20, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                        <XAxis
-                          dataKey="date"
-                          tickFormatter={formatDate}
-                          tick={{ fontSize: 9, fill: '#64748b' }}
-                          stroke="#cbd5e1"
-                        />
-                        <YAxis
-                          tick={{ fontSize: 9, fill: '#64748b' }}
-                          stroke="#cbd5e1"
-                          domain={['dataMin - 2', 'dataMax + 2']}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="avgTemp"
-                          stroke="#f59e0b"
-                          strokeWidth={2.5}
-                          connectNulls
-                          dot={{ r: 2.5, fill: '#f59e0b' }}
-                          isAnimationActive={false}
-                        />
-                      </LineChart>
-                    </div>
+                      );
+                      const tempSummary = summariseTemperature(data.tempSeries, formatDate);
+                      return (
+                        <>
+                          <div
+                            className="print:hidden w-full h-full"
+                            role="img"
+                            aria-label={
+                              tempSummary
+                                ? `Temperature trend chart. ${tempSummary}`
+                                : 'Temperature trend chart'
+                            }
+                          >
+                            <ResponsiveContainer width="100%" height={208} minWidth={0} minHeight={200} initialDimension={{ width: 500, height: 208 }}>
+                              {renderTempChart(undefined, 208, 11)}
+                            </ResponsiveContainer>
+                          </div>
+                          <div className="hidden print:block w-full" aria-hidden="true">
+                            {renderTempChart(680, 140, 10)}
+                          </div>
+                        </>
+                      );
+                    })()}
                   </div>
-                  <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs print:text-[10px] text-slate-500">
-                    <span className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
+                  <div className="mt-2.5 pt-2 border-t border-slate-100 text-xs print:text-[10px] text-slate-600 space-y-1">
+                    <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-600 inline-block" aria-hidden="true" />
                       Daily Average Temperature
                     </span>
+                    {summariseTemperature(data.tempSeries, formatDate) && (
+                      <p>{summariseTemperature(data.tempSeries, formatDate)}</p>
+                    )}
                   </div>
                 </>
               )}
@@ -1555,10 +1571,17 @@ export default function AreaInsights() {
                           </span>
                         </div>
                       </div>
-                      <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden"
+                        role="progressbar"
+                        aria-label={`${item.cause}: ${item.count} ${item.count === 1 ? 'report' : 'reports'}, ${item.pct} percent`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={barWidthPct(item.pct)}
+                      >
                         <div
                           className="bg-amber-500 h-1.5 rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min(100, Math.max(3, item.pct))}%` }}
+                          style={{ width: `${barWidthPct(item.pct)}%` }}
                         />
                       </div>
                     </div>

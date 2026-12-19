@@ -81,3 +81,46 @@ describe('severity colours', () => {
     expect(severityColor('high')).toBeNull();
   });
 });
+
+import {
+  parseSeverityLevel,
+  severityTextColor,
+  severityLegendItems,
+} from './reportLabels.js';
+
+describe('severity parsing and legend', () => {
+  it('parses every shape the API and older UI produced', () => {
+    expect(parseSeverityLevel(3)).toBe(3);
+    expect(parseSeverityLevel('3')).toBe(3);
+    expect(parseSeverityLevel('S3')).toBe(3);
+    expect(parseSeverityLevel('Level 3')).toBe(3);
+    expect(parseSeverityLevel(0)).toBeNull();
+    expect(parseSeverityLevel(6)).toBeNull();
+    expect(parseSeverityLevel('high')).toBeNull();
+    expect(parseSeverityLevel(null)).toBeNull();
+  });
+
+  it('legend items carry plain wording and the shared colours', () => {
+    const items = severityLegendItems();
+    expect(items.map((i) => i.label)).toEqual([
+      'Level 1 (Mild)',
+      'Level 2 (Moderate)',
+      'Level 3 (High)',
+      'Level 4 (Severe)',
+      'Level 5 (Extreme)',
+    ]);
+    expect(items.map((i) => i.color)).toEqual([
+      SEVERITY_COLORS[1],
+      SEVERITY_COLORS[2],
+      SEVERITY_COLORS[3],
+      SEVERITY_COLORS[4],
+      SEVERITY_COLORS[5],
+    ]);
+  });
+
+  it('uses dark text on the amber levels for contrast', () => {
+    expect(severityTextColor(2)).toBe('#1e293b');
+    expect(severityTextColor(3)).toBe('#1e293b');
+    expect(severityTextColor(5)).toBe('#ffffff');
+  });
+});

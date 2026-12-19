@@ -15,6 +15,8 @@ import {
   Clock,
 } from 'lucide-react';
 import { fetchAdminStats, fetchReports, fetchUsers, fetchHotspots } from '../../services/api';
+import { severityColor, severityLabel } from '../../utils/reportLabels.js';
+import { barWidthPct } from '../../utils/chartHelpers.js';
 
 export default function Analytics() {
   const [loading, setLoading] = useState(true);
@@ -86,13 +88,14 @@ export default function Analytics() {
     });
 
     const total = validReportsCount || 1;
-    return [
-      { label: 'Level 5 (Critical)', count: counts[5], pct: Math.round((counts[5] / total) * 100), color: '#dc2626' },
-      { label: 'Level 4 (Severe)', count: counts[4], pct: Math.round((counts[4] / total) * 100), color: '#ea580c' },
-      { label: 'Level 3 (Moderate)', count: counts[3], pct: Math.round((counts[3] / total) * 100), color: '#eab308' },
-      { label: 'Level 2 (Mild)', count: counts[2], pct: Math.round((counts[2] / total) * 100), color: '#84cc16' },
-      { label: 'Level 1 (Low)', count: counts[1], pct: Math.round((counts[1] / total) * 100), color: '#10b981' },
-    ];
+    // Shared severity vocabulary and palette (utils/reportLabels):
+    // Level 1 Mild, 2 Moderate, 3 High, 4 Severe, 5 Extreme.
+    return [5, 4, 3, 2, 1].map((level) => ({
+      label: severityLabel(level),
+      count: counts[level],
+      pct: Math.round((counts[level] / total) * 100),
+      color: severityColor(level),
+    }));
   }, [reports]);
 
   // Compute Top Reporting Areas
@@ -217,11 +220,18 @@ export default function Analytics() {
                     {item.count} reports ({item.pct}%)
                   </span>
                 </div>
-                <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-2 w-full bg-slate-100 rounded-full overflow-hidden"
+                  role="progressbar"
+                  aria-label={`${item.label}: ${item.count} reports, ${item.pct} percent`}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={item.pct}
+                >
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
-                      width: `${item.pct}%`,
+                      width: `${barWidthPct(item.pct)}%`,
                       backgroundColor: item.color,
                     }}
                   />
