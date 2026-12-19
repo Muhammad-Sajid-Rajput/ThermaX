@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { MapPin, ShieldCheck, Thermometer, ArrowRight, Home } from 'lucide-react';
 import useUserLocationStore from '../../stores/userLocationStore';
@@ -16,6 +16,18 @@ const PermissionPage = () => {
   const location = useLocation();
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
   const [requesting, setRequesting] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+
+  // If the browser prompt is ignored, say where to look instead of
+  // spinning forever with no explanation.
+  useEffect(() => {
+    if (!requesting) {
+      setShowHint(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShowHint(true), 8000);
+    return () => clearTimeout(timer);
+  }, [requesting]);
 
   const returnTo = location.state?.from || '/report';
 
@@ -85,6 +97,14 @@ const PermissionPage = () => {
               </>
             )}
           </button>
+          {showHint && (
+            <p role="status" className="text-sm text-slate-600">
+              Still waiting. Check for a location prompt from your browser,
+              usually near the address bar, and choose Allow. If no prompt
+              appears, location may be blocked for this site in your
+              browser settings.
+            </p>
+          )}
           <button
             onClick={() => navigate('/')}
             className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-200"

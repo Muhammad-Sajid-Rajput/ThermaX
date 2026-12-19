@@ -700,7 +700,7 @@ function ReportManagement() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <StatusBadge status={r.status} size="sm" pulse={r.status === 'pending'} />
+                        <StatusBadge status={r.status} size="sm" />
                       </td>
 
                       <td className="hidden py-3.5 px-4 lg:table-cell">

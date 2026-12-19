@@ -21,6 +21,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { fetchMyReports, fetchCurrentUser, formatTimestamp, deleteAccount } from '../../services/api';
+import { formatAdminDate } from '../../utils/formatDate.js';
 import { toast } from 'react-hot-toast';
 import Panel from '../../components/ui/Panel';
 import SectionHeading from '../../components/ui/SectionHeading';
@@ -238,11 +239,7 @@ function ProfilePage() {
                       <p className="text-xs font-semibold text-slate-800 mt-0.5">
                         {profileUser?.createdAt &&
                         !Number.isNaN(new Date(profileUser.createdAt).getTime())
-                          ? new Date(profileUser.createdAt).toLocaleDateString(undefined, {
-                              month: 'long',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })
+                          ? formatAdminDate(profileUser.createdAt)
                           : 'Not recorded'}
                       </p>
                     </div>

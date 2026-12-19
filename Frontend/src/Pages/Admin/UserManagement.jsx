@@ -551,7 +551,6 @@ function UserManagement() {
                         <StatusBadge
                           status={u.status}
                           size="sm"
-                          pulse={u.status === 'active'}
                         />
                       </td>
 
@@ -673,7 +672,6 @@ function UserManagement() {
                   <StatusBadge
                     status={showDetailModal.status}
                     size="sm"
-                    pulse={showDetailModal.status === 'active'}
                   />
                 </div>
               </div>

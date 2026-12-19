@@ -36,6 +36,12 @@ const LandingHeader = () => {
         </NavLink>
         {/* Nav links + CTA */}
         <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-4">
+          <a
+            href="#how-it-works"
+            className="hidden min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 sm:inline-flex"
+          >
+            How it works
+          </a>
           {isAuthenticated ? (
             <>
               <NavLink
@@ -130,7 +136,7 @@ const LandingPage = () => {
         </div>
       </section>
       {/* Features Section */}
-      <section className="py-20 bg-slate-50">
+      <section id="how-it-works" className="scroll-mt-16 py-20 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <h2 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">
@@ -193,6 +199,17 @@ const LandingPage = () => {
             </div>
             <span className="text-sm font-bold text-slate-900">ThermaX</span>
           </div>
+          <nav aria-label="Footer" className="flex items-center gap-1">
+            <a href="#how-it-works" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700">
+              How it works
+            </a>
+            <NavLink to="/login" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700">
+              Login
+            </NavLink>
+            <NavLink to="/signup" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700">
+              Sign Up
+            </NavLink>
+          </nav>
           <p className="text-xs text-slate-500 font-medium">
             Urban Heat Intelligence Platform ·{' '}{new Date().getFullYear()}
           </p>

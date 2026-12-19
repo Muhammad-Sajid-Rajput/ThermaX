@@ -252,7 +252,7 @@ function AdminDashboard() {
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
             {unreadNotifications.length > 0 && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
                 {unreadNotifications.length} Needs Review
               </span>
             )}
@@ -505,7 +505,7 @@ function AdminDashboard() {
                             {n.type === 'extreme_contradiction' ? 'Extreme temperature gap' : 'Report details failed'}
                           </span>
                           {isUnread && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white animate-pulse">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white">
                               Needs review
                             </span>
                           )}

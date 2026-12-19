@@ -1201,11 +1201,11 @@ export default function AreaInsights() {
       {data && (
         <main className="space-y-6 print:space-y-4" aria-busy={loading || undefined}>
           {/* SECTION 1: Unified Executive Decision Memo & 48h Surge Surveillance */}
-          <section className="rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm overflow-hidden print-break-inside-avoid executive-memo-card print:border-slate-300 print:shadow-none">
+          <section className="rounded-xl border border-slate-200 bg-white text-slate-900 shadow-sm overflow-hidden executive-memo-card print:border-slate-300 print:shadow-none">
             {/* Top Masthead Bar */}
             <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 print:bg-slate-100 print:border-slate-300 print:py-2 print:px-4">
               <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-green-700 print:bg-green-700 animate-pulse" />
+                <span className="w-2.5 h-2.5 rounded-full bg-green-700 print:bg-green-700" />
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-extrabold uppercase tracking-widest text-green-800 print:text-black">
@@ -1293,7 +1293,7 @@ export default function AreaInsights() {
                 <div className="lg:col-span-5 xl:col-span-4 bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-3 print:col-span-5 print:p-2.5 print:space-y-1.5">
                   <div className="flex items-center justify-between flex-wrap gap-1">
                     <div className="flex items-center gap-2">
-                      <Radio className="w-4 h-4 text-green-700 animate-pulse" />
+                      <Radio className="w-4 h-4 text-green-700" />
                       <span className="text-xs font-bold text-slate-900 uppercase tracking-wider print:text-[10.5px]">
                         Recent Activity (Past 48 Hours)
                       </span>
@@ -1357,7 +1357,7 @@ export default function AreaInsights() {
           </section>
 
           {/* SECTION 2: Key Metrics Overview & Comparative Rank */}
-          <section className="space-y-3 print:space-y-2 print-break-inside-avoid">
+          <section className="space-y-3 print:space-y-2">
             {/* Comparative Rank vs City strip */}
             {data.comparative && data.comparative.areaRank != null && (
               <div className="bg-white rounded-xl border border-slate-200 px-4 py-2.5 shadow-2xs flex flex-wrap items-center justify-between gap-3 print:border-slate-300 print:shadow-none">
@@ -1473,7 +1473,7 @@ export default function AreaInsights() {
           </section>
 
           {/* SECTION 3: Priority Action Areas (3 Pillars & Trends) */}
-          <section className="space-y-3 print:space-y-2 print-break-inside-avoid">
+          <section className="space-y-3 print:space-y-2">
             <header className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-7 h-7 rounded-lg bg-green-700 text-white flex items-center justify-center shadow-xs print:w-5 print:h-5">
@@ -1798,7 +1798,7 @@ export default function AreaInsights() {
           {/* SECTION 5: Ranked Heat Hotspots & Area Dossiers */}
           <section className="space-y-4 print:space-y-2.5">
             {/* Ranked Hotspots Table */}
-            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs print:border-slate-300 print:shadow-none print-break-inside-avoid">
+            <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs print:border-slate-300 print:shadow-none">
               <div className="p-4 print:p-2.5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
@@ -1977,7 +1977,7 @@ export default function AreaInsights() {
                 <p className="mt-1 text-xs text-slate-500">There are no hotspots in this briefing, so there are no detailed area summaries.</p>
               </div>
             ) : (
-              <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300 space-y-3 print:space-y-2 print-break-inside-avoid">
+              <div className="bg-white rounded-xl border border-slate-200 p-4 print:p-2.5 shadow-2xs print:shadow-none print:border-slate-300 space-y-3 print:space-y-2">
                 <header className="flex items-center justify-between flex-wrap gap-2">
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">

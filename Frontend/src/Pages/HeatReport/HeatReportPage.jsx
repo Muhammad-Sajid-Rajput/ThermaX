@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import MiniMap from './MiniMap';
-import { detectAreaName, submitHeatReport, buildReportFormData, getSubmissionErrorMessage } from '../../services/api';
+import { detectAreaName, submitHeatReport, buildReportFormData, getSubmissionErrorMessage, formatTimestamp } from '../../services/api';
 import { fetchCurrentWeather } from '../../services/weatherService';
 import useWeather from '../../hooks/data/useWeather';
 import useUserLocationStore from '../../stores/userLocationStore';
@@ -473,10 +473,7 @@ function HeatReport() {
   const observedDate = form.observedAt ? new Date(form.observedAt) : null;
   const observedLabel =
     observedDate && !Number.isNaN(observedDate.getTime())
-      ? observedDate.toLocaleString(undefined, {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        })
+      ? formatTimestamp(form.observedAt)
       : 'Not set';
 
   const mapBlock = (

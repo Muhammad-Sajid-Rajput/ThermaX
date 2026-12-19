@@ -36,6 +36,8 @@ vi.mock('../../services/api', () => ({
   submitHeatReport: mocks.submitHeatReport,
   buildReportFormData: (payload) => payload,
   getSubmissionErrorMessage: () => 'Submission failed. Please try again.',
+  formatTimestamp: (value) =>
+    new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)),
 }));
 vi.mock('../../services/weatherService', () => ({
   fetchCurrentWeather: vi.fn(async () => ({ temperature: 35, heatIndex: 40 })),

@@ -31,13 +31,11 @@ const UnauthorizedPage = () => {
             <p className="text-sm text-slate-600">
               <span className="font-semibold text-slate-800">
                 Logged in as:
-              </span>
-              {''}
+              </span>{' '}
               {user.name}
             </p>
             <p className="text-sm text-slate-600">
-              <span className="font-semibold text-slate-800">Role:</span>
-              {''}
+              <span className="font-semibold text-slate-800">Role:</span>{' '}
               <span
                 className={`inline-flex px-2 py-0.5 rounded text-xs font-semibold ${
                   user.role === 'ADMIN'
@@ -45,7 +43,7 @@ const UnauthorizedPage = () => {
                     : 'bg-green-100 text-green-700'
                 }`}
               >
-                {user.role}
+                {user.role === 'ADMIN' ? 'Administrator' : 'Citizen User'}
               </span>
             </p>
           </div>
@@ -60,7 +58,11 @@ const UnauthorizedPage = () => {
             Go to Dashboard
           </button>
           <button
-            onClick={() => navigate(-1)}
+            onClick={() =>
+              window.history.state?.idx > 0
+                ? navigate(-1)
+                : navigate('/dashboard')
+            }
             className="w-full py-3 px-4 text-slate-600 font-semibold hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-200"
           >
             <ArrowLeft className="w-4 h-4" />

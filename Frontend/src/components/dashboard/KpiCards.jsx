@@ -92,7 +92,10 @@ const KpiCards = ({ kpis = [] }) => {
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
             </div>
-            <div className={`text-3xl font-bold tracking-tight mb-1 break-words ${config.value}`}>
+            <div
+              className={`text-3xl font-bold tracking-tight mb-1 truncate ${config.value}`}
+              title={kpi.value != null ? String(kpi.value) : undefined}
+            >
               {kpi.value ?? 'Not recorded'}
             </div>
             {kpi.change ? (

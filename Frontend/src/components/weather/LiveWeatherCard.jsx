@@ -137,7 +137,7 @@ export default function LiveWeatherCard({ className = '' }) {
                 {weather.windKph != null ? `${weather.windKph} km/h` : 'Not recorded'}
               </p>
             </div>
-            <div className="rounded-lg bg-slate-50 px-3 py-2 sm:col-span-1 col-span-2">
+            <div className="rounded-lg bg-slate-50 px-3 py-2">
               <p className="text-xs text-slate-500">Condition</p>
               <p className="text-sm font-semibold text-slate-900 leading-snug">
                 {weather.condition || 'Not recorded'}

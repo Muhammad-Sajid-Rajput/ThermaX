@@ -284,6 +284,26 @@ Unified light theme for both User and Admin
   border-top-color: #0f172a !important;
 }
 
+/* Reduced motion: no pulse, lift, smooth scroll, or looping animation
+   for people who ask their system for less motion. Loading spinners
+   become static; their text labels still say what is happening. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  *:hover {
+    transform: none !important;
+  }
+}
+
 /* ============================================
    Area Insights & Print-to-PDF Rules
    ============================================ */
@@ -401,8 +421,9 @@ Unified light theme for both User and Admin
     gap: 10px !important;
   }
 
-  .dossier-grid > div,
-  .print-grid-2 > div {
+  .dossier-grid > *,
+  .print-grid-2 > *,
+  .print-grid-5 > * {
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
@@ -461,5 +482,41 @@ Unified light theme for both User and Admin
   svg.recharts-surface text {
     fill: #475569 !important;
   }
-}
+  /* Every admin page prints as a document, not a screenshot of the app:
+     actions, form controls, and map controls are screen-only. */
+  button,
+  input,
+  select,
+  textarea,
+  .leaflet-control-container {
+    display: none !important;
+  }
 
+  /* Release fixed-height scroll panels and horizontal overflow so
+     nothing is clipped to one screenful on paper. */
+  [class*='overflow-y-auto'],
+  [class*='overflow-x-auto'],
+  [class*='overflow-auto'] {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  [class*='max-h-'] {
+    max-height: none !important;
+  }
+  table {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  /* Table headers repeat on every printed page; rows do not split. */
+  thead {
+    display: table-header-group !important;
+  }
+  tfoot {
+    display: table-footer-group !important;
+  }
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
