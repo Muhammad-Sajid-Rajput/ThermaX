@@ -1,9 +1,9 @@
 /**
  * Layout for authentication pages (login, signup).
- * Now supports full-screen split-screen designs.
- * Children components handle their own layout.
+ * Children handle their own split-screen layout. The page scrolls
+ * normally so short viewports never clip the form.
  */
 const AuthLayout = ({ children }) => {
-  return <div className="h-screen overflow-hidden font-sans">{children}</div>;
+  return <div className="min-h-dvh font-sans">{children}</div>;
 };
 export default AuthLayout;

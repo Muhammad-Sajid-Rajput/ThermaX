@@ -1,7 +1,15 @@
-import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { forgotPassword, resetPassword } from '../../services/api';
+import {
+  PASSWORD_POLICY_TEXT,
+  getMissingPasswordRequirements,
+  getPasswordChecks,
+  getPasswordStrength,
+  getPasswordStrengthLabel,
+  validatePassword,
+} from './passwordPolicy';
 import {
   Eye,
   EyeOff,
@@ -18,8 +26,86 @@ import {
   KeyRound,
   RefreshCw,
   ArrowLeft,
+  Check,
 } from 'lucide-react';
 
+
+const labelClass = 'block text-sm font-semibold text-slate-700 mb-1.5';
+const eyeButtonClass =
+  'absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 cursor-pointer';
+const disabledButtonClass =
+  'disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed';
+const fieldErrorClass = 'mt-1.5 text-sm text-red-700 font-semibold flex items-center gap-1.5';
+
+const inputClass = (hasError) =>
+  `w-full min-h-11 pl-10 pr-12 py-2.5 rounded-xl border text-base font-medium transition-colors outline-none ${
+    hasError
+      ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
+      : 'border-slate-300 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-white focus:bg-white'
+  }`;
+
+// Stated policy, live checklist and strength meter, shared by signup
+// and password reset so both show the same rules before submission.
+const PasswordGuidance = ({ password, idPrefix }) => {
+  const checks = getPasswordChecks(password);
+  const missing = getMissingPasswordRequirements(password);
+  const strength = getPasswordStrength(password);
+  const strengthLabel = getPasswordStrengthLabel(strength);
+  const barColor = strength <= 1 ? 'bg-red-500' : strength === 2 ? 'bg-amber-500' : 'bg-green-600';
+  const textColor = strength <= 1 ? 'text-red-700' : strength === 2 ? 'text-amber-700' : 'text-green-700';
+  return (
+    <div className="mt-2">
+      <p id={`${idPrefix}-hint`} className="text-sm text-slate-600">
+        {PASSWORD_POLICY_TEXT}
+      </p>
+      <ul className="mt-2 space-y-1" aria-label="Password requirements">
+        {checks.map((check) => (
+          <li
+            key={check.id}
+            className={`flex items-center gap-2 text-sm ${check.met ? 'text-green-700' : 'text-slate-600'}`}
+          >
+            {check.met ? (
+              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <span className="h-4 w-4 shrink-0 rounded-full border border-slate-400" aria-hidden="true" />
+            )}
+            <span>
+              {check.label}
+              <span className="sr-only">{check.met ? ' (met)' : ' (not met yet)'}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {password && (
+        <div className="mt-3">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-sm font-semibold text-slate-600">Password strength</span>
+            <span className={`text-sm font-bold ${textColor}`}>{strengthLabel}</span>
+          </div>
+          <div
+            role="meter"
+            aria-label="Password strength"
+            aria-valuemin={0}
+            aria-valuemax={5}
+            aria-valuenow={strength}
+            aria-valuetext={`${strengthLabel}, ${strength} of 5`}
+            className="w-full bg-slate-200 rounded-full h-2 overflow-hidden"
+          >
+            <div
+              className={`h-2 rounded-full transition-all duration-300 ${barColor}`}
+              style={{ width: `${(strength / 5) * 100}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-sm text-slate-600">
+            {missing.length > 0
+              ? `To make it stronger, add: ${missing.map((c) => c.label.toLowerCase()).join(', ')}.`
+              : 'This meets every requirement. A longer, less predictable password is stronger still.'}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const AuthPage = () => {
   const location = useLocation();
@@ -41,7 +127,7 @@ const AuthPage = () => {
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formErrors, setFormErrors] = useState({});
-  const [passwordStrength, setPasswordStrength] = useState(0);
+  const [loginError, setLoginError] = useState(null);
 
   // Email verification (OTP) state
   const [showOtpView, setShowOtpView] = useState(false);
@@ -65,13 +151,13 @@ const AuthPage = () => {
   const [showForgotNewPassword, setShowForgotNewPassword] = useState(false);
   const [isForgotLoading, setIsForgotLoading] = useState(false);
   const [forgotNotice, setForgotNotice] = useState(null);
+  const [forgotErrors, setForgotErrors] = useState({});
 
   const {
     login,
     signup,
     verifyEmailOtp,
     resendVerificationOtp,
-    isLoading,
     error,
     clearError,
     isAuthenticated,
@@ -95,18 +181,23 @@ const AuthPage = () => {
     }
   }, [isAuthenticated, user?.role, navigate, from]);
 
-  // Sync tab with route
+  // Sync tab with route. Only reset when the path actually changes:
+  // depending on `error` here wiped a fresh sign-in failure banner as
+  // soon as it appeared, returning silently to the login form.
+  const lastPathRef = useRef(location.pathname);
   useEffect(() => {
+    if (lastPathRef.current === location.pathname) return;
+    lastPathRef.current = location.pathname;
     setActiveTab(isSignupRoute ? 'signup' : 'login');
     setShowOtpView(false);
     setShowForgotView(false);
     setOtpNotice(null);
     setForgotNotice(null);
+    setForgotErrors({});
     setFormErrors({});
-    if (error) {
-      clearError?.();
-    }
-  }, [location.pathname, isSignupRoute, clearError, error]);
+    setLoginError(null);
+    clearError?.();
+  }, [location.pathname, isSignupRoute, clearError]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -115,36 +206,21 @@ const AuthPage = () => {
     setOtpNotice(null);
     setForgotNotice(null);
     setLoginSuccessNotice(null);
+    setLoginError(null);
     setFormErrors({});
+    setForgotErrors({});
     clearError?.();
     navigate(tab === 'login' ? '/login' : '/signup', { replace: true });
   };
 
-  // Password strength calculator
-  const calculatePasswordStrength = (password) => {
-    let strength = 0;
-    if (password.length >= 6) strength++;
-    if (password.length >= 10) strength++;
-    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) strength++;
-    if (/\d/.test(password)) strength++;
-    if (/[^a-zA-Z\d]/.test(password)) strength++;
-    return strength;
-  };
-
-  const getPasswordStrengthText = () => {
-    switch (passwordStrength) {
-      case 0:
-      case 1:
-        return { text: 'Weak', color: 'text-red-500', bg: 'bg-red-500' };
-      case 2:
-      case 3:
-        return { text: 'Medium', color: 'text-amber-500', bg: 'bg-amber-500' };
-      case 4:
-      case 5:
-        return { text: 'Strong', color: 'text-green-500', bg: 'bg-green-500' };
-      default:
-        return { text: '', color: '', bg: '' };
+  // A sleeping server (cold start) surfaces as a timeout or network
+  // error. Name that honestly instead of a raw axios message.
+  const describeRequestError = (message, fallback) => {
+    const text = String(message || '');
+    if (/network|timeout|timed out|failed to fetch|econnaborted|502|503|504/i.test(text)) {
+      return 'We could not reach the server. It may be waking up after a period of inactivity. Please wait a moment and try again.';
     }
+    return text || fallback;
   };
 
   // Login handlers
@@ -156,6 +232,9 @@ const AuthPage = () => {
     }
     if (loginSuccessNotice) {
       setLoginSuccessNotice(null);
+    }
+    if (loginError) {
+      setLoginError(null);
     }
   };
 
@@ -173,10 +252,11 @@ const AuthPage = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
+  const submitLogin = async () => {
     if (!validateLogin()) return;
     setLoginSuccessNotice(null);
+    setLoginError(null);
+    clearError?.();
     setIsSubmittingLogin(true);
     try {
       const result = await login(loginData);
@@ -202,21 +282,29 @@ const AuthPage = () => {
           type: 'info',
           text: 'Your email is not verified yet. Please enter the 6-digit verification code sent to your email.',
         });
+      } else {
+        // Never return silently: every failure shows a visible error.
+        setLoginError(describeRequestError(result.error, 'Sign in failed. Please try again.'));
       }
+    } catch (err) {
+      setLoginError(describeRequestError(err?.message, 'Sign in failed. Please try again.'));
     } finally {
       setIsSubmittingLogin(false);
     }
   };
 
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    await submitLogin();
+  };
+
   // Signup handlers
   const handleSignupChange = (e) => {
     const { name, value } = e.target;
+    if (loginError) setLoginError(null);
     setSignupData(prev => ({ ...prev, [name]: value }));
     if (formErrors[name]) {
       setFormErrors(prev => ({ ...prev, [name]: '' }));
-    }
-    if (name === 'password') {
-      setPasswordStrength(calculatePasswordStrength(value));
     }
   };
 
@@ -232,10 +320,9 @@ const AuthPage = () => {
     } else if (!/\S+@\S+\.\S+/.test(signupData.email)) {
       errors.email = 'Please enter a valid email';
     }
-    if (!signupData.password) {
-      errors.password = 'Password is required';
-    } else if (signupData.password.length < 6) {
-      errors.password = 'Password must be at least 6 characters';
+    const passwordError = validatePassword(signupData.password);
+    if (passwordError) {
+      errors.password = passwordError;
     }
     if (!signupData.confirmPassword) {
       errors.confirmPassword = 'Please confirm your password';
@@ -268,7 +355,11 @@ const AuthPage = () => {
             text: result.message || 'Account created! Enter the 6-digit verification code sent to your email.',
           });
         }
+      } else {
+        setLoginError(describeRequestError(result.error, 'Sign up failed. Please try again.'));
       }
+    } catch (err) {
+      setLoginError(describeRequestError(err?.message, 'Sign up failed. Please try again.'));
     } finally {
       setIsSubmittingSignup(false);
     }
@@ -294,7 +385,12 @@ const AuthPage = () => {
     }
     setIsVerifyingOtp(true);
     setOtpNotice(null);
-    const result = await verifyEmailOtp(targetEmail, otpCode.trim());
+    let result;
+    try {
+      result = await verifyEmailOtp(targetEmail, otpCode.trim());
+    } catch (err) {
+      result = { success: false, error: describeRequestError(err?.message, 'Verification failed. Please try again.') };
+    }
     setIsVerifyingOtp(false);
     if (result.success) {
       if (typeof window !== 'undefined') {
@@ -307,7 +403,7 @@ const AuthPage = () => {
       setLoginSuccessNotice('Email verified successfully! Please enter your password to sign in.');
       navigate('/login', { replace: true });
     } else {
-      setOtpNotice({ type: 'error', text: result.error || 'Invalid or expired OTP code.' });
+      setOtpNotice({ type: 'error', text: describeRequestError(result.error, 'Invalid or expired OTP code.') });
     }
   };
 
@@ -326,7 +422,12 @@ const AuthPage = () => {
     }
     setIsResendingOtp(true);
     setOtpNotice({ type: 'info', text: 'Resending verification code...' });
-    const result = await resendVerificationOtp(targetEmail);
+    let result;
+    try {
+      result = await resendVerificationOtp(targetEmail);
+    } catch (err) {
+      result = { success: false, error: describeRequestError(err?.message, 'Failed to resend code.') };
+    }
     setIsResendingOtp(false);
     if (result.success) {
       setOtpNotice({ type: 'success', text: result.message || 'Verification code resent to your email.' });
@@ -355,21 +456,23 @@ const AuthPage = () => {
       setIsForgotLoading(false);
       setForgotNotice({
         type: 'error',
-        text: err?.response?.data?.message || err?.message || 'Failed to send reset code.',
+        text: describeRequestError(err?.response?.data?.message || err?.message, 'Failed to send reset code.'),
       });
     }
   };
 
   const handleForgotSubmitReset = async (e) => {
     e.preventDefault();
+    const errors = {};
     if (!forgotOtp || forgotOtp.trim().length !== 6) {
-      setForgotNotice({ type: 'error', text: 'Please enter the 6-digit code.' });
-      return;
+      errors.otp = 'Please enter the 6-digit code.';
     }
-    if (!forgotNewPassword || forgotNewPassword.length < 8) {
-      setForgotNotice({ type: 'error', text: 'Password must be at least 8 characters long.' });
-      return;
+    const passwordError = validatePassword(forgotNewPassword);
+    if (passwordError) {
+      errors.password = passwordError;
     }
+    setForgotErrors(errors);
+    if (Object.keys(errors).length > 0) return;
     setIsForgotLoading(true);
     setForgotNotice(null);
     try {
@@ -377,21 +480,25 @@ const AuthPage = () => {
       setIsForgotLoading(false);
       setShowForgotView(false);
       setForgotStep(1);
-      setOtpNotice({
-        type: 'success',
-        text: res.message || 'Password reset successfully! You can now log in.',
-      });
+      setForgotOtp('');
+      setForgotNewPassword('');
+      setForgotErrors({});
       setActiveTab('login');
+      setLoginData({ email: forgotEmail, password: '' });
+      // Visible confirmation on the login view it returns to.
+      setLoginSuccessNotice(res.message || 'Password reset successfully. You can now log in with your new password.');
     } catch (err) {
       setIsForgotLoading(false);
       setForgotNotice({
         type: 'error',
-        text: err?.response?.data?.message || err?.message || 'Failed to reset password.',
+        text: describeRequestError(
+          err?.response?.data?.message || err?.message,
+          'Failed to reset password.'
+        ),
       });
     }
   };
 
-  const strength = getPasswordStrengthText();
 
   // Feature cards data
   const features = [
@@ -412,199 +519,197 @@ const AuthPage = () => {
     }
   ];
 
+  const heading = showOtpView
+    ? 'Verify your email'
+    : showForgotView
+      ? forgotStep === 1
+        ? 'Reset your password'
+        : 'Enter reset code'
+      : activeTab === 'login'
+        ? 'Welcome back'
+        : 'Create your account';
+  const subheading = showOtpView
+    ? 'Enter the 6-digit code sent to your email'
+    : showForgotView
+      ? forgotStep === 1
+        ? 'Enter your account email to receive a 6-digit recovery code'
+        : 'Enter the code and choose a new password'
+      : activeTab === 'login'
+        ? 'Sign in to report heat and view hotspots'
+        : 'Create an account to report heat in your neighbourhood';
+
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row overflow-hidden bg-white">
-      {/* Left Side - Brand Identity */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-[55%] relative overflow-hidden bg-slate-900 lg:fixed lg:left-0 lg:top-0 lg:bottom-0">
-        {/* Animated Mesh Gradient Background */}
-        <div className="absolute inset-0 overflow-hidden">
-          {/* Primary gradient orb */}
-          <div className="absolute top-[-10%] left-[-10%] w-[80%] h-[80%] bg-emerald-600/30 rounded-full blur-[120px] animate-pulse-slow" />
-          {/* Secondary gradient orb */}
-          <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-green-500/20 rounded-full blur-[100px] animate-pulse-slow" style={{ animationDelay: '2s' }} />
-          {/* Accent glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50%] h-[50%] bg-teal-500/10 rounded-full blur-[150px]" />
-        </div>
-
-        {/* Wave Graphic */}
-        <div className="absolute bottom-0 left-0 right-0 h-64 opacity-20">
-          <svg
-            viewBox="0 0 1440 320"
-            className="absolute bottom-0 w-full h-full"
-            preserveAspectRatio="none"
+    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white">
+      {/* Left side: flat, static brand panel */}
+      <div className="hidden lg:flex lg:w-1/2 xl:w-[55%] bg-slate-900">
+        <div className="flex flex-col justify-between gap-10 p-12 xl:p-16 w-full">
+          <Link
+            to="/"
+            aria-label="ThermaX home"
+            className="flex items-center gap-3 self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
           >
-            <defs>
-              <linearGradient id="waveGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#059669" stopOpacity="0.8" />
-                <stop offset="50%" stopColor="#10b981" stopOpacity="0.6" />
-                <stop offset="100%" stopColor="#14b8a6" stopOpacity="0.4" />
-              </linearGradient>
-            </defs>
-            <path
-              fill="url(#waveGradient)"
-              d="M0,192L48,197.3C96,203,192,213,288,229.3C384,245,480,267,576,250.7C672,235,768,181,864,181.3C960,181,1056,235,1152,234.7C1248,235,1344,181,1392,154.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
-            />
-          </svg>
-        </div>
-
-        {/* Content */}
-        <div className="relative z-10 flex flex-col justify-between p-12 pb-20 xl:p-16 xl:pb-32 w-full h-full">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-linear-to-br from-green-500 to-emerald-400 rounded-xl flex items-center justify-center shadow-lg shadow-green-500/25">
-              <Flame className="w-7 h-7 text-white" />
-            </div>
+            <span className="w-12 h-12 bg-green-600 rounded-xl flex items-center justify-center">
+              <Flame className="w-7 h-7 text-white" aria-hidden="true" />
+            </span>
             <span className="text-2xl font-bold text-white tracking-tight">ThermaX</span>
-          </div>
+          </Link>
 
-          {/* Headline Section */}
           <div className="max-w-md">
-            <h1 className="text-4xl xl:text-5xl font-bold text-white leading-tight mb-6">
+            <p className="text-4xl xl:text-5xl font-bold text-white leading-tight mb-6">
               Know where the heat{' '}
-              <span className="text-green-400">
-                hits hardest
-              </span>
-            </h1>
+              <span className="text-green-400">hits hardest</span>
+            </p>
             <p className="text-slate-300 text-lg leading-relaxed">
               Citizen reports, satellite temperature and weather data, turned into a map and a briefing officials can act on.
             </p>
           </div>
 
-          {/* Feature Icons */}
-          <div className="grid grid-cols-1 gap-4 max-w-sm">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-4 p-4 rounded-xl bg-white/5 backdrop-blur-sm border border-white/10 hover:bg-white/10 transition-all hover:translate-x-1 duration-300"
+          <ul className="grid grid-cols-1 gap-4 max-w-sm">
+            {features.map((feature) => (
+              <li
+                key={feature.title}
+                className="flex items-center gap-4 p-4 rounded-xl bg-slate-800 border border-slate-700"
               >
-                <div className="w-12 h-12 rounded-lg bg-linear-to-br from-green-500/20 to-emerald-500/20 flex items-center justify-center border border-white/10 group-hover:from-green-500/30 group-hover:to-emerald-500/30">
-                  <feature.icon className="w-6 h-6 text-green-400" />
-                </div>
-                <div>
-                  <h3 className="text-white font-semibold text-sm">{feature.title}</h3>
-                  <p className="text-slate-400 text-xs">{feature.description}</p>
-                </div>
-              </div>
+                <span className="w-12 h-12 shrink-0 rounded-lg bg-slate-700 flex items-center justify-center">
+                  <feature.icon className="w-6 h-6 text-green-400" aria-hidden="true" />
+                </span>
+                <span>
+                  <span className="block text-white font-semibold text-sm">{feature.title}</span>
+                  <span className="block text-slate-300 text-sm">{feature.description}</span>
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </div>
 
-      {/* Right Side - Authentication */}
-      <div className="w-full lg:w-1/2 xl:w-[45%] lg:ml-[50%] xl:ml-[55%] bg-white flex flex-col min-h-dvh">
-        {/* Mobile Header - Only visible on mobile */}
-        <div className="lg:hidden flex items-center justify-center gap-3 p-4 border-b border-slate-100 bg-slate-50/50">
-          <div className="w-10 h-10 bg-linear-to-br from-green-600 to-emerald-500 rounded-lg flex items-center justify-center shadow-sm">
-            <Flame className="w-5 h-5 text-white" />
-          </div>
-          <span className="text-xl font-bold text-slate-900 tracking-tight">ThermaX</span>
+      {/* Right side: authentication form */}
+      <div className="w-full lg:w-1/2 xl:w-[45%] bg-white flex flex-col">
+        <div className="lg:hidden flex items-center justify-center p-4 border-b border-slate-200">
+          <Link
+            to="/"
+            aria-label="ThermaX home"
+            className="flex min-h-11 items-center gap-3 rounded-xl px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+          >
+            <span className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center">
+              <Flame className="w-5 h-5 text-white" aria-hidden="true" />
+            </span>
+            <span className="text-xl font-bold text-slate-900 tracking-tight">ThermaX</span>
+          </Link>
         </div>
 
-
-        {/* Tab Navigation Header */}
-        <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-100 py-3 lg:py-4 shrink-0">
-          <div className="flex justify-center">
-            <div className="inline-flex p-1 bg-slate-100 rounded-2xl border border-slate-200 shadow-sm">
-              <button
-                onClick={() => handleTabChange('login')}
-                aria-pressed={activeTab === 'login'}
-                className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === 'login'
-                  ? 'bg-white text-slate-900 shadow-sm scale-[1.02]'
-                  : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+        <main className="flex-1 flex flex-col justify-center px-6 py-8 sm:px-10">
+          <div className="w-full max-w-md mx-auto">
+            {/* Login / Sign Up links, close to the form they switch */}
+            <nav aria-label="Account" className="flex justify-center mb-6">
+              <div className="inline-flex p-1 bg-slate-100 rounded-2xl border border-slate-200">
+                <Link
+                  to="/login"
+                  aria-current={activeTab === 'login' && !showForgotView && !showOtpView ? 'page' : undefined}
+                  onClick={(e) => { e.preventDefault(); handleTabChange('login'); }}
+                  className={`flex min-h-11 items-center px-8 rounded-xl text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                    activeTab === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-800'
                   }`}
-              >
-                Log In
-              </button>
-              <button
-                onClick={() => handleTabChange('signup')}
-                aria-pressed={activeTab === 'signup'}
-                className={`px-8 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${activeTab === 'signup'
-                  ? 'bg-white text-slate-900 shadow-sm scale-[1.02]'
-                  : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
-                  }`}
-              >
-                Sign Up
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Auth Content */}
-        <div className="flex-1 flex flex-col justify-center px-6 sm:px-12 lg:px-16 xl:px-20 pt-1 pb-6 lg:pt-2 lg:pb-8 overflow-y-auto">
-
-          {/* Heading */}
-          <div className={`text-center ${activeTab === 'signup' ? 'mb-2' : 'mb-6'}`}>
-            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 tracking-tight">
-              {activeTab === 'login' ? 'Welcome back' : 'Create your account'}
-            </h2>
-            <p className="text-slate-500 text-sm font-medium">
-              {activeTab === 'login'
-                ? 'Sign in to report heat and view hotspots'
-                : 'Create an account to report heat in your neighbourhood'}
-            </p>
-          </div>
-
-          {/* Success Alert */}
-          {loginSuccessNotice && !showOtpView && !showForgotView && activeTab === 'login' && (
-            <div className="mb-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center gap-3 animate-fade-in duration-300">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
-              <p className="text-sm font-semibold text-emerald-800">{loginSuccessNotice}</p>
-            </div>
-          )}
-
-          {/* Error Alert */}
-          {error && !showOtpView && (
-            <div className="mb-4 bg-red-50 border border-red-100 rounded-2xl p-3 flex flex-col gap-2 animate-fade-in duration-300">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center shrink-0">
-                  <AlertCircle className="h-5 w-5 text-red-600" />
-                </div>
-                <p className="text-sm font-bold text-red-800">{error}</p>
-              </div>
-              {/verify/i.test(error) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const emailToVerify = loginData.email || signupData.email;
-                    setVerificationEmail(emailToVerify);
-                    if (typeof window !== 'undefined' && emailToVerify) {
-                      sessionStorage.setItem('thermax_verify_email', emailToVerify);
-                    }
-                    setShowOtpView(true);
-                  }}
-                  className="self-start ml-11 text-xs font-bold text-green-700 hover:text-green-800 underline cursor-pointer"
                 >
-                  Enter verification code &rarr;
-                </button>
-              )}
+                  Login
+                </Link>
+                <Link
+                  to="/signup"
+                  aria-current={activeTab === 'signup' && !showForgotView && !showOtpView ? 'page' : undefined}
+                  onClick={(e) => { e.preventDefault(); handleTabChange('signup'); }}
+                  className={`flex min-h-11 items-center px-8 rounded-xl text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 ${
+                    activeTab === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                  }`}
+                >
+                  Sign Up
+                </Link>
+              </div>
+            </nav>
+
+            <div className="text-center mb-6">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 tracking-tight">
+                {heading}
+              </h1>
+              <p className="text-slate-600 text-sm font-medium">{subheading}</p>
             </div>
-          )}
+
+            {loginSuccessNotice && !showOtpView && !showForgotView && activeTab === 'login' && (
+              <div role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center gap-3">
+                <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" aria-hidden="true" />
+                <p className="text-sm font-semibold text-emerald-800">{loginSuccessNotice}</p>
+              </div>
+            )}
+
+            {loginError && !showOtpView && !showForgotView && (
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-2xl p-3">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-red-800">{loginError}</p>
+                </div>
+                {activeTab === 'login' && (
+                  <button
+                    type="button"
+                    onClick={submitLogin}
+                    disabled={isSubmittingLogin}
+                    className={`mt-2 ml-8 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-green-700 underline hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 cursor-pointer ${disabledButtonClass}`}
+                  >
+                    Try signing in again
+                  </button>
+                )}
+              </div>
+            )}
+
+            {error && !loginError && !showOtpView && !showForgotView && (
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-2xl p-3 flex flex-col gap-2">
+                <div className="flex items-center gap-3">
+                  <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-red-800">{error}</p>
+                </div>
+                {/verify/i.test(error) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const emailToVerify = loginData.email || signupData.email;
+                      setVerificationEmail(emailToVerify);
+                      if (typeof window !== 'undefined' && emailToVerify) {
+                        sessionStorage.setItem('thermax_verify_email', emailToVerify);
+                      }
+                      setShowOtpView(true);
+                    }}
+                    className="self-start ml-8 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-green-700 hover:text-green-800 underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                  >
+                    Enter verification code
+                  </button>
+                )}
+              </div>
+            )}
 
           {/* OTP Verification Form */}
           {showOtpView ? (
-            <div className="space-y-4 animate-fade-in duration-300">
+            <div className="space-y-4">
               <div className="text-center pb-1">
                 <div className="w-12 h-12 mx-auto mb-2 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100 shadow-sm">
                   <KeyRound className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900">Verify Your Email</h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  Enter the 6-digit code sent to <span className="font-semibold text-slate-800">{verificationEmail || 'your email'}</span>
+                <p className="text-sm text-slate-600">
+                  Code sent to <span className="font-semibold text-slate-800">{verificationEmail || 'your email'}</span>
                 </p>
               </div>
 
               {otpNotice && (
-                <div className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+                <div
+                  role={otpNotice.type === 'error' ? 'alert' : 'status'}
+                  className={`p-3 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
                   otpNotice.type === 'error'
                     ? 'bg-red-50 text-red-800 border-red-200'
                     : otpNotice.type === 'success'
                     ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : 'bg-blue-50 text-blue-800 border-blue-200'
+                    : 'bg-slate-50 text-slate-800 border-slate-300'
                 }`}>
                   {otpNotice.type === 'error' ? (
-                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
                   ) : (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" aria-hidden="true" />
                   )}
                   <span>{otpNotice.text}</span>
                 </div>
@@ -613,7 +718,7 @@ const AuthPage = () => {
               <form onSubmit={handleVerifyOtpSubmit} className="space-y-3">
                 {!verificationEmail && (
                   <div>
-                    <label htmlFor="otp-email-input" className="block text-[10px] font-bold text-slate-700 mb-1 px-1 uppercase tracking-wider opacity-70">
+                    <label htmlFor="otp-email-input" className={labelClass}>
                       Email Address
                     </label>
                     <div className="relative group">
@@ -630,7 +735,8 @@ const AuthPage = () => {
                           }
                         }}
                         placeholder="you@example.com"
-                        className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/40 focus:bg-white outline-none text-sm font-medium"
+                        autoComplete="email"
+                        className={inputClass(false)}
                         required
                       />
                     </div>
@@ -638,7 +744,7 @@ const AuthPage = () => {
                 )}
 
                 <div>
-                  <label htmlFor="otp-input" className="block text-[10px] font-bold text-slate-700 mb-1 px-1 uppercase tracking-wider opacity-70">
+                  <label htmlFor="otp-input" className={labelClass}>
                     6-Digit Verification Code
                   </label>
                   <input
@@ -648,15 +754,19 @@ const AuthPage = () => {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                     placeholder="123456"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="one-time-code"
                     autoFocus
-                    className="w-full text-center tracking-[0.4em] text-2xl font-mono py-2.5 rounded-xl border border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/40 focus:bg-white outline-none font-bold"
+                    className="w-full min-h-11 text-center tracking-[0.4em] text-2xl font-mono py-2.5 rounded-xl border border-slate-300 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-white outline-none font-bold"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isVerifyingOtp || otpCode.length !== 6}
-                  className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-green-600/20 hover:shadow-green-600/30 transition-all flex items-center justify-center disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                  aria-busy={isVerifyingOtp}
+                  className="w-full min-h-11 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-600/30"
                 >
                   {isVerifyingOtp ? (
                     <span className="flex items-center gap-2">
@@ -664,17 +774,17 @@ const AuthPage = () => {
                       Verifying...
                     </span>
                   ) : (
-                    'Verify & Continue to Log In'
+                    'Verify and continue to Login'
                   )}
                 </button>
               </form>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-sm">
                 <button
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isResendingOtp}
-                  className="text-green-600 hover:text-green-700 font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-11 items-center px-2 rounded-lg text-green-700 hover:text-green-800 font-semibold gap-1.5 disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isResendingOtp ? 'animate-spin' : ''}`} />
                   Resend code
@@ -683,43 +793,39 @@ const AuthPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowOtpView(false)}
-                  className="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1 cursor-pointer"
+                  className="inline-flex min-h-11 items-center px-2 rounded-lg text-slate-600 hover:text-slate-800 font-semibold gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  Back to {activeTab === 'signup' ? 'Sign Up' : 'Log In'}
+                  Back to {activeTab === 'signup' ? 'Sign Up' : 'Login'}
                 </button>
               </div>
             </div>
           ) : showForgotView ? (
-            <div className="space-y-4 animate-fade-in">
+            <div className="space-y-4">
               <div className="text-center pb-1">
                 <div className="w-12 h-12 mx-auto mb-2 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shadow-sm">
                   <KeyRound className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900">
-                  {forgotStep === 1 ? 'Reset Your Password' : 'Enter Reset Code'}
-                </h3>
-                <p className="text-xs text-slate-500 mt-1">
-                  {forgotStep === 1
-                    ? 'Enter your account email to receive a 6-digit recovery code.'
-                    : `Enter the 6-digit code sent to ${forgotEmail} and choose a new password.`}
+                <p className="text-sm text-slate-600">
+                  {forgotStep === 2 ? `Code sent to ${forgotEmail}.` : 'We will email you a 6-digit recovery code.'}
                 </p>
               </div>
 
               {forgotNotice && (
                 <div
-                  className={`p-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+                  role={forgotNotice.type === 'error' ? 'alert' : 'status'}
+                  className={`p-3 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
                     forgotNotice.type === 'error'
                       ? 'bg-red-50 text-red-800 border-red-200'
                       : forgotNotice.type === 'success'
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                      : 'bg-blue-50 text-blue-800 border-blue-200'
+                      : 'bg-slate-50 text-slate-800 border-slate-300'
                   }`}
                 >
                   {forgotNotice.type === 'error' ? (
-                    <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
                   ) : (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" aria-hidden="true" />
                   )}
                   <span>{forgotNotice.text}</span>
                 </div>
@@ -728,7 +834,7 @@ const AuthPage = () => {
               {forgotStep === 1 ? (
                 <form onSubmit={handleForgotSubmitEmail} className="space-y-3">
                   <div>
-                    <label htmlFor="forgot-email" className="block text-[10px] font-bold text-slate-700 mb-1 px-1 uppercase tracking-wider opacity-70">
+                    <label htmlFor="forgot-email" className={labelClass}>
                       Email address
                     </label>
                     <div className="relative group">
@@ -739,15 +845,17 @@ const AuthPage = () => {
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         placeholder="you@example.com"
+                        autoComplete="email"
                         required
-                        className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white outline-none text-sm font-medium"
+                        className={inputClass(false)}
                       />
                     </div>
                   </div>
                   <button
                     type="submit"
                     disabled={isForgotLoading || !forgotEmail}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-green-600/20 hover:shadow-green-600/30 transition-all flex items-center justify-center disabled:opacity-60 cursor-pointer text-sm"
+                    aria-busy={isForgotLoading}
+                    className="w-full min-h-11 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-600/30"
                   >
                     {isForgotLoading ? (
                       <span className="flex items-center gap-2">
@@ -762,7 +870,7 @@ const AuthPage = () => {
               ) : (
                 <form onSubmit={handleForgotSubmitReset} className="space-y-3">
                   <div>
-                    <label htmlFor="forgot-otp" className="block text-[10px] font-bold text-slate-700 mb-1 px-1 uppercase tracking-wider opacity-70">
+                    <label htmlFor="forgot-otp" className={labelClass}>
                       6-Digit Code
                     </label>
                     <input
@@ -770,15 +878,25 @@ const AuthPage = () => {
                       type="text"
                       maxLength={6}
                       value={forgotOtp}
-                      onChange={(e) => setForgotOtp(e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) => { setForgotOtp(e.target.value.replace(/\D/g, '')); if (forgotErrors.otp) setForgotErrors((prev) => ({ ...prev, otp: '' })); }}
                       placeholder="123456"
-                      autoFocus
-                      className="w-full text-center tracking-[0.4em] text-2xl font-mono py-2 rounded-xl border border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/40 focus:bg-white outline-none font-bold"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="one-time-code"
+                      aria-invalid={!!forgotErrors.otp}
+                      aria-describedby={forgotErrors.otp ? 'forgot-otp-error' : undefined}
+                      className="w-full min-h-11 text-center tracking-[0.4em] text-2xl font-mono py-2.5 rounded-xl border border-slate-300 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-white outline-none font-bold"
                     />
+                    {forgotErrors.otp && (
+                      <p id="forgot-otp-error" className={fieldErrorClass} role="alert">
+                        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {forgotErrors.otp}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label htmlFor="forgot-new-password" className="block text-[10px] font-bold text-slate-700 mb-1 px-1 uppercase tracking-wider opacity-70">
-                      New Password (min 8 chars)
+                    <label htmlFor="forgot-new-password" className={labelClass}>
+                      New password
                     </label>
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-green-600 transition-colors" />
@@ -786,24 +904,37 @@ const AuthPage = () => {
                         id="forgot-new-password"
                         type={showForgotNewPassword ? 'text' : 'password'}
                         value={forgotNewPassword}
-                        onChange={(e) => setForgotNewPassword(e.target.value)}
-                        placeholder="••••••••"
+                        onChange={(e) => { setForgotNewPassword(e.target.value); if (forgotErrors.password) setForgotErrors((prev) => ({ ...prev, password: '' })); }}
+                        placeholder="Enter a new password"
+                        autoComplete="new-password"
+                        aria-invalid={!!forgotErrors.password}
+                        aria-describedby={forgotErrors.password ? 'forgot-new-password-hint forgot-new-password-error' : 'forgot-new-password-hint'}
                         required
-                        className="w-full pl-10 pr-10 py-2 rounded-xl border border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white outline-none text-sm font-medium"
+                        className={inputClass(!!forgotErrors.password)}
                       />
                       <button
                         type="button"
                         onClick={() => setShowForgotNewPassword(!showForgotNewPassword)}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        aria-pressed={showForgotNewPassword}
+                        aria-label={showForgotNewPassword ? 'Hide new password' : 'Show new password'}
+                        className={eyeButtonClass}
                       >
-                        {showForgotNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showForgotNewPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                       </button>
                     </div>
+                    <PasswordGuidance password={forgotNewPassword} idPrefix="forgot-new-password" />
+                    {forgotErrors.password && (
+                      <p id="forgot-new-password-error" className={fieldErrorClass} role="alert">
+                        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {forgotErrors.password}
+                      </p>
+                    )}
                   </div>
                   <button
                     type="submit"
-                    disabled={isForgotLoading || forgotOtp.length !== 6 || forgotNewPassword.length < 8}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-green-600/20 hover:shadow-green-600/30 transition-all flex items-center justify-center disabled:opacity-60 cursor-pointer text-sm"
+                    disabled={isForgotLoading || forgotOtp.length !== 6 || validatePassword(forgotNewPassword) !== ''}
+                    aria-busy={isForgotLoading}
+                    className="w-full min-h-11 bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-600/30"
                   >
                     {isForgotLoading ? (
                       <span className="flex items-center gap-2">
@@ -817,23 +948,23 @@ const AuthPage = () => {
                 </form>
               )}
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 text-sm">
                 {forgotStep === 2 && (
                   <button
                     type="button"
                     onClick={() => { setForgotStep(1); setForgotNotice(null); }}
-                    className="text-green-600 hover:text-green-700 font-semibold cursor-pointer"
+                    className="inline-flex min-h-11 items-center px-2 rounded-lg text-green-700 hover:text-green-800 font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                   >
-                    Change Email
+                    Change email
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => { setShowForgotView(false); setForgotStep(1); setForgotNotice(null); }}
-                  className="text-slate-500 hover:text-slate-800 font-semibold flex items-center gap-1 cursor-pointer ml-auto"
+                  className="inline-flex min-h-11 items-center px-2 rounded-lg text-slate-600 hover:text-slate-800 font-semibold gap-1 cursor-pointer ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  Back to Log In
+                  Back to Login
                 </button>
               </div>
             </div>
@@ -841,10 +972,10 @@ const AuthPage = () => {
             <>
               {/* Login Form */}
               {activeTab === 'login' && (
-                <form onSubmit={handleLoginSubmit} className="space-y-4 animate-fade-in">
+                <form onSubmit={handleLoginSubmit} className="space-y-4">
                   {/* Email Field */}
                   <div>
-                    <label htmlFor="login-email" className="block text-[10px] font-bold text-slate-700 mb-0.5 px-1 uppercase tracking-wider opacity-70">
+                    <label htmlFor="login-email" className={labelClass}>
                       Email address
                     </label>
                     <div className="relative group">
@@ -858,16 +989,14 @@ const AuthPage = () => {
                         placeholder="you@example.com"
                         autoComplete="email"
                         aria-invalid={!!formErrors.email}
+                      aria-describedby={formErrors.email ? 'signup-email-error' : undefined}
                         aria-describedby={formErrors.email ? 'login-email-error' : undefined}
-                        className={`w-full pl-10 pr-4 py-2 rounded-xl border text-sm font-medium transition-all outline-none ${formErrors.email
-                          ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                          : 'border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white'
-                          }`}
+                        className={inputClass(!!formErrors.email)}
                       />
                     </div>
                     {formErrors.email && (
-                      <p id="login-email-error" className="mt-2 text-xs text-red-600 font-bold flex items-center gap-1.5 px-1" role="alert">
-                        <AlertCircle className="h-3.5 w-3.5" />
+                      <p id="login-email-error" className={fieldErrorClass} role="alert">
+                        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {formErrors.email}
                       </p>
                     )}
@@ -875,8 +1004,8 @@ const AuthPage = () => {
 
                   {/* Password Field */}
                   <div>
-                    <div className="flex items-center justify-between mb-2 px-1">
-                      <label htmlFor="login-password" className="block text-[10px] font-bold text-slate-700 mb-0.5 px-1 uppercase tracking-wider opacity-70">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="login-password" className={labelClass}>
                         Password
                       </label>
                       <button
@@ -888,7 +1017,7 @@ const AuthPage = () => {
                           setShowForgotView(true);
                           setShowOtpView(false);
                         }}
-                        className="text-xs font-bold text-green-600 hover:text-green-700 transition-colors cursor-pointer"
+                        className="inline-flex min-h-11 items-center px-2 -mr-2 rounded-lg text-sm font-bold text-green-700 hover:text-green-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
                       >
                         Forgot password?
                       </button>
@@ -896,31 +1025,30 @@ const AuthPage = () => {
                     <div className="relative group">
                       <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-green-600 transition-colors" />
                       <input
+                        id="login-password"
                         type={showLoginPassword ? 'text' : 'password'}
                         name="password"
                         value={loginData.password}
                         onChange={handleLoginChange}
-                        placeholder="••••••••"
+                        placeholder="Enter your password"
                         autoComplete="current-password"
                         aria-invalid={!!formErrors.password}
                         aria-describedby={formErrors.password ? 'login-password-error' : undefined}
-                        className={`w-full pl-10 pr-10 py-2 rounded-xl border text-sm font-medium transition-all outline-none ${formErrors.password
-                          ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                          : 'border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white'
-                          }`}
+                        className={inputClass(!!formErrors.password)}
                       />
                       <button
                         type="button"
                         onClick={() => setShowLoginPassword(!showLoginPassword)}
+                        aria-pressed={showLoginPassword}
                         aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                        className={eyeButtonClass}
                       >
-                        {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        {showLoginPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                       </button>
                     </div>
                     {formErrors.password && (
-                      <p id="login-password-error" className="mt-2 text-xs text-red-600 font-bold flex items-center gap-1.5 px-1" role="alert">
-                        <AlertCircle className="h-3.5 w-3.5" />
+                      <p id="login-password-error" className={fieldErrorClass} role="alert">
+                        <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {formErrors.password}
                       </p>
                     )}
@@ -931,7 +1059,7 @@ const AuthPage = () => {
                     type="submit"
                     disabled={isSubmittingLogin}
                     aria-busy={isSubmittingLogin}
-                    className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-green-600/20 hover:shadow-green-600/30 transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed transform active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-green-600/20 cursor-pointer"
+                    className="w-full min-h-11 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-600/30 cursor-pointer"
                   >
                     {isSubmittingLogin ? (
                       <span className="flex items-center gap-2">
@@ -942,17 +1070,21 @@ const AuthPage = () => {
                       'Sign In'
                     )}
                   </button>
-
+                  {isSubmittingLogin && (
+                    <p role="status" className="text-sm text-slate-600 text-center">
+                      Contacting the server. This can take a little longer if it is waking up.
+                    </p>
+                  )}
                 </form>
               )}
 
           {/* Signup Form */}
           {activeTab === 'signup' && (
-            <form onSubmit={handleSignupSubmit} className="space-y-2.5 animate-fade-in duration-500">
-              <div className="space-y-2">
+            <form onSubmit={handleSignupSubmit} className="space-y-4">
+              <div className="space-y-4">
                 {/* Name Field */}
                 <div>
-                  <label htmlFor="signup-name" className="block text-[10px] font-bold text-slate-700 mb-0.5 px-1 uppercase tracking-wider opacity-70">
+                  <label htmlFor="signup-name" className={labelClass}>
                     Full name
                   </label>
                   <div className="relative group">
@@ -966,17 +1098,21 @@ const AuthPage = () => {
                       placeholder="John Doe"
                       autoComplete="name"
                       aria-invalid={!!formErrors.name}
-                      className={`w-full pl-10 pr-4 py-2 rounded-xl border text-sm font-medium transition-all outline-none ${formErrors.name
-                        ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white'
-                        }`}
+                      aria-describedby={formErrors.name ? 'signup-name-error' : undefined}
+                      className={inputClass(!!formErrors.name)}
                     />
                   </div>
+                  {formErrors.name && (
+                    <p id="signup-name-error" className={fieldErrorClass} role="alert">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {formErrors.name}
+                    </p>
+                  )}
                 </div>
 
                 {/* Email Field */}
                 <div>
-                  <label htmlFor="signup-email" className="block text-[10px] font-bold text-slate-700 mb-0.5 px-1 uppercase tracking-wider opacity-70">
+                  <label htmlFor="signup-email" className={labelClass}>
                     Email address
                   </label>
                   <div className="relative group">
@@ -990,17 +1126,20 @@ const AuthPage = () => {
                       placeholder="you@example.com"
                       autoComplete="email"
                       aria-invalid={!!formErrors.email}
-                      className={`w-full pl-10 pr-4 py-2 rounded-xl border text-sm font-medium transition-all outline-none ${formErrors.email
-                        ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white'
-                        }`}
+                      className={inputClass(!!formErrors.email)}
                     />
                   </div>
+                  {formErrors.email && (
+                    <p id="signup-email-error" className={fieldErrorClass} role="alert">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {formErrors.email}
+                    </p>
+                  )}
                 </div>
 
                 {/* Password Field */}
                 <div>
-                  <label htmlFor="signup-password" className="block text-[10px] font-bold text-slate-700 mb-0.5 px-1 uppercase tracking-wider opacity-70">
+                  <label htmlFor="signup-password" className={labelClass}>
                     Password
                   </label>
                   <div className="relative group">
@@ -1011,28 +1150,34 @@ const AuthPage = () => {
                       name="password"
                       value={signupData.password}
                       onChange={handleSignupChange}
-                      placeholder="••••••••"
+                      placeholder="Create a password"
                       autoComplete="new-password"
                       aria-invalid={!!formErrors.password}
-                      className={`w-full pl-10 pr-10 py-2 rounded-xl border text-sm font-medium transition-all outline-none ${formErrors.password
-                        ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white'
-                        }`}
+                      aria-describedby={formErrors.password ? 'signup-password-hint signup-password-error' : 'signup-password-hint'}
+                      className={inputClass(!!formErrors.password)}
                     />
                     <button
                       type="button"
                       onClick={() => setShowSignupPassword(!showSignupPassword)}
+                      aria-pressed={showSignupPassword}
                       aria-label={showSignupPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className={eyeButtonClass}
                     >
-                      {showSignupPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showSignupPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                     </button>
                   </div>
+                  <PasswordGuidance password={signupData.password} idPrefix="signup-password" />
+                  {formErrors.password && (
+                    <p id="signup-password-error" className={fieldErrorClass} role="alert">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {formErrors.password}
+                    </p>
+                  )}
                 </div>
 
                 {/* Confirm Password Field */}
                 <div>
-                  <label htmlFor="signup-confirm" className="block text-[10px] font-bold text-slate-700 mb-0.5 px-1 uppercase tracking-wider opacity-70">
+                  <label htmlFor="signup-confirm" className={labelClass}>
                     Confirm password
                   </label>
                   <div className="relative group">
@@ -1043,60 +1188,37 @@ const AuthPage = () => {
                       name="confirmPassword"
                       value={signupData.confirmPassword}
                       onChange={handleSignupChange}
-                      placeholder="••••••••"
+                      placeholder="Confirm your password"
                       autoComplete="new-password"
                       aria-invalid={!!formErrors.confirmPassword}
-                      className={`w-full pl-10 pr-10 py-2 rounded-xl border text-sm font-medium transition-all outline-none ${formErrors.confirmPassword
-                        ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus:ring-4 focus:ring-red-500/10'
-                        : 'border-slate-200 focus:border-green-600 focus:ring-4 focus:ring-green-600/10 bg-slate-50/30 focus:bg-white'
-                        }`}
+                      aria-describedby={formErrors.confirmPassword ? 'signup-confirm-error' : undefined}
+                      className={inputClass(!!formErrors.confirmPassword)}
                     />
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-pressed={showConfirmPassword}
                       aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                      className={eyeButtonClass}
                     >
-                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {showConfirmPassword ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
                     </button>
                   </div>
+                  {formErrors.confirmPassword && (
+                    <p id="signup-confirm-error" className={fieldErrorClass} role="alert">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {formErrors.confirmPassword}
+                    </p>
+                  )}
                 </div>
               </div>
-
-              {/* Error messages if any (moved here to prevent grid break) */}
-              {(formErrors.name || formErrors.email || formErrors.password || formErrors.confirmPassword) && (
-                <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
-                  {Object.entries(formErrors).map(([key, msg]) => msg && (
-                    <p key={key} className="text-[10px] text-red-600 font-bold flex items-center gap-1">
-                      <AlertCircle className="h-3 w-3" />
-                      {msg}
-                    </p>
-                  ))}
-                </div>
-              )}
-
-              {/* Password Strength */}
-              {signupData.password && (
-                <div className="mt-1 px-1">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">Strength</span>
-                    <span className={`text-[10px] font-bold ${strength.color}`}>{strength.text}</span>
-                  </div>
-                  <div className="w-full bg-slate-100 rounded-full h-1 overflow-hidden">
-                    <div
-                      className={`h-1 rounded-full transition-all duration-500 ${strength.bg}`}
-                      style={{ width: `${(passwordStrength / 5) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              )}
 
               {/* Submit Button */}
               <button
                 type="submit"
                 disabled={isSubmittingSignup}
                 aria-busy={isSubmittingSignup}
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-green-600/20 hover:shadow-green-600/30 transition-all flex items-center justify-center disabled:opacity-70 disabled:cursor-not-allowed transform active:scale-[0.98] mt-1 focus:outline-none focus:ring-4 focus:ring-green-600/20"
+                className="w-full min-h-11 bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-600/30 cursor-pointer"
               >
                 {isSubmittingSignup ? (
                   <span className="flex items-center gap-2">
@@ -1113,7 +1235,8 @@ const AuthPage = () => {
       )}
 
 
-        </div>
+          </div>
+        </main>
       </div>
     </div>
   );
