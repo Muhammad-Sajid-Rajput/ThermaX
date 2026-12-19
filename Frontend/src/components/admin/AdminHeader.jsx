@@ -4,7 +4,7 @@ import { checkHealth } from '../../services/api';
 
 const AdminHeader = ({ onMenuClick }) => {
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(null);
 
   useEffect(() => {
     let mounted = true;
@@ -13,7 +13,7 @@ const AdminHeader = ({ onMenuClick }) => {
       if (mounted) setIsOnline(ok);
     };
     runCheck();
-    const timer = setInterval(() => setCurrentTime(new Date()), 1000);
+    const timer = setInterval(() => setCurrentTime(new Date()), 30000);
     const healthInterval = setInterval(runCheck, 30000);
     return () => {
       mounted = false;
@@ -52,33 +52,48 @@ const AdminHeader = ({ onMenuClick }) => {
 
       {/* Right - Live Status & Clock */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        {/* System Online Badge */}
+        {/* Connection status: unknown until the first health check returns */}
         <div
+          role="status"
+          aria-live="polite"
+          aria-label={
+            isOnline === null
+              ? 'Connection status: checking'
+              : isOnline
+                ? 'Connection status: API connected'
+                : 'Connection status: API offline'
+          }
           className={`flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold ${
-            isOnline
-              ? 'bg-emerald-50 border border-emerald-200/60 text-emerald-800'
-              : 'bg-red-50 border border-red-200/60 text-red-800'
+            isOnline === null
+              ? 'bg-slate-50 border border-slate-200 text-slate-700'
+              : isOnline
+                ? 'bg-emerald-50 border border-emerald-200/60 text-emerald-800'
+                : 'bg-red-50 border border-red-200/60 text-red-800'
           }`}
         >
           <span
+            aria-hidden="true"
             className={`w-2 h-2 rounded-full shrink-0 ${
-              isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'
+              isOnline === null ? 'bg-slate-400' : isOnline ? 'bg-emerald-500' : 'bg-red-500'
             }`}
           />
-          <span className="hidden sm:inline">{isOnline ? 'API Connected' : 'API Offline'}</span>
+          <span>{isOnline === null ? 'Checking connection' : isOnline ? 'API Connected' : 'API Offline'}</span>
         </div>
 
-        {/* Live Clock */}
+        {/* Clock with date and timezone, updated per minute */}
         <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-mono font-medium">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          <span>
-            {currentTime.toLocaleTimeString('en-US', {
+          <Clock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+          <time dateTime={currentTime.toISOString()}>
+            {currentTime.toLocaleString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              year: 'numeric',
               hour: '2-digit',
               minute: '2-digit',
-              second: '2-digit',
               hour12: false,
+              timeZoneName: 'short',
             })}
-          </span>
+          </time>
         </div>
       </div>
     </header>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KPICard, AdminPanel } from '../../components/admin';
+import { KPICard, AdminPanel, PanelError, SkeletonCards, SkeletonRows, AllClear } from '../../components/admin';
+import { parseSeverityLevel, severityLabel, statusLabel } from '../../utils/reportLabels.js';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -35,18 +36,20 @@ function AdminDashboard() {
 
   // Real Stats from Database
   const [stats, setStats] = useState({
-    pendingReports: 0,
-    criticalHotspots: 0,
-    criticalRiskTierHotspots: 0,
-    activeHotspots: 0,
-    totalReports: 0,
-    approvedReports: 0,
-    rejectedReports: 0,
-    totalUsers: 0,
-    activeUsers: 0,
-    suspendedUsers: 0,
-    adminUsers: 0,
+    pendingReports: null,
+    criticalHotspots: null,
+    criticalRiskTierHotspots: null,
+    activeHotspots: null,
+    totalReports: null,
+    approvedReports: null,
+    rejectedReports: null,
+    totalUsers: null,
+    activeUsers: null,
+    suspendedUsers: null,
+    adminUsers: null,
   });
+  const [errors, setErrors] = useState({});
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   // Data states
   const [pendingReports, setPendingReports] = useState([]);
@@ -61,87 +64,104 @@ function AdminDashboard() {
 
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
-    try {
-      const [statsData, reportsData, usersData, hotspotsData, heatmapData, failuresData, notifsData] = await Promise.all([
-        fetchAdminStats().catch(() => null),
-        fetchReports({ limit: 100 }).catch(() => ({ data: [] })),
-        fetchUsers().catch(() => []),
-        fetchHotspots().catch(() => ({ data: [] })),
-        fetchHeatmap().catch(() => ({ data: [] })),
-        fetchEnrichmentFailures().catch(() => []),
-        fetchAdminNotifications().catch(() => []),
-      ]);
-      setEnrichmentFailures(Array.isArray(failuresData) ? failuresData : []);
-      setNotifications(Array.isArray(notifsData) ? notifsData : []);
+    const requests = {
+      stats: fetchAdminStats(),
+      reports: fetchReports({ limit: 100 }),
+      users: fetchUsers(),
+      hotspots: fetchHotspots(),
+      heatmap: fetchHeatmap(),
+      failures: fetchEnrichmentFailures(),
+      notifications: fetchAdminNotifications(),
+    };
+    const keys = Object.keys(requests);
+    const settled = await Promise.allSettled(Object.values(requests));
+    const result = {};
+    const nextErrors = {};
+    settled.forEach((entry, i) => {
+      if (entry.status === 'fulfilled') result[keys[i]] = entry.value;
+      else nextErrors[keys[i]] = true;
+    });
+    setErrors(nextErrors);
+    setHasLoaded(true);
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error('Some dashboard data could not load. The affected panels show a retry.');
+    }
 
-      const usersList = Array.isArray(usersData) ? usersData : [];
-      const totalUsers = usersList.length;
-      const activeUsers = usersList.filter((u) => u.isActive !== false).length;
-      const suspendedUsers = usersList.filter((u) => u.isActive === false).length;
-      const adminUsers = usersList.filter(
-        (u) => (u.role || '').toUpperCase() === 'ADMIN'
-      ).length;
+    if (!nextErrors.failures) {
+      setEnrichmentFailures(Array.isArray(result.failures) ? result.failures : []);
+    }
+    if (!nextErrors.notifications) {
+      setNotifications(Array.isArray(result.notifications) ? result.notifications : []);
+    }
 
-      const rawReports = reportsData?.data || [];
-      const pReports = rawReports.filter(
-        (r) => (r.status || 'pending').toLowerCase() === 'pending'
-      );
-      const hSpots = hotspotsData?.data || [];
-      const hPoints = heatmapData?.data || [];
+    const usersList = Array.isArray(result.users) ? result.users : null;
+    const rawReports = nextErrors.reports ? null : result.reports?.data || [];
+    const pReports = rawReports
+      ? rawReports.filter((r) => (r.status || '').toLowerCase() === 'pending')
+      : null;
+    const hSpots = nextErrors.hotspots ? null : result.hotspots?.data || [];
+    const hPoints = nextErrors.heatmap ? null : result.heatmap?.data || [];
+    const statsData = nextErrors.stats ? null : result.stats;
 
+    if (rawReports) {
       const formattedReports = rawReports.map((r) => ({
         ...r,
         id: r._id || r.id,
         area: r.areaName || r.area || 'Unknown area',
-        severity: r.severityLevel || r.severity || 3,
+        severity: parseSeverityLevel(r.severityLevel ?? r.severity),
         coordinates: [
           r.latitude ?? r.location?.lat ?? null,
           r.longitude ?? r.location?.lng ?? null,
         ],
       }));
-      // Only verified reports with real coordinates are plotted on the map.
       const locatableReports = formattedReports.filter(
         (r) =>
           (r.status || '').toLowerCase() === 'verified' &&
           Number.isFinite(r.coordinates[0]) &&
           Number.isFinite(r.coordinates[1])
       );
-      // Honest breakdown of what the map cannot show: reports that are
-      // not verified yet are a different thing from verified reports
-      // that have no location data.
       const verifiedCount = formattedReports.filter(
         (r) => (r.status || '').toLowerCase() === 'verified'
       ).length;
-      const notShown = {
+      setPendingReports(pReports.slice(0, 5));
+      setMapReports(locatableReports);
+      setNotShownReports({
         notVerified: formattedReports.length - verifiedCount,
         verifiedNoLocation: verifiedCount - locatableReports.length,
-      };
-
-      setPendingReports(pReports.slice(0, 5));
-      setMapHotspots(hSpots);
-      setMapHeatmap(hPoints);
-      setMapReports(locatableReports);
-      setNotShownReports(notShown);
-
-      setStats({
-        pendingReports: statsData?.pendingReports ?? pReports.length,
-        criticalHotspots: statsData?.criticalHotspots ?? hSpots.filter((h) => (h.priority || '').toLowerCase() === 'critical' || (h.severity && h.severity >= 4)).length,
-        criticalRiskTierHotspots: statsData?.criticalRiskTierHotspots ?? hSpots.filter((h) => (h.riskTier || '').toLowerCase() === 'critical').length,
-        activeHotspots: statsData?.activeHotspots ?? hSpots.length,
-        totalReports: statsData?.totalReports ?? 0,
-        approvedReports: statsData?.approvedReports ?? 0,
-        rejectedReports: statsData?.rejectedReports ?? 0,
-        totalUsers,
-        activeUsers,
-        suspendedUsers,
-        adminUsers,
       });
-    } catch (err) {
-      console.error('Failed to load dashboard data:', err);
-      toast.error('Could not load dashboard data.');
-    } finally {
-      setLoading(false);
     }
+    if (hSpots) setMapHotspots(hSpots);
+    if (hPoints) setMapHeatmap(hPoints);
+
+    setStats((prev) => ({
+      pendingReports: statsData?.pendingReports ?? (pReports ? pReports.length : prev.pendingReports),
+      criticalHotspots:
+        statsData?.criticalHotspots ??
+        (hSpots
+          ? hSpots.filter(
+              (h) =>
+                (h.priority || '').toLowerCase() === 'critical' ||
+                (h.riskTier || '').toLowerCase() === 'critical' ||
+                Number(h.avgSeverity ?? h.severity) >= 4
+            ).length
+          : prev.criticalHotspots),
+      criticalRiskTierHotspots:
+        statsData?.criticalRiskTierHotspots ??
+        (hSpots
+          ? hSpots.filter((h) => (h.riskTier || '').toLowerCase() === 'critical').length
+          : prev.criticalRiskTierHotspots),
+      activeHotspots: statsData?.activeHotspots ?? (hSpots ? hSpots.length : prev.activeHotspots),
+      totalReports: statsData?.totalReports ?? prev.totalReports,
+      approvedReports: statsData?.approvedReports ?? prev.approvedReports,
+      rejectedReports: statsData?.rejectedReports ?? prev.rejectedReports,
+      totalUsers: usersList ? usersList.length : prev.totalUsers,
+      activeUsers: usersList ? usersList.filter((u) => u.isActive !== false).length : prev.activeUsers,
+      suspendedUsers: usersList ? usersList.filter((u) => u.isActive === false).length : prev.suspendedUsers,
+      adminUsers: usersList
+        ? usersList.filter((u) => (u.role || '').toUpperCase() === 'ADMIN').length
+        : prev.adminUsers,
+    }));
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -153,7 +173,7 @@ function AdminDashboard() {
     try {
       setActionLoadingId(failureId);
       await retryEnrichmentFailure(failureId);
-      toast.success('Enrichment re-queued');
+      toast.success('Report details queued for another try');
       await loadDashboardData();
     } catch (err) {
       toast.error(err?.response?.data?.error || 'Retry failed. Please try again.');
@@ -201,8 +221,27 @@ function AdminDashboard() {
     });
   };
 
+  const priorityRank = (h) => {
+    const p = String(h.priority || h.riskTier || '').toLowerCase();
+    return p === 'critical' ? 0 : p === 'high' ? 1 : p === 'moderate' ? 2 : p === 'low' ? 3 : 4;
+  };
+  const sortedHotspots = [...mapHotspots].sort(
+    (a, b) =>
+      priorityRank(a) - priorityRank(b) ||
+      Number(b.tvi ?? -1) - Number(a.tvi ?? -1) ||
+      Number(b.avgSeverity ?? b.severity ?? -1) - Number(a.avgSeverity ?? a.severity ?? -1) ||
+      Number(b.reportCount ?? -1) - Number(a.reportCount ?? -1)
+  );
+  const criticalZoneCount = mapHotspots.filter(
+    (h) => String(h.priority || h.riskTier || '').toLowerCase() === 'critical'
+  ).length;
+  const showValue = (value) => (value == null ? 'Unavailable' : value);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={loading || undefined}>
+      <p role="status" aria-live="polite" className="sr-only">
+        {loading ? 'Loading dashboard data.' : Object.keys(errors).length > 0 ? 'Some dashboard data could not load.' : 'Dashboard data loaded.'}
+      </p>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -233,52 +272,68 @@ function AdminDashboard() {
         </button>
       </div>
 
-      {/* Real KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPICard
-          title="PENDING AUTO-QC"
-          value={stats.pendingReports}
-          change={stats.pendingReports > 0 ? 'Queued for automated QC' : 'Queue clear'}
-          changeType="neutral"
-          icon={FileText}
-          color="orange"
-          glow={stats.pendingReports > 0}
-        />
-
-        <KPICard
-          title="CRITICAL HOTSPOTS (BY SEVERITY)"
-          value={stats.criticalHotspots}
-          change={`${stats.activeHotspots} total active · ${stats.criticalRiskTierHotspots ?? 0} TVI-critical`}
-          changeType="neutral"
-          icon={Flame}
-          color="red"
-          glow={stats.criticalHotspots > 0}
-        />
-
-        <KPICard
-          title="TOTAL USERS"
-          value={stats.totalUsers}
-          change={`${stats.activeUsers} active accounts`}
-          changeType="up"
-          icon={Users}
-          color="green"
-        />
-
-        <KPICard
-          title="TOTAL CITIZEN REPORTS"
-          value={stats.totalReports}
-          change={`${stats.approvedReports} verified`}
-          changeType="up"
-          trend="all time"
-          icon={Activity}
-          color="blue"
-        />
-      </div>
+      {/* KPI cards: skeleton while first load, Unavailable on failure, never a false zero */}
+      {loading && !hasLoaded ? (
+        <SkeletonCards count={4} label="Loading dashboard totals" />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <KPICard
+            title="PENDING REVIEW"
+            value={showValue(stats.pendingReports)}
+            change={
+              stats.pendingReports == null
+                ? 'Could not load. Use Refresh Data to retry.'
+                : stats.pendingReports > 0
+                  ? 'Waiting for the automated quality check'
+                  : 'Queue clear'
+            }
+            icon={FileText}
+            color="orange"
+            glow={stats.pendingReports > 0}
+          />
+          <KPICard
+            title="CRITICAL HOTSPOTS (BY SEVERITY)"
+            value={showValue(stats.criticalHotspots)}
+            change={
+              stats.activeHotspots == null
+                ? 'Hotspot data could not load.'
+                : `${stats.activeHotspots} total active, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`
+            }
+            icon={Flame}
+            color="red"
+            glow={stats.criticalHotspots > 0}
+          />
+          <KPICard
+            title="TOTAL USERS"
+            value={showValue(stats.totalUsers)}
+            change={stats.activeUsers == null ? 'User data could not load.' : `${showValue(stats.activeUsers)} active accounts`}
+            icon={Users}
+            color="green"
+          />
+          <KPICard
+            title="TOTAL CITIZEN REPORTS"
+            value={showValue(stats.totalReports)}
+            change={stats.approvedReports == null ? 'Report totals could not load.' : `${stats.approvedReports} verified, all time`}
+            icon={Activity}
+            color="blue"
+          />
+        </div>
+      )}
 
       {/* Row 2: Map + Hotspots Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map (2 Cols) */}
         <div className="lg:col-span-2 flex flex-col gap-2">
+          {(errors.heatmap || errors.hotspots || errors.reports) && (
+            <PanelError
+              title="Some map layers could not load"
+              message="The map may be missing heat points, hotspots, or report markers. Missing layers are not shown as empty."
+              onRetry={loadDashboardData}
+            />
+          )}
+          {loading && !hasLoaded ? (
+            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-150 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+          ) : (
           <div className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
           <MapSection
             heatmap={mapHeatmap}
@@ -292,7 +347,8 @@ function AdminDashboard() {
             showMarkers={true}
           />
           </div>
-          {(notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
+          )}
+          {!errors.reports && (notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
             <p className="px-1 text-xs text-slate-500">
               Not shown on the map:{' '}
               {[
@@ -314,13 +370,17 @@ function AdminDashboard() {
         <div className="lg:col-span-1">
           <AdminPanel
             title="Critical Hotspots"
-            subtitle={`${mapHotspots.length} active spatial clusters`}
+            subtitle={errors.hotspots ? 'Hotspots could not load' : loading && !hasLoaded ? 'Loading hotspots' : `${mapHotspots.length} active hotspot${mapHotspots.length === 1 ? '' : 's'}, most severe first`}
             icon={Flame}
             iconColor="orange"
             className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col"
           >
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-              {mapHotspots.length === 0 ? (
+            <div className="flex-1 overflow-y-auto space-y-3 pr-1" aria-label="Critical hotspots list, scrollable">
+              {errors.hotspots ? (
+                <PanelError title="Hotspots could not load" onRetry={loadDashboardData} />
+              ) : loading && !hasLoaded ? (
+                <SkeletonRows count={4} label="Loading hotspots" />
+              ) : mapHotspots.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
                   <Flame className="w-10 h-10 stroke-1 text-slate-300 mb-2" />
                   <p className="text-sm font-semibold text-slate-600">No Active Hotspots</p>
@@ -329,8 +389,8 @@ function AdminDashboard() {
                   </p>
                 </div>
               ) : (
-                mapHotspots.map((hs, index) => {
-                  const priority = hs.priority || (hs.avgSeverity >= 4 ? 'Critical' : 'High');
+                sortedHotspots.map((hs, index) => {
+                  const priority = hs.priority || (hs.riskTier ? hs.riskTier.charAt(0).toUpperCase() + hs.riskTier.slice(1) : 'Priority not recorded');
                   const isCritical = priority.toLowerCase() === 'critical';
                   const isHigh = priority.toLowerCase() === 'high';
 
@@ -338,6 +398,8 @@ function AdminDashboard() {
                     ? 'bg-red-50 text-red-700 border-red-200'
                     : isHigh
                     ? 'bg-orange-50 text-orange-700 border-orange-200'
+                    : priority === 'Priority not recorded'
+                    ? 'bg-slate-100 text-slate-600 border-slate-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200';
 
                   const stripeColor = getHotspotColor(hs);
@@ -366,7 +428,7 @@ function AdminDashboard() {
                             {areaTitle}
                           </p>
                           <p className="text-[11px] text-slate-500 font-medium truncate">
-                            Cluster #{hs.clusterId || index + 1}{citySubtitle}
+                            Hotspot{citySubtitle}
                           </p>
                         </div>
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeClasses}`}>
@@ -376,7 +438,7 @@ function AdminDashboard() {
 
                       <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-center">
                         <div className="bg-slate-50 rounded-lg py-1 px-1">
-                          <span className="text-[10px] text-slate-400 font-medium block">Avg Temp</span>
+                          <span className="text-[10px] text-slate-400 font-medium block">Average temperature</span>
                           <span className="text-xs font-bold font-mono text-slate-800">
                             {(hs.avgTemperature ?? hs.avgTemp) != null ? `${hs.avgTemperature ?? hs.avgTemp}°C` : 'N/A'}
                           </span>
@@ -384,7 +446,7 @@ function AdminDashboard() {
                         <div className="bg-slate-50 rounded-lg py-1 px-1">
                           <span className="text-[10px] text-slate-400 font-medium block">Reports</span>
                           <span className="text-xs font-bold font-mono text-slate-800">
-                            {hs.reportCount ?? 0}
+                            {hs.reportCount ?? 'Not recorded'}
                           </span>
                         </div>
                       </div>
@@ -397,7 +459,9 @@ function AdminDashboard() {
             {/* Quick summary footer */}
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span className="font-medium">
-                {mapHotspots.filter((h) => (h.priority || '').toLowerCase() === 'critical').length} Critical Risk Zones
+                {errors.hotspots
+                  ? 'Critical count unavailable'
+                  : `${criticalZoneCount} Critical Risk Zone${criticalZoneCount === 1 ? '' : 's'}${mapHotspots.length > 4 ? ' · scroll the list for all hotspots' : ''}`}
               </span>
               <button
                 onClick={() => navigate('/admin/heatmap')}
@@ -411,18 +475,23 @@ function AdminDashboard() {
       </div>
 
       {/* Row 3: Operational Governance (Outlier Review Queue + ML Enrichment Failures) */}
-      {(notifications.length > 0 || enrichmentFailures.length > 0) && (
-        <div className={`grid grid-cols-1 ${notifications.length > 0 && enrichmentFailures.length > 0 ? 'lg:grid-cols-2' : ''} gap-6`}>
-          {notifications.length > 0 && (
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <AdminPanel
               title={`Outlier Review Queue (${unreadNotifications.length} unread)`}
-              subtitle="Reports flagged for human review: extreme temperature gaps or enrichment errors."
+              subtitle="Reports flagged for human review: extreme temperature gaps or failed weather and location details."
               icon={AlertTriangle}
               iconColor="red"
               action
               actionLabel="View All Reports"
               onAction={() => navigate('/admin/reports')}
             >
+              {errors.notifications ? (
+                <PanelError title="Review queue could not load" onRetry={loadDashboardData} />
+              ) : loading && !hasLoaded ? (
+                <SkeletonRows count={3} label="Loading review queue" />
+              ) : notifications.length === 0 ? (
+                <AllClear title="No reports need human review" message="Flagged outliers will appear here when the automated quality check finds one." />
+              ) : (
               <div className="space-y-3">
                 {notifications.slice(0, 5).map((n) => {
                   const report = n.reportId && typeof n.reportId === 'object' ? n.reportId : {};
@@ -446,7 +515,7 @@ function AdminDashboard() {
                                 : 'bg-amber-100 text-amber-800 border border-amber-200'
                             }`}
                           >
-                            {n.type === 'extreme_contradiction' ? 'Extreme Contradiction' : 'Enrichment Failed'}
+                            {n.type === 'extreme_contradiction' ? 'Extreme temperature gap' : 'Report details failed'}
                           </span>
                           {isUnread && (
                             <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white animate-pulse">
@@ -458,11 +527,11 @@ function AdminDashboard() {
                           </span>
                         </div>
                         <p className="text-sm font-semibold text-slate-900 truncate">
-                          {report.reportRef || 'Report'} · {report.city || 'Unknown city'} · Status: <span className="capitalize">{report.status || 'flagged'}</span>
+                          {report.city || 'Unknown city'} · Status: {statusLabel(report.status)}
                         </p>
                         <p className="text-xs text-slate-600 truncate mt-0.5">
-                          {n.reason || 'Anomaly detected during automated QC.'}
-                          {n.qcScore != null ? ` · QC Score: ${n.qcScore}` : ''}
+                          {n.reason || 'Flagged by the automated quality check.'}
+                          {n.qcScore != null ? ` · Quality-check score: ${n.qcScore}` : ''}
                         </p>
                       </div>
                       <div className="flex gap-2 shrink-0">
@@ -480,16 +549,22 @@ function AdminDashboard() {
                   );
                 })}
               </div>
+              )}
             </AdminPanel>
-          )}
 
-          {enrichmentFailures.length > 0 && (
             <AdminPanel
-              title={`ML Enrichment Failures (${enrichmentFailures.length})`}
-              subtitle="Reports whose enrichment failed after 3 attempts. The scheduler will pick them up on its next run. Retry now or dismiss."
+              title={errors.failures ? 'Report detail failures' : `Report detail failures (${enrichmentFailures.length})`}
+              subtitle="Reports where adding weather and location details failed after 3 attempts. They are retried automatically; you can also retry or dismiss now."
               icon={AlertTriangle}
               iconColor="yellow"
             >
+              {errors.failures ? (
+                <PanelError title="Report detail failures could not load" onRetry={loadDashboardData} />
+              ) : loading && !hasLoaded ? (
+                <SkeletonRows count={3} label="Loading report detail failures" />
+              ) : enrichmentFailures.length === 0 ? (
+                <AllClear title="No failed report details" message="Every report has its weather and location details, or is still being processed." />
+              ) : (
               <div className="space-y-3">
                 {enrichmentFailures.map((f) => (
                   <div
@@ -498,7 +573,7 @@ function AdminDashboard() {
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 truncate">
-                        {f.report?.reportRef || 'Report'} · {f.report?.city || 'Unknown city'}
+                        Report in {f.report?.city || 'unknown city'}
                       </p>
                       <p className="text-xs text-slate-600 truncate">
                         {f.attempts} attempts · {f.lastError} · {formatTimestamp(f.lastAttemptAt)}
@@ -523,27 +598,24 @@ function AdminDashboard() {
                   </div>
                 ))}
               </div>
+              )}
             </AdminPanel>
-          )}
-        </div>
-      )}
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Pending Auto-QC Queue Panel */}
+        {/* Pending review queue panel */}
         <AdminPanel
-          title="Pending Auto-QC Queue"
-          subtitle={`${stats.pendingReports} community submissions queued for automated QC & enrichment`}
+          title="Pending Review Queue"
+          subtitle={stats.pendingReports == null ? 'Pending count could not load' : `${stats.pendingReports} community submission${stats.pendingReports === 1 ? '' : 's'} waiting for the automated quality check`}
           icon={AlertTriangle}
           iconColor="orange"
           action
           actionLabel="View All Reports"
           onAction={() => navigate('/admin/reports')}
         >
-          {loading && pendingReports.length === 0 ? (
-            <div className="space-y-3 py-2">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-16 bg-slate-100/80 rounded-xl animate-pulse"></div>
-              ))}
-            </div>
+          {errors.reports ? (
+            <PanelError title="Pending reports could not load" onRetry={loadDashboardData} />
+          ) : loading && !hasLoaded ? (
+            <SkeletonRows count={3} label="Loading pending reports" />
           ) : pendingReports.length === 0 ? (
             <div className="text-center py-10 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
               <CheckCircle className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
@@ -556,7 +628,7 @@ function AdminDashboard() {
             <div className="space-y-2.5">
               {pendingReports.map((report) => {
                 const rId = report._id || report.id;
-                const severity = report.severityLevel || report.severity || 3;
+                const severity = parseSeverityLevel(report.severityLevel ?? report.severity);
                 const area = report.areaName || report.area || 'Unknown area';
                 const userName = report.user?.fullName || report.userName || 'Citizen';
 
@@ -568,21 +640,23 @@ function AdminDashboard() {
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-bold text-xs ${
-                          severity >= 5
+                          severity == null
+                            ? 'bg-slate-100 text-slate-600'
+                            : severity >= 5
                             ? 'bg-red-100 text-red-700'
                             : severity >= 4
                             ? 'bg-orange-100 text-orange-700'
                             : 'bg-amber-100 text-amber-700'
                         }`}
                       >
-                        L{severity}
+                        {severity == null ? '?' : `L${severity}`}
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-slate-900 truncate">
                           {area}
                         </p>
                         <p className="text-[11px] text-slate-500 truncate">
-                          Reported by <span className="font-medium text-slate-700">{userName}</span> • {formatTimestamp(report.createdAt || report.timestamp)}
+                          {severityLabel(severity) || 'Severity not recorded'} · Reported by <span className="font-medium text-slate-700">{userName}</span> • {formatTimestamp(report.createdAt || report.timestamp)}
                         </p>
                       </div>
                     </div>
@@ -614,32 +688,38 @@ function AdminDashboard() {
           icon={Users}
           iconColor="green"
         >
+          {errors.users ? (
+            <div className="mb-6"><PanelError title="User counts could not load" onRetry={loadDashboardData} /></div>
+          ) : loading && !hasLoaded ? (
+            <div className="mb-6"><SkeletonRows count={2} label="Loading user counts" /></div>
+          ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
-              <p className="text-xl font-bold text-slate-900">{stats.totalUsers}</p>
+              <p className="text-xl font-bold text-slate-900">{showValue(stats.totalUsers)}</p>
               <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider">
                 Total Users
               </p>
             </div>
             <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-100">
-              <p className="text-xl font-bold text-emerald-700">{stats.activeUsers}</p>
+              <p className="text-xl font-bold text-emerald-700">{showValue(stats.activeUsers)}</p>
               <p className="text-[11px] text-emerald-700 font-semibold uppercase tracking-wider">
                 Active
               </p>
             </div>
             <div className="bg-purple-50 rounded-xl p-3 border border-purple-100">
-              <p className="text-xl font-bold text-purple-700">{stats.adminUsers}</p>
+              <p className="text-xl font-bold text-purple-700">{showValue(stats.adminUsers)}</p>
               <p className="text-[11px] text-purple-700 font-semibold uppercase tracking-wider">
                 Admins
               </p>
             </div>
             <div className="bg-red-50 rounded-xl p-3 border border-red-100">
-              <p className="text-xl font-bold text-red-700">{stats.suspendedUsers}</p>
+              <p className="text-xl font-bold text-red-700">{showValue(stats.suspendedUsers)}</p>
               <p className="text-[11px] text-red-700 font-semibold uppercase tracking-wider">
                 Suspended
               </p>
             </div>
           </div>
+          )}
 
           <button
             onClick={() => navigate('/admin/users')}

@@ -24,7 +24,7 @@ function ComponentBar({ name, value, weightUsed, isMissing }) {
         <span className="text-slate-500 font-mono">
           {isNoData ? 'no data' : `${pct}%`}
           {weightUsed != null && !isNoData && (
-            <span className="text-slate-400"> · w {weightUsed}</span>
+            <span className="text-slate-400"> · weight {weightUsed}</span>
           )}
         </span>
       </div>
@@ -55,7 +55,13 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
   const tier = hotspot.riskTier || 'unknown';
   const rawDirectives = Array.isArray(hotspot.directives) ? hotspot.directives : [];
   const actionable = rawDirectives.filter((d) => d.id !== 'provisional-note' && d.id !== 'routine-monitor');
-  const directives = actionable.length > 0 ? actionable : rawDirectives;
+  const seenDirectiveText = new Set();
+  const directives = (actionable.length > 0 ? actionable : rawDirectives).filter((d) => {
+    const key = String(d.text || d.id || '').trim().toLowerCase();
+    if (!key || seenDirectiveText.has(key)) return false;
+    seenDirectiveText.add(key);
+    return true;
+  });
   const advisory = hotspot.advisory;
   
   // Resolve TVI components without fabricating unmeasured data
@@ -86,7 +92,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
   const scoreFactorsText =
     factorsList.length > 0
       ? `Score factors: ${factorsList.join(', ')}`
-      : 'Score factors: Heat (50%), Reports (30%), Population (20%)';
+      : 'Score factor weights were not recorded for this hotspot.';
 
   return (
     <div
@@ -100,7 +106,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       <div>
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Heat Vulnerability Score (TVI)
+            Thermal Vulnerability Index (TVI)
           </h4>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${TIER_BADGE[tier] || TIER_BADGE.unknown}`}>
             {tier === 'unknown' ? 'Unscored' : `${tier} risk`}
@@ -108,7 +114,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
         </div>
         {hotspot.tvi == null ? (
           <p className="text-[11px] text-slate-500 italic">
-            No TVI score: insufficient component data (withheld, not zeroed).
+            No Thermal Vulnerability Index (TVI) score: not enough component data, so the score is withheld rather than shown as zero.
           </p>
         ) : (
           <>
@@ -134,7 +140,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
             </p>
             {isPopulationUnavailable && (
               <p className="text-[10px] text-slate-400 italic mt-0.5">
-                2-component TVI (population unavailable for this city)
+                Score uses 2 of 3 components because population data is unavailable for this city
               </p>
             )}
           </>
@@ -186,7 +192,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
             <p>{advisoryText}</p>
           </div>
           <p className="text-[10px] text-slate-500 mt-1 font-mono">
-            Feels-Like Temp: <strong className="text-slate-800">{hotspot.heatIndexMean != null ? `${hotspot.heatIndexMean}°C` : 'N/A'}</strong> (Heat Index)
+            Feels-like temperature: <strong className="text-slate-800">{hotspot.heatIndexMean != null ? `${hotspot.heatIndexMean}°C` : 'N/A'}</strong>
           </p>
         </div>
       )}

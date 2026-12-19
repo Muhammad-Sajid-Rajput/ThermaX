@@ -1,9 +1,7 @@
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 const KPICard = ({
   title,
   value,
   change,
-  changeType = 'neutral', //'up','down','neutral'
   icon: Icon,
   color = 'green', //'red','orange','green','blue','purple'
   trend,
@@ -53,16 +51,6 @@ const KPICard = ({
     },
   };
   const config = colorConfigs[color] || colorConfigs.blue;
-  const getTrendIcon = () => {
-    if (changeType === 'up') return <TrendingUp className="w-3 h-3" />;
-    if (changeType === 'down') return <TrendingDown className="w-3 h-3" />;
-    return <Minus className="w-3 h-3" />;
-  };
-  const getTrendColor = () => {
-    if (changeType === 'up') return 'text-green-600';
-    if (changeType === 'down') return 'text-red-600';
-    return 'text-slate-500';
-  };
   return (
     <div
       onClick={onClick}
@@ -96,10 +84,7 @@ ${onClick ? 'cursor-pointer' : ''}`}
         </div>
         {change && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span
-              className={`flex items-center gap-1 text-sm font-medium break-words ${getTrendColor()}`}
-            >
-              {getTrendIcon()}
+            <span className="text-sm font-medium break-words text-slate-600">
               {change}
             </span>
             {trend && <span className="text-xs text-slate-500">{trend}</span>}

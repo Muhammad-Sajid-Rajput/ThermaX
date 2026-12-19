@@ -1,132 +1,168 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { AdminPanel } from '../../components/admin';
+import { AdminPanel, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import { toast } from 'react-hot-toast';
 import {
   BarChart3,
-  TrendingUp,
   FileText,
   Flame,
   Users,
   CheckCircle,
   AlertTriangle,
   RefreshCw,
-  PieChart,
   MapPin,
-  Clock,
 } from 'lucide-react';
 import { fetchAdminStats, fetchReports, fetchUsers, fetchHotspots } from '../../services/api';
-import { severityColor, severityLabel } from '../../utils/reportLabels.js';
+import { severityColor, severityLabel, parseSeverityLevel } from '../../utils/reportLabels.js';
 import { barWidthPct } from '../../utils/chartHelpers.js';
 
 export default function Analytics() {
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({
-    totalReports: 0,
-    pendingReports: 0,
-    approvedReports: 0,
-    rejectedReports: 0,
-    activeHotspots: 0,
-    criticalHotspots: 0,
-    criticalRiskTierHotspots: 0,
-    totalUsers: 0,
-    activeUsers: 0,
+    totalReports: null,
+    pendingReports: null,
+    approvedReports: null,
+    rejectedReports: null,
+    activeHotspots: null,
+    criticalHotspots: null,
+    criticalRiskTierHotspots: null,
+    totalUsers: null,
+    activeUsers: null,
   });
+  const [errors, setErrors] = useState({});
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [statsBasis, setStatsBasis] = useState(null);
 
   const [reports, setReports] = useState([]);
 
   const loadAnalytics = useCallback(async () => {
     setLoading(true);
-    try {
-      const [adminStats, reportsData, usersData, hotspotsData] = await Promise.all([
-        fetchAdminStats().catch(() => null),
-        fetchReports().catch(() => ({ data: [] })),
-        fetchUsers().catch(() => []),
-        fetchHotspots().catch(() => ({ data: [] })),
-      ]);
-
-      const rList = reportsData?.data || [];
-      const uList = Array.isArray(usersData) ? usersData : [];
-      const hList = hotspotsData?.data || [];
-
-      setReports(rList);
-      setStats({
-        totalReports: adminStats?.totalReports ?? rList.length,
-        pendingReports: adminStats?.pendingReports ?? rList.filter((r) => r.status === 'pending').length,
-        approvedReports: adminStats?.approvedReports ?? rList.filter((r) => {
-          const s = String(r.status || '').toLowerCase();
-          return s === 'verified' || s === 'validated'; // validated = legacy alias
-        }).length,
-        rejectedReports: adminStats?.rejectedReports ?? rList.filter((r) => r.status === 'rejected').length,
-        activeHotspots: adminStats?.activeHotspots ?? hList.length,
-        criticalHotspots: adminStats?.criticalHotspots ?? 0,
-        criticalRiskTierHotspots: adminStats?.criticalRiskTierHotspots ?? 0,
-        totalUsers: uList.length,
-        activeUsers: uList.filter((u) => u.isActive !== false).length,
-      });
-    } catch (err) {
-      console.error('Failed to load analytics:', err);
-      toast.error('Failed to load analytics data.');
-    } finally {
-      setLoading(false);
+    const requests = {
+      stats: fetchAdminStats(),
+      // Explicit sample: the reports API returns newest first and
+      // defaults to 100, so severity and area charts use this sample.
+      reports: fetchReports({ limit: 100 }),
+      users: fetchUsers(),
+      hotspots: fetchHotspots(),
+    };
+    const keys = Object.keys(requests);
+    const settled = await Promise.allSettled(Object.values(requests));
+    const result = {};
+    const nextErrors = {};
+    settled.forEach((entry, i) => {
+      if (entry.status === 'fulfilled') result[keys[i]] = entry.value;
+      else nextErrors[keys[i]] = true;
+    });
+    setErrors(nextErrors);
+    setHasLoaded(true);
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error('Some analytics data could not load. The affected panels show a retry.');
     }
+
+    const rList = nextErrors.reports ? null : result.reports?.data || [];
+    const uList = nextErrors.users ? null : Array.isArray(result.users) ? result.users : [];
+    const hList = nextErrors.hotspots ? null : result.hotspots?.data || [];
+    const adminStats = nextErrors.stats ? null : result.stats;
+    if (rList) setReports(rList);
+    setStatsBasis(adminStats ? 'system' : rList ? 'sample' : null);
+    const sampleCount = (statuses) =>
+      rList
+        ? rList.filter((r) => statuses.includes(String(r.status || '').toLowerCase())).length
+        : null;
+    setStats((prev) => ({
+      totalReports: adminStats?.totalReports ?? (rList ? rList.length : prev.totalReports),
+      pendingReports: adminStats?.pendingReports ?? sampleCount(['pending']) ?? prev.pendingReports,
+      approvedReports: adminStats?.approvedReports ?? sampleCount(['verified', 'validated']) ?? prev.approvedReports,
+      rejectedReports: adminStats?.rejectedReports ?? sampleCount(['rejected']) ?? prev.rejectedReports,
+      activeHotspots: adminStats?.activeHotspots ?? (hList ? hList.length : prev.activeHotspots),
+      criticalHotspots: adminStats?.criticalHotspots ?? prev.criticalHotspots,
+      criticalRiskTierHotspots: adminStats?.criticalRiskTierHotspots ?? prev.criticalRiskTierHotspots,
+      totalUsers: uList ? uList.length : prev.totalUsers,
+      activeUsers: uList ? uList.filter((u) => u.isActive !== false).length : prev.activeUsers,
+    }));
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     loadAnalytics();
   }, [loadAnalytics]);
 
-  // Compute Severity Breakdown (Level 1 to 5): only for reports with valid severity
-  const severityDistribution = useMemo(() => {
+  // Severity sample: newest 100 reports, all statuses. Percentages use
+  // only reports with a recorded severity as the denominator.
+  const severitySample = useMemo(() => {
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-    let validReportsCount = 0;
+    let withSeverity = 0;
     reports.forEach((r) => {
-      const s = r.severityLevel ?? r.severity;
-      if (s != null && counts[s] !== undefined) {
-        counts[s]++;
-        validReportsCount++;
+      const level = parseSeverityLevel(r.severityLevel ?? r.severity);
+      if (level) {
+        counts[level]++;
+        withSeverity++;
       }
     });
-
-    const total = validReportsCount || 1;
-    // Shared severity vocabulary and palette (utils/reportLabels):
-    // Level 1 Mild, 2 Moderate, 3 High, 4 Severe, 5 Extreme.
-    return [5, 4, 3, 2, 1].map((level) => ({
-      label: severityLabel(level),
-      count: counts[level],
-      pct: Math.round((counts[level] / total) * 100),
-      color: severityColor(level),
-    }));
+    return { counts, withSeverity, sampleSize: reports.length };
   }, [reports]);
 
-  // Compute Top Reporting Areas
+  const severityDistribution = useMemo(
+    () =>
+      [5, 4, 3, 2, 1].map((level) => ({
+        label: severityLabel(level),
+        count: severitySample.counts[level],
+        pct:
+          severitySample.withSeverity > 0
+            ? Math.round((severitySample.counts[level] / severitySample.withSeverity) * 100)
+            : 0,
+        color: severityColor(level),
+      })),
+    [severitySample]
+  );
+
+  // Top areas from the same newest-100 sample, grouped by area and
+  // city so same-named areas in different cities stay separate. Equal
+  // counts share a rank and are listed alphabetically; ties at the
+  // cut-off are all shown instead of being silently dropped.
   const topAreas = useMemo(() => {
-    const areaMap = {};
+    const areaMap = new Map();
     reports.forEach((r) => {
       const area = r.areaName || r.area || r.district || 'Unknown area';
-      areaMap[area] = (areaMap[area] || 0) + 1;
+      const city = r.city || 'City not recorded';
+      const key = `${area}\u0000${city}`;
+      const entry = areaMap.get(key) || { area, city, count: 0 };
+      entry.count++;
+      areaMap.set(key, entry);
     });
-
-    return Object.entries(areaMap)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 6);
+    const sorted = [...areaMap.values()].sort(
+      (a, b) => b.count - a.count || a.area.localeCompare(b.area) || a.city.localeCompare(b.city)
+    );
+    const cutoff = sorted[5]?.count;
+    const shown = cutoff == null ? sorted : sorted.filter((e, i) => i < 6 || e.count === cutoff);
+    let rank = 0;
+    return shown.map((entry, i) => {
+      if (i === 0 || entry.count !== shown[i - 1].count) rank = i + 1;
+      return { ...entry, rank };
+    });
   }, [reports]);
 
   // Compute Average Severity: only over reports that actually have one.
   // Reports without a severity are excluded, never defaulted to 3.
   const avgSeverity = useMemo(() => {
     const withSev = reports.filter(
-      (r) => (r.severityLevel ?? r.severity) != null
+      (r) => parseSeverityLevel(r.severityLevel ?? r.severity) != null
     );
-    if (withSev.length === 0) return 'N/A';
+    if (withSev.length === 0) return null;
     const sum = withSev.reduce(
-      (acc, r) => acc + Number(r.severityLevel ?? r.severity),
+      (acc, r) => acc + parseSeverityLevel(r.severityLevel ?? r.severity),
       0
     );
     return (sum / withSev.length).toFixed(1);
   }, [reports]);
 
+  const showValue = (value) => (value == null ? 'Unavailable' : value);
+  const sampleNote = `Sample: newest ${severitySample.sampleSize} report${severitySample.sampleSize === 1 ? '' : 's'} (API limit 100), all statuses.`;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={loading || undefined}>
+      <p role="status" aria-live="polite" className="sr-only">
+        {loading ? 'Loading analytics.' : Object.keys(errors).length > 0 ? 'Some analytics data could not load.' : 'Analytics loaded.'}
+      </p>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -149,7 +185,10 @@ export default function Analytics() {
         </button>
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI cards */}
+      {loading && !hasLoaded ? (
+        <SkeletonCards count={4} label="Loading analytics totals" />
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between mb-2">
@@ -158,9 +197,13 @@ export default function Analytics() {
             </span>
             <FileText className="w-4 h-4 text-emerald-600" />
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.totalReports}</p>
+          <p className="text-2xl font-bold text-slate-900">{showValue(stats.totalReports)}</p>
           <p className="text-[11px] text-slate-400 mt-1">
-            {stats.approvedReports} verified in system
+            {stats.approvedReports == null
+              ? 'Verified count could not load'
+              : statsBasis === 'sample'
+                ? `${showValue(stats.approvedReports)} verified in the newest-100 sample`
+                : `${showValue(stats.approvedReports)} verified in system`}
           </p>
         </div>
 
@@ -171,8 +214,8 @@ export default function Analytics() {
             </span>
             <Flame className="w-4 h-4 text-orange-600" />
           </div>
-          <p className="text-2xl font-bold text-slate-900">{avgSeverity} / 5</p>
-          <p className="text-[11px] text-slate-400 mt-1">Across all verified records</p>
+          <p className="text-2xl font-bold text-slate-900">{errors.reports ? 'Unavailable' : avgSeverity == null ? 'Not recorded' : `${avgSeverity} / 5`}</p>
+          <p className="text-[11px] text-slate-500 mt-1">Mean of {severitySample.withSeverity} of {severitySample.sampleSize} sampled reports with severity recorded, all statuses (newest 100)</p>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
@@ -182,9 +225,9 @@ export default function Analytics() {
             </span>
             <AlertTriangle className="w-4 h-4 text-red-600" />
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.activeHotspots}</p>
+          <p className="text-2xl font-bold text-slate-900">{showValue(stats.activeHotspots)}</p>
           <p className="text-[11px] text-slate-400 mt-1">
-            {stats.criticalHotspots} temp-severity critical · {stats.criticalRiskTierHotspots ?? 0} TVI-critical
+            {stats.criticalHotspots == null ? 'Critical count could not load' : `${stats.criticalHotspots} critical by severity, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`}
           </p>
         </div>
 
@@ -195,22 +238,31 @@ export default function Analytics() {
             </span>
             <Users className="w-4 h-4 text-purple-600" />
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.totalUsers}</p>
+          <p className="text-2xl font-bold text-slate-900">{showValue(stats.totalUsers)}</p>
           <p className="text-[11px] text-slate-400 mt-1">
-            {stats.activeUsers} active accounts
+            {stats.activeUsers == null ? 'Active count could not load' : `${stats.activeUsers} active accounts`}
           </p>
         </div>
       </div>
+      )}
 
       {/* Analytics Breakdown Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Severity Distribution */}
         <AdminPanel
           title="Severity Level Distribution"
-          subtitle="Proportion of reports by heat intensity"
+          subtitle={`Counts sum to ${severitySample.withSeverity}, the reports with severity recorded. Percentages use that as the denominator.`}
           icon={Flame}
           iconColor="orange"
         >
+          {errors.reports ? (
+            <PanelError title="Severity data could not load" onRetry={loadAnalytics} />
+          ) : loading && !hasLoaded ? (
+            <SkeletonRows count={5} label="Loading severity distribution" />
+          ) : severitySample.withSeverity === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500">No sampled report has a recorded severity yet. {sampleNote}</p>
+          ) : (
+          <>
           <div className="space-y-3.5 py-1">
             {severityDistribution.map((item) => (
               <div key={item.label} className="space-y-1">
@@ -239,30 +291,43 @@ export default function Analytics() {
               </div>
             ))}
           </div>
+          <p className="mt-3 text-[11px] text-slate-500">
+            {sampleNote} {severitySample.sampleSize - severitySample.withSeverity} sampled report
+            {severitySample.sampleSize - severitySample.withSeverity === 1 ? ' has' : 's have'} no severity recorded and
+            {severitySample.sampleSize - severitySample.withSeverity === 1 ? ' is' : ' are'} excluded from the percentages.
+          </p>
+          </>
+          )}
         </AdminPanel>
 
         {/* Moderation Status Pipeline */}
         <AdminPanel
           title="Moderation Pipeline Health"
-          subtitle="Status breakdown of incoming community reports"
+          subtitle={statsBasis === 'sample' ? 'Status counts from the newest-100 report sample, because system totals could not load' : 'Status breakdown of all community reports in the system'}
           icon={CheckCircle}
           iconColor="green"
         >
+          {stats.totalReports == null ? (
+            <PanelError title="Moderation counts could not load" onRetry={loadAnalytics} />
+          ) : loading && !hasLoaded ? (
+            <SkeletonRows count={3} label="Loading moderation pipeline" />
+          ) : (
+          <>
           <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
             <div className="p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-100 text-center">
-              <p className="text-xl font-bold text-amber-700">{stats.pendingReports}</p>
+              <p className="text-xl font-bold text-amber-700">{showValue(stats.pendingReports)}</p>
               <p className="text-[11px] font-semibold text-amber-800 uppercase tracking-wider mt-0.5">
                 Pending
               </p>
             </div>
             <div className="p-3 sm:p-3.5 rounded-xl bg-emerald-50 border border-emerald-100 text-center">
-              <p className="text-xl font-bold text-emerald-700">{stats.approvedReports}</p>
+              <p className="text-xl font-bold text-emerald-700">{showValue(stats.approvedReports)}</p>
               <p className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider mt-0.5">
                 Verified
               </p>
             </div>
             <div className="p-3 sm:p-3.5 rounded-xl bg-red-50 border border-red-100 text-center">
-              <p className="text-xl font-bold text-red-700">{stats.rejectedReports}</p>
+              <p className="text-xl font-bold text-red-700">{showValue(stats.rejectedReports)}</p>
               <p className="text-[11px] font-semibold text-red-800 uppercase tracking-wider mt-0.5">
                 Rejected
               </p>
@@ -271,57 +336,66 @@ export default function Analytics() {
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-2">
             <div className="flex items-center justify-between">
-              <span>Validation Rate:</span>
+              <span>Verified share of {statsBasis === 'sample' ? 'sampled reports' : 'all reports'} ({stats.approvedReports ?? 0} of {stats.totalReports ?? 0}):</span>
               <span className="font-bold text-slate-900">
-                {stats.totalReports > 0
+                {stats.totalReports > 0 && stats.approvedReports != null
                   ? Math.round((stats.approvedReports / stats.totalReports) * 100)
-                  : 0}
-                %
+                  : 'Not recorded'}
+                {stats.totalReports > 0 ? '%' : ''}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Rejection Rate:</span>
+              <span>Rejected share ({stats.rejectedReports ?? 0} of {stats.totalReports ?? 0}):</span>
               <span className="font-bold text-slate-900">
-                {stats.totalReports > 0
+                {stats.totalReports > 0 && stats.rejectedReports != null
                   ? Math.round((stats.rejectedReports / stats.totalReports) * 100)
-                  : 0}
-                %
+                  : 'Not recorded'}
+                {stats.totalReports > 0 ? '%' : ''}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span>Pending Action:</span>
-              <span className="font-bold text-amber-700">{stats.pendingReports} reports</span>
+              <span>Waiting for review:</span>
+              <span className="font-bold text-amber-700">{showValue(stats.pendingReports)} reports</span>
             </div>
           </div>
+          </>
+          )}
         </AdminPanel>
       </div>
 
       {/* Top Reported Geographic Areas */}
       <AdminPanel
         title="Top Reported Geographic Areas"
-        subtitle="Urban hotspots with the highest concentration of heat reports"
+        subtitle={`Areas with the most reports in the sample. Equal counts share a rank and are listed alphabetically. ${sampleNote}`}
         icon={MapPin}
         iconColor="blue"
       >
-        {topAreas.length === 0 ? (
-          <p className="text-xs text-slate-400 py-6 text-center">
-            No geographic data available yet.
+        {errors.reports ? (
+          <PanelError title="Area data could not load" onRetry={loadAnalytics} />
+        ) : loading && !hasLoaded ? (
+          <SkeletonRows count={3} label="Loading top areas" />
+        ) : topAreas.length === 0 ? (
+          <p className="text-xs text-slate-500 py-6 text-center">
+            No reports in the sample yet, so there are no areas to rank.
           </p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {topAreas.map(([area, count], idx) => (
+            {topAreas.map(({ area, city, count, rank }) => (
               <div
-                key={area}
+                key={`${area}-${city}`}
                 className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
-                    {idx + 1}
+                    {rank}
                   </span>
-                  <span className="text-xs font-bold text-slate-800 truncate">{area}</span>
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-slate-800 truncate">{area}</span>
+                    <span className="block text-[11px] text-slate-500 truncate">{city}</span>
+                  </span>
                 </div>
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  {count} reports
+                  {count} report{count === 1 ? '' : 's'}
                 </span>
               </div>
             ))}

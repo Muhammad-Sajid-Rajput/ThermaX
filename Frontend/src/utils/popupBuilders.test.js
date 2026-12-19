@@ -73,7 +73,7 @@ describe('popup builders: stored-XSS regression', () => {
     });
     expect(html).toContain('0.72');
     expect(html).toContain('(Critical)');
-    expect(html).toContain('TVI: Critical');
+    expect(html).toContain('Thermal Vulnerability Index (TVI): Critical risk');
   });
 
   it('buildHotspotPopup neutralizes malicious TVI riskTier injection', () => {

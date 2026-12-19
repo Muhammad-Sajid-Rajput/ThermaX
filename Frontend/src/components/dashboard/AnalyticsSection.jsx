@@ -47,7 +47,7 @@ const ChartMessage = ({ children }) => (
 // ─── Report Trend (AreaChart) ──────────────────────────────────────────
 // One chart definition drives both the responsive screen copy and the
 // fixed-width print copy, so the two can never drift apart.
-const TrendChart = ({ trend = [], loading = false }) => {
+const TrendChart = ({ trend = [], loading = false, emptyMessage }) => {
   const data = useMemo(
     () =>
       trend.map((t) => ({
@@ -59,7 +59,7 @@ const TrendChart = ({ trend = [], loading = false }) => {
 
   if (loading) return <ChartMessage>Loading report trend…</ChartMessage>;
   if (isAllZero(data.map((d) => d.reports))) {
-    return <ChartMessage>No reports recorded in this period yet.</ChartMessage>;
+    return <ChartMessage>{emptyMessage || 'No reports recorded in this period yet.'}</ChartMessage>;
   }
 
   const summary = summariseTrend(data);
@@ -135,7 +135,7 @@ const TrendChart = ({ trend = [], loading = false }) => {
 };
 
 // ─── Severity Distribution (BarChart) ──────────────────────────────────
-const SeverityChart = ({ severity = [], loading = false }) => {
+const SeverityChart = ({ severity = [], loading = false, emptyMessage }) => {
   const data = useMemo(
     () =>
       severity.map((s) => {
@@ -154,7 +154,7 @@ const SeverityChart = ({ severity = [], loading = false }) => {
 
   if (loading) return <ChartMessage>Loading severity breakdown…</ChartMessage>;
   if (isAllZero(data.map((d) => d.value))) {
-    return <ChartMessage>No severity data in this period yet.</ChartMessage>;
+    return <ChartMessage>{emptyMessage || 'No severity data in this period yet.'}</ChartMessage>;
   }
 
   const renderChart = (width) => (
@@ -226,7 +226,7 @@ const SeverityChart = ({ severity = [], loading = false }) => {
 // Charts are read-only: there is no click-to-filter, because no caller
 // consumed it and it had no keyboard or aria path. Values are visible
 // on the axes, bar labels and summary lines, not hover-only.
-const AnalyticsSection = ({ charts = {}, days, loading = false, className = '' }) => {
+const AnalyticsSection = ({ charts = {}, days, loading = false, className = '', trendEmptyMessage, severityEmptyMessage }) => {
   const { trend = [], severity = [] } = charts;
   // Window label comes from the caller or from the data itself,
   // never an invented default.
@@ -247,7 +247,7 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '' }
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm print:text-xs font-semibold flex items-center gap-1.5 print:gap-1 text-slate-900">
               <Activity className="w-4 h-4 print:w-3.5 print:h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
-              <span>Report Trend</span>
+              <span>Reports per Day</span>
             </CardTitle>
             {timeLabel && (
               <span className="text-[11px] print:text-[10px] text-slate-500 font-semibold shrink-0">
@@ -257,7 +257,7 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '' }
           </div>
         </CardHeader>
         <CardContent className="print:p-2.5 print:pt-0">
-          <TrendChart trend={trend} loading={loading} />
+          <TrendChart trend={trend} loading={loading} emptyMessage={trendEmptyMessage} />
         </CardContent>
       </Card>
 
@@ -275,7 +275,7 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '' }
           </div>
         </CardHeader>
         <CardContent className="print:p-2.5 print:pt-0">
-          <SeverityChart severity={severity} loading={loading} />
+          <SeverityChart severity={severity} loading={loading} emptyMessage={severityEmptyMessage} />
         </CardContent>
       </Card>
     </div>

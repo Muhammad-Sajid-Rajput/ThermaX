@@ -228,6 +228,19 @@ const LeafletMapInner = ({
             centerMarker.bindPopup(popupContent);
             centerMarker.addTo(map);
             created.push(centerMarker);
+
+            if (isSelected) {
+              // Visible selection ring around the chosen hotspot centre.
+              const selectionRing = L.circleMarker([hs.centroid.lat, hs.centroid.lng], {
+                radius: 16,
+                color: '#0f172a',
+                weight: 3,
+                fill: false,
+                interactive: false,
+              });
+              selectionRing.addTo(map);
+              created.push(selectionRing);
+            }
           } else if (hs.geojson) {
             // Fallback: Render polygon/boundary if centroid is missing
             const poly = L.geoJSON(hs.geojson, {

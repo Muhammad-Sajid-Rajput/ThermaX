@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { AdminPanel } from '../../components/admin';
+import { AdminPanel, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { fetchHeatmap, fetchHotspots, fetchReports } from '../../services/api';
 import { getHotspotColor } from '../../utils/geo/hotspotUtils';
+import { parseSeverityLevel } from '../../utils/reportLabels.js';
 
 // Static province list, module-level so its identity is stable across
 // renders. (Defined inside the component it would be a fresh array every
@@ -87,6 +88,8 @@ function HeatmapControl() {
   const [reportsData, setReportsData] = useState([]);
   const [provinceMenuOpen, setProvinceMenuOpen] = useState(false);
   const [selectedHotspotKey, setSelectedHotspotKey] = useState(null);
+  const [errors, setErrors] = useState({});
+  const [hasLoaded, setHasLoaded] = useState(false);
   const provinceMenuRef = useRef(null);
 
   useEffect(() => {
@@ -112,26 +115,30 @@ function HeatmapControl() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
-    try {
-      const [heatRes, hotRes, repRes] = await Promise.all([
-        fetchHeatmap().catch(() => ({ data: [] })),
-        fetchHotspots().catch(() => ({ data: [] })),
-        fetchReports({ status: 'verified', limit: 1000 }).catch(() => ({ data: [] })),
-      ]);
-
-      const hPoints = heatRes?.data || [];
-      const hSpots = hotRes?.data || [];
-      const rList = repRes?.data || [];
-
-      setHeatmapData(hPoints);
-      setHotspotsData(hSpots);
-      setReportsData(rList);
-    } catch (err) {
-      console.error('Error fetching heatmap datasets:', err);
-      toast.error('Failed to load spatial layers.');
-    } finally {
-      setLoading(false);
+    const requests = {
+      heatmap: fetchHeatmap(),
+      hotspots: fetchHotspots(),
+      reports: fetchReports({ status: 'verified', limit: 1000 }),
+    };
+    const keys = Object.keys(requests);
+    const settled = await Promise.allSettled(Object.values(requests));
+    const result = {};
+    const nextErrors = {};
+    settled.forEach((entry, i) => {
+      if (entry.status === 'fulfilled') result[keys[i]] = entry.value;
+      else nextErrors[keys[i]] = true;
+    });
+    setErrors(nextErrors);
+    setHasLoaded(true);
+    if (!nextErrors.heatmap) setHeatmapData(result.heatmap?.data || []);
+    if (!nextErrors.hotspots) setHotspotsData(result.hotspots?.data || []);
+    if (!nextErrors.reports) setReportsData(result.reports?.data || []);
+    if (Object.keys(nextErrors).length > 0) {
+      toast.error('Some map layers could not load. The affected panels show a retry.', {
+        position: 'bottom-right',
+      });
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -149,7 +156,7 @@ function HeatmapControl() {
         ...r,
         id: r._id || r.id || 'Report',
         area: r.areaName || r.area || 'Unknown area',
-        severity: r.severityLevel || r.severity || 3,
+        severity: parseSeverityLevel(r.severityLevel ?? r.severity),
         coordinates: [
           r.latitude ?? r.location?.lat ?? null,
           r.longitude ?? r.location?.lng ?? null,
@@ -211,6 +218,20 @@ function HeatmapControl() {
     });
   }, [selectedProvince, currentProvince, heatmapData]);
 
+  const sortedHotspots = useMemo(() => {
+    const rank = (h) => {
+      const p = String(h.priority || h.riskTier || '').toLowerCase();
+      return p === 'critical' ? 0 : p === 'high' ? 1 : p === 'moderate' ? 2 : p === 'low' ? 3 : 4;
+    };
+    return [...filteredHotspots].sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        Number(b.tvi ?? -1) - Number(a.tvi ?? -1) ||
+        Number(b.avgSeverity ?? b.severity ?? -1) - Number(a.avgSeverity ?? a.severity ?? -1) ||
+        Number(b.reportCount ?? -1) - Number(a.reportCount ?? -1)
+    );
+  }, [filteredHotspots]);
+
   const stats = useMemo(() => {
     const criticalHotspots = filteredHotspots.filter(
       (h) => h.priority === 'Critical' || (h.severity && h.severity >= 4)
@@ -238,7 +259,7 @@ function HeatmapControl() {
       // map (and its layers) alive.
       setCustomCenter([lat, lng]);
       setSelectedHotspotKey(String(hs.id ?? hs._id ?? hs.clusterId ?? ''));
-      toast.success(`Centered on ${hs.name || hs.area || 'Hotspot Zone'}`);
+      toast.success(`Centered on ${hs.name || hs.area || 'the selected hotspot'}`, { position: 'bottom-right', duration: 4000 });
     }
   };
 
@@ -250,8 +271,15 @@ function HeatmapControl() {
   const activeCenter = customCenter || currentProvince.coords;
   const activeZoom = customCenter ? 14 : currentProvince.zoom;
 
+  const selectedHotspot = sortedHotspots.find(
+    (h) => String(h.id ?? h._id ?? h.clusterId ?? '') === String(selectedHotspotKey)
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={loading || undefined}>
+      <p role="status" aria-live="polite" className="sr-only">
+        {loading ? 'Loading map data.' : Object.keys(errors).length > 0 ? 'Some map layers could not load.' : 'Map data loaded.'}
+      </p>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -324,12 +352,22 @@ function HeatmapControl() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map */}
         <div className="lg:col-span-2 flex flex-col gap-2">
+          {(errors.heatmap || errors.hotspots || errors.reports) && (
+            <PanelError
+              title="Some map layers could not load"
+              message="Missing layers are not shown as empty. Counts below say unavailable where their data failed."
+              onRetry={loadData}
+            />
+          )}
+          {loading && !hasLoaded ? (
+            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-160 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />
+          ) : (
           <div className="h-[540px] sm:h-[580px] lg:h-160 flex flex-col overflow-hidden rounded-2xl border border-slate-200 shadow-sm bg-white">
             <MapSection
               heatmap={filteredHeatmap}
               hotspots={filteredHotspots}
               reports={filteredReports}
-              title={`Urban Heat Map: ${currentProvince.name}`}
+              title={`Urban Heat Map: ${currentProvince.name}${selectedHotspot ? ` (focused on ${selectedHotspot.area || selectedHotspot.name || 'selected hotspot'})` : ''}`}
               initialCenter={activeCenter}
               initialZoom={activeZoom}
               showHeatmap={true}
@@ -338,7 +376,8 @@ function HeatmapControl() {
               selectedHotspotKey={selectedHotspotKey}
             />
           </div>
-          {(notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
+          )}
+          {!errors.reports && (notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
             <p className="px-1 text-xs text-slate-500">
               Not shown on the map:{' '}
               {[
@@ -359,7 +398,7 @@ function HeatmapControl() {
         {/* Hotspots Feed Panel */}
         <AdminPanel
           title="Active Hotspot Zones"
-          subtitle={`${filteredHotspots.length} clusters in ${currentProvince.name}`}
+          subtitle={errors.hotspots ? 'Hotspots could not load' : loading && !hasLoaded ? 'Loading hotspots' : `${filteredHotspots.length} hotspot${filteredHotspots.length === 1 ? '' : 's'} in ${currentProvince.name}, most severe first`}
           icon={Flame}
           iconColor="orange"
           className="flex flex-col h-[540px] sm:h-[580px] lg:h-160"
@@ -373,19 +412,25 @@ function HeatmapControl() {
               Clear selection and reset map view
             </button>
           )}
-          <div className="space-y-3 overflow-y-auto flex-1 pr-1">
-            {filteredHotspots.length === 0 ? (
+          <div className="space-y-3 overflow-y-auto flex-1 pr-1" aria-label="Active hotspot zones list, scrollable">
+            {errors.hotspots ? (
+              <PanelError title="Hotspots could not load" onRetry={loadData} />
+            ) : loading && !hasLoaded ? (
+              <SkeletonRows count={4} label="Loading hotspots" />
+            ) : filteredHotspots.length === 0 ? (
               <div className="text-center py-12 text-slate-400 text-xs">
                 No active hotspot clusters in {currentProvince.name}.
               </div>
             ) : (
-              filteredHotspots.map((hs, idx) => {
-                const priority = hs.priority || (hs.severity >= 4 ? 'Critical' : 'High');
+              sortedHotspots.map((hs, idx) => {
+                const priority = hs.priority || (hs.riskTier ? hs.riskTier.charAt(0).toUpperCase() + hs.riskTier.slice(1) : 'Priority not recorded');
                 const badgeColor =
                   priority === 'Critical'
                     ? 'bg-red-50 text-red-700 border-red-200'
                     : priority === 'High'
                     ? 'bg-orange-50 text-orange-700 border-orange-200'
+                    : priority === 'Priority not recorded'
+                    ? 'bg-slate-100 text-slate-600 border-slate-200'
                     : 'bg-amber-50 text-amber-700 border-amber-200';
                 const hsKey = hs.id || hs._id || hs.clusterId || idx;
                 const isSelected = selectedHotspotKey === String(hsKey);
@@ -417,9 +462,9 @@ function HeatmapControl() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{hs.reportCount ?? 1} reports mapped</span>
+                      <span>{hs.reportCount == null ? 'Report count not recorded' : `${hs.reportCount} report${hs.reportCount === 1 ? '' : 's'} in this hotspot`}</span>
                       <span className="font-mono font-medium text-slate-700">
-                        {hs.avgTemp ?? hs.avgTemperature ? `${hs.avgTemp ?? hs.avgTemperature}°C` : 'Elevated'}
+                        {(hs.avgTemp ?? hs.avgTemperature) != null ? `${hs.avgTemp ?? hs.avgTemperature}°C average` : 'Temperature not recorded'}
                       </span>
                     </div>
                     {isSelected && (
@@ -432,10 +477,16 @@ function HeatmapControl() {
               })
             )}
           </div>
+          {sortedHotspots.length > 5 && (
+            <p className="pt-2 text-[11px] text-slate-500">Scroll the list to see all {sortedHotspots.length} hotspots.</p>
+          )}
         </AdminPanel>
       </div>
 
-      {/* Map Statistics */}
+      {/* Map statistics, each with its basis stated */}
+      {loading && !hasLoaded ? (
+        <SkeletonCards count={4} label="Loading map statistics" />
+      ) : (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
           <div className="flex items-center gap-2 mb-1.5">
@@ -444,7 +495,8 @@ function HeatmapControl() {
               Active Hotspots
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.activeHotspots}</p>
+          <p className="text-2xl font-bold text-slate-900">{errors.hotspots ? 'Unavailable' : stats.activeHotspots}</p>
+          <p className="mt-1 text-[11px] text-slate-500">Published hotspots in {currentProvince.name}</p>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
@@ -454,7 +506,8 @@ function HeatmapControl() {
               Critical Clusters
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.criticalHotspots}</p>
+          <p className="text-2xl font-bold text-slate-900">{errors.hotspots ? 'Unavailable' : stats.criticalHotspots}</p>
+          <p className="mt-1 text-[11px] text-slate-500">Critical priority or severity level 4 and above</p>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
@@ -464,7 +517,8 @@ function HeatmapControl() {
               Reports Mapped
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.totalReports}</p>
+          <p className="text-2xl font-bold text-slate-900">{errors.reports ? 'Unavailable' : stats.totalReports}</p>
+          <p className="mt-1 text-[11px] text-slate-500">Verified reports with coordinates, plotted as markers</p>
         </div>
 
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
@@ -474,9 +528,11 @@ function HeatmapControl() {
               Heat Points
             </span>
           </div>
-          <p className="text-2xl font-bold text-slate-900">{stats.heatPoints}</p>
+          <p className="text-2xl font-bold text-slate-900">{errors.heatmap ? 'Unavailable' : stats.heatPoints}</p>
+          <p className="mt-1 text-[11px] text-slate-500">Heat layer points: verified reports with severity and a location, so this can differ from reports mapped</p>
         </div>
       </div>
+      )}
     </div>
   );
 }

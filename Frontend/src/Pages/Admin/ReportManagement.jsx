@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { AdminPanel, StatusBadge } from '../../components/admin';
+import { AdminPanel, StatusBadge, PanelError } from '../../components/admin';
+import { parseSeverityLevel, severityLabel, humaniseCategory } from '../../utils/reportLabels.js';
 import { toast } from 'react-hot-toast';
 import {
   FileText,
@@ -33,6 +34,9 @@ function ReportManagement() {
   // Reject and bulk-reject ask first, naming the record. Approve stays
   // one click because it is reversible, and its toast offers Undo.
   const [confirmAction, setConfirmAction] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [statsError, setStatsError] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   // Filters
   const [filters, setFilters] = useState({
@@ -40,13 +44,7 @@ function ReportManagement() {
     search: '',
   });
 
-  const [globalStats, setGlobalStats] = useState({
-    total: 0,
-    pending: 0,
-    validated: 0,
-    flagged: 0,
-    rejected: 0,
-  });
+  const [globalStats, setGlobalStats] = useState(null);
 
   const flaggedSelectedCount = selectedReports.filter((id) =>
     reports.some((r) => r.id === id && r.status === 'flagged')
@@ -68,8 +66,9 @@ function ReportManagement() {
           rejected: s.rejected,
         });
       }
+      setStatsError(false);
     } catch {
-      // Ignore
+      setStatsError(true);
     }
   }, []);
 
@@ -86,8 +85,8 @@ function ReportManagement() {
         ...r,
         id: r._id || r.id,
         area: r.areaName || r.area || r.district || 'Unknown area',
-        severity: r.severityLevel || r.severity || 3,
-        status: (r.status || 'pending').toLowerCase(),
+        severity: parseSeverityLevel(r.severityLevel ?? r.severity),
+        status: String(r.status || '').toLowerCase(),
         submittedAt: r.createdAt || r.timestamp,
         userName: r.user?.fullName || r.user?.name || r.userName || 'Citizen User',
         userEmail: r.user?.email || r.userEmail || '',
@@ -96,12 +95,14 @@ function ReportManagement() {
       }));
 
       setReports(normalized);
+      setLoadError(false);
+      setHasLoaded(true);
       await refreshStats();
     } catch (err) {
       console.error('Failed to load reports:', err);
-      toast.error('Failed to load real reports from database.');
-      setReports([]);
-      setFilteredReports([]);
+      toast.error('Reports could not load. The table shows a retry instead of an empty queue.');
+      setLoadError(true);
+      setHasLoaded(true);
     } finally {
       setLoading(false);
     }
@@ -350,18 +351,25 @@ function ReportManagement() {
     currentPage * itemsPerPage
   );
 
-  const stats = globalStats.total > 0
+  const stats = globalStats
     ? globalStats
-    : {
-        total: reports.length,
-        pending: reports.filter((r) => r.status === 'pending').length,
-        validated: reports.filter((r) => r.status === 'verified').length,
-        flagged: reports.filter((r) => r.status === 'flagged').length,
-        rejected: reports.filter((r) => r.status === 'rejected').length,
-      };
+    : hasLoaded && !loadError
+      ? {
+          total: reports.length,
+          pending: reports.filter((r) => r.status === 'pending').length,
+          validated: reports.filter((r) => r.status === 'verified').length,
+          flagged: reports.filter((r) => r.status === 'flagged').length,
+          rejected: reports.filter((r) => r.status === 'rejected').length,
+        }
+      : null;
+
+  const showStat = (value) => (loading && !hasLoaded ? '…' : value == null ? 'Unavailable' : value);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={loading || undefined}>
+      <p role="status" aria-live="polite" className="sr-only">
+        {loading ? 'Loading reports.' : loadError ? 'Reports could not load.' : 'Reports loaded.'}
+      </p>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -389,7 +397,8 @@ function ReportManagement() {
           </button>
           <button
             onClick={handleExportCSV}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs"
+            disabled={loadError || loading}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
@@ -400,36 +409,42 @@ function ReportManagement() {
       {/* Real Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5 sm:gap-4">
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <p className="text-2xl font-bold text-slate-900">{stats.total}</p>
+          <p className="text-2xl font-bold text-slate-900">{showStat(stats?.total)}</p>
           <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
             Total Submissions
           </p>
         </div>
         <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 shadow-xs">
-          <p className="text-2xl font-bold text-amber-700">{stats.pending}</p>
+          <p className="text-2xl font-bold text-amber-700">{showStat(stats?.pending)}</p>
           <p className="text-[11px] text-amber-700 font-semibold uppercase tracking-wider mt-0.5">
-            Pending Auto-QC
+            Pending Review
           </p>
         </div>
         <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100 shadow-xs">
-          <p className="text-2xl font-bold text-emerald-700">{stats.validated}</p>
+          <p className="text-2xl font-bold text-emerald-700">{showStat(stats?.validated)}</p>
           <p className="text-[11px] text-emerald-700 font-semibold uppercase tracking-wider mt-0.5">
             Verified
           </p>
         </div>
         <div className="bg-amber-50 rounded-xl p-4 border border-amber-100 shadow-xs">
-          <p className="text-2xl font-bold text-amber-700">{stats.flagged}</p>
+          <p className="text-2xl font-bold text-amber-700">{showStat(stats?.flagged)}</p>
           <p className="text-[11px] text-amber-700 font-semibold uppercase tracking-wider mt-0.5">
             Flagged
           </p>
         </div>
         <div className="bg-red-50 rounded-xl p-4 border border-red-100 shadow-xs">
-          <p className="text-2xl font-bold text-red-700">{stats.rejected}</p>
+          <p className="text-2xl font-bold text-red-700">{showStat(stats?.rejected)}</p>
           <p className="text-[11px] text-red-700 font-semibold uppercase tracking-wider mt-0.5">
             Rejected
           </p>
         </div>
       </div>
+
+      {statsError && !loadError && (
+        <p className="text-xs text-slate-500">
+          System totals could not load, so the counts above come from the reports loaded here (up to 1,000).
+        </p>
+      )}
 
       {/* Filters & Bulk Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
@@ -457,7 +472,7 @@ function ReportManagement() {
             className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 max-w-full"
           >
             <option value="all">Active Queue (Pending, Verified & Flagged)</option>
-            <option value="pending">Pending Auto-QC Only</option>
+            <option value="pending">Pending Review Only</option>
             <option value="verified">Verified Only</option>
             <option value="flagged">Flagged Only</option>
             <option value="rejected">Archived / Rejected</option>
@@ -501,6 +516,10 @@ function ReportManagement() {
         )}
       </div>
 
+      {loadError && reports.length > 0 && (
+        <PanelError title="Refresh failed, showing the previous reports" message="These reports may be out of date until a refresh succeeds." onRetry={loadReports} />
+      )}
+
       {/* Reports Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
@@ -539,17 +558,23 @@ function ReportManagement() {
                     </td>
                   </tr>
                 ))
+              ) : loadError && reports.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-4">
+                    <PanelError title="Reports could not load" message="This is a load failure, not an empty queue." onRetry={loadReports} />
+                  </td>
+                </tr>
               ) : currentPageItems.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-slate-400">
                     <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600 text-sm">No reports match your filters</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Try a different search or status filter.</p>
+                    <p className="text-xs text-slate-500 mt-0.5">Reports loaded successfully. Try a different search or status filter.</p>
                   </td>
                 </tr>
               ) : (
                 currentPageItems.map((r) => {
-                  const isCritical = r.severity >= 5;
+                  const isCritical = r.severity != null && r.severity >= 5;
                   const isHigh = r.severity === 4;
 
                   return (
@@ -581,14 +606,16 @@ function ReportManagement() {
                       <td className="py-3.5 px-4">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold ${
-                            isCritical
+                            r.severity == null
+                              ? 'bg-slate-100 text-slate-600'
+                              : isCritical
                               ? 'bg-red-100 text-red-700'
                               : isHigh
                               ? 'bg-orange-100 text-orange-700'
                               : 'bg-amber-100 text-amber-700'
                           }`}
                         >
-                          Level {r.severity}
+                          {severityLabel(r.severity) || 'Not recorded'}
                         </span>
                       </td>
 
@@ -737,7 +764,7 @@ function ReportManagement() {
               <div>
                 <span className="text-[11px] text-slate-400 uppercase font-semibold">Severity</span>
                 <div className="mt-1 font-bold text-red-600 text-sm">
-                  Level {showDetailModal.severity} / 5
+                  {severityLabel(showDetailModal.severity) || 'Severity not recorded'}
                 </div>
               </div>
               <div className="text-right">
@@ -768,12 +795,18 @@ function ReportManagement() {
               </div>
             )}
 
-            {/* Metadata */}
+            {/* Report details */}
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
                 <span className="shrink-0 text-slate-500">Location:</span>
                 <span className="min-w-0 break-words text-right font-semibold text-slate-800">{showDetailModal.area}</span>
                 </div>
+              {showDetailModal.category && (
+                <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                  <span className="shrink-0 text-slate-500">Category:</span>
+                  <span className="min-w-0 break-words text-right font-semibold text-slate-800">{humaniseCategory(showDetailModal.category)}</span>
+                </div>
+              )}
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
                 <span className="shrink-0 text-slate-500">Reference:</span>
                 <span className="min-w-0 break-all text-right font-mono text-[11px] text-slate-700">
@@ -822,7 +855,7 @@ function ReportManagement() {
                 <div className="flex flex-wrap gap-1.5">
                   {showDetailModal.causes.map((c, i) => (
                     <span key={i} className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px]">
-                      {c}
+                      {humaniseCategory(c) || c}
                     </span>
                   ))}
                 </div>

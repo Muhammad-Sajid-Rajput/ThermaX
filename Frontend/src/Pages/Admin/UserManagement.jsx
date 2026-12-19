@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { AdminPanel, StatusBadge } from '../../components/admin';
+import { AdminPanel, StatusBadge, PanelError } from '../../components/admin';
 import { toast } from 'react-hot-toast';
 import {
   Users,
@@ -39,6 +39,8 @@ function UserManagement() {
   // Every account action asks first through the shared confirmation,
   // naming the account instead of a native window.confirm.
   const [confirmAction, setConfirmAction] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
   // Filters
   const [filters, setFilters] = useState({
@@ -65,14 +67,16 @@ function UserManagement() {
         lastActive: u.updatedAt || u.createdAt,
       }));
       setUsers(normalized);
+      setLoadError(false);
+      setHasLoaded(true);
       // Client-side filters are applied by the effect below which watches
       // `users`, calling applyFilters here directly would capture a stale
       // closure over `filters` (exhaustive-deps).
     } catch (err) {
       console.error('Failed to load users:', err);
-      toast.error('Failed to fetch real user directory.');
-      setUsers([]);
-      setFilteredUsers([]);
+      toast.error('Users could not load. The table shows a retry instead of an empty directory.');
+      setLoadError(true);
+      setHasLoaded(true);
     } finally {
       setLoading(false);
     }
@@ -317,8 +321,13 @@ function UserManagement() {
     );
   };
 
+  const showStat = (value) => (loading && !hasLoaded ? '…' : loadError && !hasLoaded ? 'Unavailable' : value);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-busy={loading || undefined}>
+      <p role="status" aria-live="polite" className="sr-only">
+        {loading ? 'Loading users.' : loadError ? 'Users could not load.' : 'Users loaded.'}
+      </p>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -344,25 +353,25 @@ function UserManagement() {
       {/* Real Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-          <p className="text-2xl font-bold text-slate-900">{stats.total}</p>
+          <p className="text-2xl font-bold text-slate-900">{showStat(stats.total)}</p>
           <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider mt-0.5">
             Total Users
           </p>
         </div>
         <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100 shadow-xs">
-          <p className="text-2xl font-bold text-emerald-700">{stats.active}</p>
+          <p className="text-2xl font-bold text-emerald-700">{showStat(stats.active)}</p>
           <p className="text-[11px] text-emerald-700 font-semibold uppercase tracking-wider mt-0.5">
             Active Accounts
           </p>
         </div>
         <div className="bg-purple-50 rounded-xl p-4 border border-purple-100 shadow-xs">
-          <p className="text-2xl font-bold text-purple-700">{stats.admins}</p>
+          <p className="text-2xl font-bold text-purple-700">{showStat(stats.admins)}</p>
           <p className="text-[11px] text-purple-700 font-semibold uppercase tracking-wider mt-0.5">
             Administrators
           </p>
         </div>
         <div className="bg-red-50 rounded-xl p-4 border border-red-100 shadow-xs">
-          <p className="text-2xl font-bold text-red-700">{stats.suspended}</p>
+          <p className="text-2xl font-bold text-red-700">{showStat(stats.suspended)}</p>
           <p className="text-[11px] text-red-700 font-semibold uppercase tracking-wider mt-0.5">
             Suspended
           </p>
@@ -395,8 +404,8 @@ function UserManagement() {
             className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600"
           >
             <option value="all">All Roles</option>
-            <option value="USER">Citizens (USER)</option>
-            <option value="ADMIN">Admins (ADMIN)</option>
+            <option value="USER">Citizens</option>
+            <option value="ADMIN">Admins</option>
           </select>
 
           {/* Status Filter */}
@@ -439,6 +448,10 @@ function UserManagement() {
         )}
       </div>
 
+      {loadError && users.length > 0 && (
+        <PanelError title="Refresh failed, showing the previous users" message="These users may be out of date until a refresh succeeds." onRetry={loadUsers} />
+      )}
+
       {/* Users Table */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
@@ -472,13 +485,19 @@ function UserManagement() {
                     </td>
                   </tr>
                 ))
+              ) : loadError && users.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-4">
+                    <PanelError title="Users could not load" message="This is a load failure, not an empty directory." onRetry={loadUsers} />
+                  </td>
+                </tr>
               ) : currentPageItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400">
                     <Users className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                    <p className="font-semibold text-slate-600 text-sm">No users found</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Try resetting your search or role filters.
+                    <p className="font-semibold text-slate-600 text-sm">No users match your filters</p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Users loaded successfully. Try resetting your search or role filters.
                     </p>
                   </td>
                 </tr>
@@ -642,7 +661,7 @@ function UserManagement() {
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 shrink-0">Database ID:</span>
+                <span className="text-slate-500 shrink-0">Account reference:</span>
                 <span className="min-w-0 font-mono text-slate-700 break-all text-right">{showDetailModal.id}</span>
               </div>
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">

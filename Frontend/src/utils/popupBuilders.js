@@ -30,7 +30,7 @@ export function buildHotspotPopup(hotspot, color = '#0f766e') {
   const tier = hs.riskTier && hs.riskTier !== 'unknown'
     ? hs.riskTier.charAt(0).toUpperCase() + hs.riskTier.slice(1)
     : null;
-  const label = tier ? `TVI: ${tier}` : (hs.severityLabel || hs.priority || 'Hotspot');
+  const label = tier ? `Thermal Vulnerability Index (TVI): ${tier} risk` : (hs.severityLabel || hs.priority || 'Hotspot');
   const tviScore = hs.tvi != null && Number.isFinite(Number(hs.tvi))
     ? Number(hs.tvi).toFixed(2)
     : null;
@@ -38,21 +38,22 @@ export function buildHotspotPopup(hotspot, color = '#0f766e') {
   return `
     <div style="min-width:200px;font-family:Inter,sans-serif;line-height:1.5">
       <div style="font-weight:700;font-size:14px;margin-bottom:4px;color:#1e293b;">
-        ${escapeHtml(hs.area || hs.id || 'Hotspot Area')}
+        ${escapeHtml(hs.area || hs.city || 'Hotspot area')}
       </div>
       <span style="background:${color}22;color:${color};font-size:11px;font-weight:600;padding:2px 8px;border-radius:12px;display:inline-block;margin-bottom:8px;">
         ${escapeHtml(label)}
       </span>
+      ${hs.city && hs.area && hs.city !== hs.area ? `<div style="font-size:12px;color:#475569;margin-bottom:6px">${escapeHtml(hs.city)}</div>` : ''}
       <div style="font-size:12px;color:#475569">
         ${tviScore != null ? `
         <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-          <span>TVI Score:</span> <b>${escapeHtml(tviScore)}${tier ? ` (${escapeHtml(tier)})` : ''}</b>
+          <span>Thermal Vulnerability Index (TVI):</span> <b>${escapeHtml(tviScore)}${tier ? ` (${escapeHtml(tier)})` : ''}</b>
         </div>` : ''}
         <div style="display:flex; justify-content:space-between;">
-          <span>Avg Temp:</span> <b>${safeTemp(hs.avgTemp ?? hs.avgTemperature)}</b>
+          <span>Average temperature:</span> <b>${safeTemp(hs.avgTemp ?? hs.avgTemperature)}</b>
         </div>
         <div style="display:flex; justify-content:space-between;">
-          <span>Avg Severity:</span> <b>${escapeHtml(safeSeverity(hs.avgSeverity))}</b>
+          <span>Average severity:</span> <b>${escapeHtml(safeSeverity(hs.avgSeverity))}</b>
         </div>
         <div style="display:flex; justify-content:space-between;">
           <span>Reports:</span> <b>${escapeHtml(hs.reportCount ?? 'Not recorded')}</b>
