@@ -39,6 +39,26 @@ export const SEVERITY_LABELS = {
   5: 'Extreme',
 };
 
+/**
+ * Shared severity colours, matching the submission form scale
+ * (emerald, amber, amber, orange, red). Map markers and the form must
+ * read from here so a level never changes colour between pages.
+ */
+export const SEVERITY_COLORS = {
+  1: '#10b981',
+  2: '#fbbf24',
+  3: '#f59e0b',
+  4: '#f97316',
+  5: '#ef4444',
+};
+
+/** Colour for a severity level, or null when not recorded. */
+export function severityColor(level) {
+  const n = Number(level);
+  if (!Number.isInteger(n)) return null;
+  return SEVERITY_COLORS[n] || null;
+}
+
 /** Word for an integer severity level 1-5, or null when not recorded. */
 export function severityWord(level) {
   const n = Number(level);

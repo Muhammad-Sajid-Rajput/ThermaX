@@ -7,17 +7,25 @@ import { detectAreaName, submitHeatReport, buildReportFormData, getSubmissionErr
 import { fetchCurrentWeather } from '../../services/weatherService';
 import useWeather from '../../hooks/data/useWeather';
 import useUserLocationStore from '../../stores/userLocationStore';
+import UploadProgress from '../../components/ui/UploadProgress';
+import {
+  validateReportStep,
+  validateReportForm,
+  DESCRIPTION_MAX_LENGTH,
+} from './reportValidation';
+import { severityLabel, humaniseCategory } from '../../utils/reportLabels.js';
 import {
   MapPin,
   Clock,
   AlertTriangle,
   CheckCircle,
-  User,
   Thermometer,
   FileText,
   Flame,
   Navigation,
   Check,
+  Camera,
+  Pencil,
 } from 'lucide-react';
 import { isLocationInPakistan } from '../../utils/city';
 
@@ -44,6 +52,7 @@ const causes = [
   'Blocked breeze or trapped heat',
 ];
 
+// Labels and colours match utils/reportLabels.js (Level 3 is High).
 const SEVERITY_LEVELS = [
   {
     level: 1,
@@ -97,9 +106,71 @@ const SEVERITY_LEVELS = [
   },
 ];
 
+// Which error keys to clear when a field changes, so an error disappears
+// as soon as the user starts fixing that field.
+const ERROR_KEYS_BY_FIELD = {
+  latitude: ['latitude', 'location'],
+  longitude: ['longitude', 'location'],
+  severity: ['severity'],
+  observedAt: ['observedAt'],
+  description: ['description'],
+};
+
+const inputClass = (hasError) =>
+  `w-full rounded-xl border bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:ring-2 ${
+    hasError
+      ? 'border-red-500 focus:border-red-500 focus:ring-red-500/20'
+      : 'border-slate-200 focus:border-green-500 focus:ring-green-500/20'
+  }`;
+
+const helperClass = 'text-sm text-slate-600';
+const errorTextClass = 'text-sm font-medium text-red-700';
+
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="text-red-600">
+      *
+    </span>
+  );
+}
+
+// True at the lg breakpoint and up, where the map lives in the sidebar.
+// Below lg the map renders inside step 1 instead, above Continue. Only
+// one MiniMap is mounted at a time so Leaflet never initialises inside
+// a display:none container.
+function useIsDesktop() {
+  const query = '(min-width: 1024px)';
+  const [isDesktop, setIsDesktop] = useState(
+    () =>
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function' ||
+      window.matchMedia(query).matches
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return undefined;
+    const media = window.matchMedia(query);
+    const onChange = (event) => setIsDesktop(event.matches);
+    setIsDesktop(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return isDesktop;
+}
+
+const initialForm = () => ({
+  latitude: '',
+  longitude: '',
+  areaName: '',
+  severity: '',
+  causes: [],
+  observedAt: getLocalDateTimeString(),
+  description: '',
+});
+
 function HeatReport() {
   const { isAuthenticated, requireAuth } = useAuth();
   const navigate = useNavigate();
+  const isDesktop = useIsDesktop();
   const [step, setStep] = useState(1);
   // Check if user is authenticated
   useEffect(() => {
@@ -111,61 +182,113 @@ function HeatReport() {
   const [isLocating, setIsLocating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadError, setUploadError] = useState(null); // safe message string after a failed submission
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [errors, setErrors] = useState({});
-  const [form, setForm] = useState({
-    latitude: '',
-    longitude: '',
-    areaName: '',
-    severity: '',
-    causes: [],
-    observedAt: getLocalDateTimeString(),
-    description: '',
-  });
+  const [form, setForm] = useState(initialForm);
+  // Where the coordinates came from, so weather copy never claims the
+  // report point is "your location" when it was typed or pinned.
+  const [locationSource, setLocationSource] = useState(null);
+  // Last reverse-geocoded area name, kept separate from the field value
+  // so Review can explain entered vs detected instead of silently
+  // replacing what the user typed.
+  const [detectedArea, setDetectedArea] = useState('');
+  const detectedAreaRef = useRef('');
+  const [isDirty, setIsDirty] = useState(false);
+  const errorSummaryRef = useRef(null);
+  const [errorFocusCount, setErrorFocusCount] = useState(0);
   const userLat = useUserLocationStore((s) => s.lat);
   const userLng = useUserLocationStore((s) => s.lng);
   const geoStatus = useUserLocationStore((s) => s.status);
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
   const appliedUserGeo = useRef(false);
 
+  const hasCoords =
+    form.latitude !== '' &&
+    form.longitude !== '' &&
+    form.latitude != null &&
+    form.longitude != null &&
+    Number.isFinite(Number(form.latitude)) &&
+    Number.isFinite(Number(form.longitude));
+
   const mapCenter = useMemo(
     () => [
-      Number(form.latitude) || userLat || 30.3753,
-      Number(form.longitude) || userLng || 69.3451,
+      hasCoords ? Number(form.latitude) : userLat || 30.3753,
+      hasCoords ? Number(form.longitude) : userLng || 69.3451,
     ],
-    [form.latitude, form.longitude, userLat, userLng]
+    [hasCoords, form.latitude, form.longitude, userLat, userLng]
   );
+
+  const reportPin = hasCoords
+    ? [Number(form.latitude), Number(form.longitude)]
+    : null;
 
   const isInPakistan = useMemo(
-    () => isLocationInPakistan(form.latitude, form.longitude),
-    [form.latitude, form.longitude]
+    () => hasCoords && isLocationInPakistan(form.latitude, form.longitude),
+    [hasCoords, form.latitude, form.longitude]
   );
+  const outsidePakistan = hasCoords && !isInPakistan;
 
-  const validateStep = (currentStep) => {
-    const nextErrors = {};
-    if (currentStep === 1) {
-      if (!form.latitude || !form.longitude) {
-        nextErrors.location = 'Latitude and longitude are required.';
-      } else if (!isLocationInPakistan(form.latitude, form.longitude)) {
-        nextErrors.location = 'Report location must be within Pakistan.';
+  const updateForm = (patch, { userEdit = false } = {}) => {
+    setForm((current) => ({ ...current, ...patch }));
+    if (userEdit) setIsDirty(true);
+    setErrors((current) => {
+      const next = { ...current };
+      let changed = false;
+      for (const field of Object.keys(patch)) {
+        for (const key of ERROR_KEYS_BY_FIELD[field] || []) {
+          if (next[key]) {
+            delete next[key];
+            changed = true;
+          }
+        }
       }
-    }
-    if (currentStep === 2) {
-      if (!form.severity) {
-        nextErrors.severity = 'Select a severity level from 1 to 5.';
-      }
-    }
-    if (currentStep === 3) {
-      // Field notes description is optional, no mandatory error
-    }
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+      return changed ? next : current;
+    });
   };
-  const updateForm = (patch) =>
-    setForm((current) => ({
-      ...current,
-      ...patch,
-    }));
+
+  // Fill the area field from reverse geocoding only when it is empty or
+  // still holds the previous detected name. A name the user typed is
+  // never overwritten; the detected name is remembered for Review.
+  const applyDetectedArea = (areaName) => {
+    if (!areaName) return;
+    const previousDetected = detectedAreaRef.current;
+    detectedAreaRef.current = areaName;
+    setDetectedArea(areaName);
+    setForm((current) =>
+      !current.areaName || current.areaName === previousDetected
+        ? { ...current, areaName }
+        : current
+    );
+  };
+
+  const showErrors = (nextErrors, jumpToStep) => {
+    setErrors(nextErrors);
+    if (jumpToStep) setStep(jumpToStep);
+    setErrorFocusCount((count) => count + 1);
+  };
+
+  // Move focus to the error summary after a failed Continue or Submit,
+  // so the failure is announced and visible even on mobile where the
+  // button sits far below the summary.
+  useEffect(() => {
+    if (errorFocusCount > 0) {
+      errorSummaryRef.current?.focus();
+    }
+  }, [errorFocusCount, step, errors]);
+
+  // Warn before leaving with unsaved changes. In-app route blocking
+  // needs a data router (the app uses BrowserRouter), so this covers
+  // tab close, reload and leaving the site.
+  useEffect(() => {
+    if (!isDirty || showSuccessModal) return undefined;
+    const onBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [isDirty, showSuccessModal]);
 
   useEffect(() => {
     requestLocation({ onlyIfGranted: true });
@@ -178,11 +301,10 @@ function HeatReport() {
     appliedUserGeo.current = true;
     const applyLocation = async () => {
       updateForm({ latitude: userLat, longitude: userLng });
+      setLocationSource('device');
       try {
         const areaName = await detectAreaName(userLat, userLng);
-        if (areaName) {
-          updateForm({ areaName });
-        }
+        applyDetectedArea(areaName);
       } catch {
         /* area name optional */
       }
@@ -190,18 +312,27 @@ function HeatReport() {
     applyLocation();
   }, [userLat, userLng]);
 
-  const { data: ambientWeather, isLoading: weatherLoading } = useWeather(
-    form.latitude,
-    form.longitude,
-    { save: false, enabled: step >= 1 && form.latitude != null }
-  );
+  const {
+    data: ambientWeather,
+    isLoading: weatherLoading,
+    isError: weatherError,
+  } = useWeather(form.latitude, form.longitude, {
+    save: false,
+    // Never query with an empty or half-typed coordinate, and do not
+    // fetch weather for a point the form will reject as outside Pakistan.
+    enabled: hasCoords && isInPakistan,
+  });
 
   const handleNext = () => {
-    if (!validateStep(step)) {
+    const stepErrors = validateReportStep(form, step);
+    if (Object.keys(stepErrors).length > 0) {
+      showErrors(stepErrors);
       return;
     }
+    setErrors({});
     setStep((current) => Math.min(current + 1, 4));
   };
+
   const handleGetLocation = async () => {
     setIsLocating(true);
     appliedUserGeo.current = false;
@@ -212,12 +343,11 @@ function HeatReport() {
       setIsLocating(false);
       return;
     }
-    updateForm({ latitude: coords.lat, longitude: coords.lng });
+    updateForm({ latitude: coords.lat, longitude: coords.lng }, { userEdit: true });
+    setLocationSource('device');
     try {
       const areaName = await detectAreaName(coords.lat, coords.lng);
-      if (areaName) {
-        updateForm({ areaName });
-      }
+      applyDetectedArea(areaName);
       toast.success(areaName ? `Location: ${areaName}` : 'Location updated');
     } catch {
       toast.success('Coordinates updated');
@@ -228,24 +358,57 @@ function HeatReport() {
   };
 
   const handleCoordsBlur = async () => {
-    if (form.latitude && form.longitude && !form.areaName) {
+    if (hasCoords && isInPakistan) {
       try {
         const areaName = await detectAreaName(Number(form.latitude), Number(form.longitude));
-        if (areaName) {
-          updateForm({ areaName });
-        }
+        applyDetectedArea(areaName);
       } catch {
         /* optional */
       }
     }
   };
+
+  const handlePinClick = async ({ lat, lng }) => {
+    updateForm(
+      { latitude: lat.toFixed(6), longitude: lng.toFixed(6) },
+      { userEdit: true }
+    );
+    setLocationSource('map');
+    if (isLocationInPakistan(lat, lng)) {
+      try {
+        const areaName = await detectAreaName(lat, lng);
+        applyDetectedArea(areaName);
+      } catch {
+        /* optional */
+      }
+    }
+  };
+
+  const resetForm = () => {
+    setForm(initialForm());
+    setStep(1);
+    setErrors({});
+    setDetectedArea('');
+    detectedAreaRef.current = '';
+    setLocationSource(null);
+    setIsDirty(false);
+    setUploadError(null);
+    setUploadProgress(null);
+    appliedUserGeo.current = true;
+  };
+
   const handleSubmit = async () => {
-    if (!validateStep(3)) {
-      setStep(3);
+    // Revalidate every step, not just Review: coordinates or severity
+    // may have become invalid after their step was completed.
+    const { errors: allErrors, firstInvalidStep } = validateReportForm(form);
+    if (firstInvalidStep != null) {
+      showErrors(allErrors, firstInvalidStep);
       return;
     }
+    setErrors({});
     setIsSubmitting(true);
     setUploadError(null);
+    setUploadProgress(0);
     try {
       let temperature;
       try {
@@ -259,40 +422,92 @@ function HeatReport() {
         temperature = ambientWeather?.heatIndex ?? ambientWeather?.temperature;
       }
 
-      let parsedObservedAt = null;
-      if (form.observedAt) {
-        const d = new Date(form.observedAt);
-        if (!isNaN(d.getTime())) {
-          parsedObservedAt = d.getTime() > Date.now() ? new Date().toISOString() : d.toISOString();
-        }
-      }
-
+      // Validation has already rejected a future observation time, so
+      // the value is sent as entered, never silently clamped.
+      const observed = new Date(form.observedAt);
       const reportPayload = {
         ...form,
         description: form.description.trim(),
         latitude: Number(form.latitude),
         longitude: Number(form.longitude),
-        observedAt: parsedObservedAt || new Date().toISOString(),
+        observedAt: observed.toISOString(),
         temperature,
       };
       const body = buildReportFormData(reportPayload);
 
-      setUploadError(null);
-      await submitHeatReport(body);
+      await submitHeatReport(body, {
+        onUploadProgress: (event) => {
+          if (event.total) {
+            setUploadProgress(Math.round((event.loaded / event.total) * 100));
+          }
+        },
+      });
+      setUploadProgress(100);
+      setIsDirty(false);
       setShowSuccessModal(true);
-      setTimeout(() => {
-        navigate('/my-reports');
-      }, 3000);
     } catch (err) {
       // Distinguish network failure / server error / validation error with
       // safe, meaningful text, only the status code and a server-provided
       // message string ever reach the UI (see getSubmissionErrorMessage).
       const message = getSubmissionErrorMessage(err);
       setUploadError(message);
+      setUploadProgress(null);
       toast.error(message);
+    } finally {
       setIsSubmitting(false);
     }
   };
+
+  const errorMessages = Object.values(errors);
+  const areaWasAutoFilled =
+    Boolean(detectedArea) && form.areaName === detectedArea;
+  const areaDiffersFromDetected =
+    Boolean(detectedArea) &&
+    Boolean(form.areaName) &&
+    form.areaName !== detectedArea;
+  const observedDate = form.observedAt ? new Date(form.observedAt) : null;
+  const observedLabel =
+    observedDate && !Number.isNaN(observedDate.getTime())
+      ? observedDate.toLocaleString(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        })
+      : 'Not set';
+
+  const mapBlock = (
+    <div>
+      <MiniMap
+        center={mapCenter}
+        zoom={reportPin ? 15 : 6}
+        pin={reportPin}
+        pinSeverity={form.severity || null}
+        onPinClick={handlePinClick}
+        label={
+          reportPin
+            ? `Map preview with the report pin at ${form.latitude}, ${form.longitude}`
+            : 'Map preview. No report pin placed yet.'
+        }
+      />
+      <p className={`${helperClass} mt-2`}>
+        {reportPin
+          ? 'The pin marks your report location. Click the map to move it, or edit the coordinates.'
+          : 'Click the map to place the report pin, or type the coordinates.'}
+      </p>
+    </div>
+  );
+
+  const editButton = (targetStep, sectionName) => (
+    <button
+      type="button"
+      onClick={() => setStep(targetStep)}
+      aria-label={`Edit ${sectionName}`}
+      className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-green-700 hover:bg-green-50 focus:outline-none focus:ring-2 focus:ring-green-500/30"
+    >
+      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+      Edit
+    </button>
+  );
+
   return (
     <div className="w-full space-y-6 pb-12">
       {/* Header */}
@@ -315,7 +530,10 @@ function HeatReport() {
         </div>
       </div>
       {/* Progress Stepper */}
-      <div className="bg-white rounded-xl border border-slate-200 p-6">
+      <nav
+        aria-label="Report progress"
+        className="bg-white rounded-xl border border-slate-200 p-6"
+      >
         <div className="relative">
           <div
             className="absolute top-5 left-0 right-0 -translate-y-1/2 px-5"
@@ -323,54 +541,66 @@ function HeatReport() {
           >
             <div className="w-full border-t-2 border-slate-200"></div>
           </div>
-          <div className="relative flex justify-between">
+          <ol className="relative flex justify-between">
             {steps.map((item) => (
-              <div key={item.id} className="flex flex-col items-center">
+              <li key={item.id}>
                 <button
+                  type="button"
                   onClick={() => item.id <= step && setStep(item.id)}
-                  className={`relative z-10 flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all ${
-                    item.id === step
-                      ? 'border-green-500 bg-green-500 text-white shadow-lg shadow-green-500/25'
-                      : item.id < step
-                        ? 'border-green-500 bg-green-500 text-white cursor-pointer hover:bg-green-600'
-                        : 'border-slate-300 bg-white text-slate-500'
-                  }`}
                   disabled={item.id > step}
-                >
-                  {item.id < step ? (
-                    <CheckCircle className="h-5 w-5" />
-                  ) : (
-                    <span className="text-sm font-semibold">{item.id}</span>
-                  )}
-                </button>
-                <span
-                  className={`mt-2 text-xs font-medium text-center max-w-15 ${
-                    item.id === step
-                      ? 'text-green-600'
-                      : item.id < step
-                        ? 'text-green-600'
-                        : 'text-slate-500'
+                  aria-current={item.id === step ? 'step' : undefined}
+                  aria-label={`Step ${item.id}: ${item.label}${
+                    item.id < step ? ' (completed)' : ''
                   }`}
+                  className="flex min-h-11 min-w-11 flex-col items-center rounded-xl px-1 focus:outline-none focus:ring-2 focus:ring-green-500/40 disabled:cursor-not-allowed"
                 >
-                  {item.label}
-                </span>
-              </div>
+                  <span
+                    aria-hidden="true"
+                    className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all ${
+                      item.id === step
+                        ? 'border-green-500 bg-green-500 text-white shadow-lg shadow-green-500/25'
+                        : item.id < step
+                          ? 'border-green-500 bg-green-500 text-white hover:bg-green-600'
+                          : 'border-slate-300 bg-white text-slate-500'
+                    }`}
+                  >
+                    {item.id < step ? (
+                      <CheckCircle className="h-5 w-5" />
+                    ) : (
+                      <span className="text-sm font-semibold">{item.id}</span>
+                    )}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`mt-2 text-xs font-medium text-center ${
+                      item.id <= step ? 'text-green-700' : 'text-slate-600'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
-      </div>
-      {/* Error Display */}
-      {errors.location || errors.severity || errors.description ? (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-          <div className="text-sm text-red-700">
+      </nav>
+      {/* Error summary */}
+      {errorMessages.length > 0 ? (
+        <div
+          ref={errorSummaryRef}
+          tabIndex={-1}
+          role="alert"
+          className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 focus:outline-none focus:ring-2 focus:ring-red-500/40"
+        >
+          <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="text-sm text-red-800">
             <p className="font-semibold mb-1">
-              Please complete the required fields:
+              Please fix the following before continuing:
             </p>
             <ul className="list-disc list-inside space-y-1">
-              {errors.location && <li>• {errors.location}</li>}
-              {errors.severity && <li>• {errors.severity}</li>}
-              {errors.description && <li>• {errors.description}</li>}
+              {errorMessages.map((message) => (
+                <li key={message}>{message}</li>
+              ))}
             </ul>
           </div>
         </div>
@@ -378,19 +608,19 @@ function HeatReport() {
       {/* Form Content Grid */}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Main Form Section: takes available width */}
-        <div className="flex-1 min-w-0 space-y-6">
+        <div className="flex-1 min-w-0 w-full space-y-6">
           {step === 1 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <MapPin className="w-5 h-5 text-green-600" />
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-green-600" aria-hidden="true" />
                   Location Information
-                </h3>
+                </h2>
                 <button
                   type="button"
                   onClick={handleGetLocation}
                   disabled={isLocating || geoStatus === 'loading'}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-green-50 border border-green-200 px-3.5 py-2 text-xs font-semibold text-green-700 shadow-xs hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-green-50 border border-green-200 px-3.5 py-2 text-sm font-semibold text-green-700 shadow-xs hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-green-500/30 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
                 >
                   {isLocating || geoStatus === 'loading' ? (
                     <>
@@ -399,16 +629,16 @@ function HeatReport() {
                     </>
                   ) : (
                     <>
-                      <Navigation className="w-3.5 h-3.5 text-green-600" />
+                      <Navigation className="w-3.5 h-3.5 text-green-600" aria-hidden="true" />
                       Use My Location
                     </>
                   )}
                 </button>
               </div>
 
-              {form.latitude && form.longitude && !isInPakistan && (
-                <div className="rounded-xl border border-red-300 bg-red-50/90 p-3.5 text-xs text-red-900 flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+              {outsidePakistan && (
+                <div className="rounded-xl border border-red-300 bg-red-50/90 p-3.5 text-sm text-red-900 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <p className="font-semibold text-red-900">
                       Coordinates are outside Pakistan
@@ -422,127 +652,255 @@ function HeatReport() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <MapPin className="w-4 h-4 text-green-500" />
-                    Latitude
+                  <label
+                    htmlFor="report-latitude"
+                    className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                  >
+                    <MapPin className="w-4 h-4 text-green-500" aria-hidden="true" />
+                    Latitude <RequiredMark />
                   </label>
                   <input
+                    id="report-latitude"
                     type="number"
                     step="any"
-                    value={form.latitude ?? ''}
-                    onChange={(event) =>
-                      updateForm({ latitude: event.target.value })
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.latitude || errors.location)}
+                    aria-describedby={
+                      errors.latitude
+                        ? 'report-latitude-error'
+                        : errors.location
+                          ? 'report-location-error'
+                          : undefined
                     }
+                    value={form.latitude ?? ''}
+                    onChange={(event) => {
+                      updateForm(
+                        { latitude: event.target.value },
+                        { userEdit: true }
+                      );
+                      setLocationSource('manual');
+                    }}
                     onBlur={handleCoordsBlur}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                    className={inputClass(Boolean(errors.latitude || errors.location))}
                     placeholder="e.g. 24.8607"
                   />
+                  {errors.latitude && (
+                    <p id="report-latitude-error" className={errorTextClass}>
+                      {errors.latitude}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <MapPin className="w-4 h-4 text-green-500" />
-                    Longitude
+                  <label
+                    htmlFor="report-longitude"
+                    className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                  >
+                    <MapPin className="w-4 h-4 text-green-500" aria-hidden="true" />
+                    Longitude <RequiredMark />
                   </label>
                   <input
+                    id="report-longitude"
                     type="number"
                     step="any"
-                    value={form.longitude ?? ''}
-                    onChange={(event) =>
-                      updateForm({ longitude: event.target.value })
+                    required
+                    aria-required="true"
+                    aria-invalid={Boolean(errors.longitude || errors.location)}
+                    aria-describedby={
+                      errors.longitude
+                        ? 'report-longitude-error'
+                        : errors.location
+                          ? 'report-location-error'
+                          : undefined
                     }
+                    value={form.longitude ?? ''}
+                    onChange={(event) => {
+                      updateForm(
+                        { longitude: event.target.value },
+                        { userEdit: true }
+                      );
+                      setLocationSource('manual');
+                    }}
                     onBlur={handleCoordsBlur}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                    className={inputClass(Boolean(errors.longitude || errors.location))}
                     placeholder="e.g. 67.0011"
                   />
+                  {errors.longitude && (
+                    <p id="report-longitude-error" className={errorTextClass}>
+                      {errors.longitude}
+                    </p>
+                  )}
                 </div>
               </div>
+              {errors.location && (
+                <p id="report-location-error" className={errorTextClass}>
+                  {errors.location}
+                </p>
+              )}
 
-              {(geoStatus === 'loading' && !form.latitude) && (
-                <p className="text-sm text-slate-500 flex items-center gap-2">
+              {/* Map inside step 1 on mobile, above Continue */}
+              {!isDesktop && (
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-700 mb-2">
+                    Location Preview
+                  </h3>
+                  {mapBlock}
+                </div>
+              )}
+
+              {geoStatus === 'loading' && !form.latitude && (
+                <p className="text-sm text-slate-600 flex items-center gap-2">
                   <span className="w-4 h-4 border-2 border-green-500/30 border-t-green-600 rounded-full animate-spin" />
                   Detecting your location for this report…
                 </p>
               )}
 
-              {ambientWeather && (
+              {hasCoords && isInPakistan && weatherLoading && (
+                <p className="text-sm text-slate-600 flex items-center gap-2" role="status">
+                  <span className="w-4 h-4 border-2 border-sky-500/30 border-t-sky-600 rounded-full animate-spin" />
+                  Loading current weather for these coordinates…
+                </p>
+              )}
+              {hasCoords && isInPakistan && weatherError && !weatherLoading && (
+                <p className="text-sm text-slate-600" role="status">
+                  Current weather could not be loaded. You can still submit
+                  the report.
+                </p>
+              )}
+              {ambientWeather && hasCoords && isInPakistan && (
                 <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-                  <p className="font-semibold">Live weather at your location</p>
+                  <p className="font-semibold">
+                    {locationSource === 'device'
+                      ? 'Current weather at your location'
+                      : 'Current weather at the entered coordinates'}
+                  </p>
                   <p className="mt-1">
                     {ambientWeather.temperature}°C
                     {ambientWeather.heatIndex != null && (
                       <> · heat index {ambientWeather.heatIndex}°C</>
-                    )}{' '}
-                    · {ambientWeather.humidity}% humidity · {ambientWeather.condition}
+                    )}
+                    {ambientWeather.humidity != null && (
+                      <> · {ambientWeather.humidity}% humidity</>
+                    )}
+                    {ambientWeather.condition && <> · {ambientWeather.condition}</>}
                   </p>
                 </div>
               )}
 
               <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <MapPin className="w-4 h-4 text-green-500" />
+                <label
+                  htmlFor="report-area-name"
+                  className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                >
+                  <MapPin className="w-4 h-4 text-green-500" aria-hidden="true" />
                   Area Name
+                  <span className="font-medium text-slate-600">(optional)</span>
                 </label>
                 <input
+                  id="report-area-name"
                   type="text"
                   value={form.areaName ?? ''}
                   onChange={(event) =>
-                    updateForm({ areaName: event.target.value })
+                    updateForm({ areaName: event.target.value }, { userEdit: true })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                  aria-describedby="report-area-name-help"
+                  className={inputClass(false)}
                   placeholder="e.g. Saddar, Latifabad, Gulshan-e-Iqbal"
                 />
-                <p className="text-xs text-slate-400">
-                  Auto-populated with your exact area name, or type to customize.
+                <p id="report-area-name-help" className={helperClass}>
+                  {areaWasAutoFilled
+                    ? 'Filled in from your coordinates. You can edit it.'
+                    : areaDiffersFromDetected
+                      ? `Detected nearby name: ${detectedArea}. Your entered name will be submitted.`
+                      : 'Leave blank if you are not sure of the area name.'}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <Clock className="w-4 h-4 text-green-500" />
-                  Observation Time
+                <label
+                  htmlFor="report-observed-at"
+                  className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                >
+                  <Clock className="w-4 h-4 text-green-500" aria-hidden="true" />
+                  Observation Time <RequiredMark />
                 </label>
                 <input
+                  id="report-observed-at"
                   type="datetime-local"
+                  required
+                  aria-required="true"
+                  max={getLocalDateTimeString()}
+                  aria-invalid={Boolean(errors.observedAt)}
+                  aria-describedby={
+                    errors.observedAt
+                      ? 'report-observed-at-error'
+                      : 'report-observed-at-help'
+                  }
                   value={form.observedAt ?? ''}
                   onChange={(event) =>
-                    updateForm({ observedAt: event.target.value })
+                    updateForm({ observedAt: event.target.value }, { userEdit: true })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+                  className={inputClass(Boolean(errors.observedAt))}
                 />
-                <p className="text-xs text-slate-400">
-                  Auto-selected to current date and time. Click to adjust if reporting past observation.
-                </p>
+                {errors.observedAt ? (
+                  <p id="report-observed-at-error" className={errorTextClass}>
+                    {errors.observedAt}
+                  </p>
+                ) : (
+                  <p id="report-observed-at-help" className={helperClass}>
+                    Set to the current date and time. Change it if you are
+                    reporting an earlier observation. It cannot be in the
+                    future.
+                  </p>
+                )}
               </div>
             </div>
           ) : null}
           {step === 2 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <Thermometer className="w-5 h-5 text-green-600" />
-                  Heat Severity Level
-                </h3>
+                <h2
+                  id="report-severity-heading"
+                  className="text-lg font-semibold text-slate-900 flex items-center gap-2"
+                >
+                  <Thermometer className="w-5 h-5 text-green-600" aria-hidden="true" />
+                  Heat Severity Level <RequiredMark />
+                </h2>
                 <p className="text-sm text-slate-600">
                   Rate the heat intensity on a scale of 1 (mild) to 5 (extreme)
                 </p>
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5 sm:gap-4">
+              <div
+                role="radiogroup"
+                aria-labelledby="report-severity-heading"
+                aria-invalid={Boolean(errors.severity)}
+                aria-describedby={errors.severity ? 'report-severity-error' : undefined}
+                className="grid grid-cols-5 gap-1 sm:gap-4"
+              >
                 {SEVERITY_LEVELS.map((item) => {
                   const isSelected = form.severity === String(item.level);
                   return (
                     <button
                       key={item.level}
                       type="button"
-                      onClick={() => updateForm({ severity: String(item.level) })}
-                      className={`group relative flex flex-col items-center justify-between pt-3 pb-2 px-1 sm:pt-4 sm:pb-3 sm:px-2 rounded-2xl border transition-all duration-200 cursor-pointer overflow-hidden ${
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={`Level ${item.level}, ${item.label}`}
+                      onClick={() =>
+                        updateForm({ severity: String(item.level) }, { userEdit: true })
+                      }
+                      className={`group relative flex min-h-11 flex-col items-center justify-between pt-3 pb-2 px-0.5 sm:pt-4 sm:pb-3 sm:px-2 rounded-2xl border transition-all duration-200 cursor-pointer overflow-hidden focus:outline-none focus:ring-2 focus:ring-green-500/40 ${
                         isSelected
                           ? `${item.activeBorder} ${item.activeBg} -translate-y-0.5 shadow-sm`
-                          : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs hover:-translate-y-0.5'
+                          : errors.severity
+                            ? 'bg-white border-red-400 hover:border-red-500'
+                            : 'bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs hover:-translate-y-0.5'
                       }`}
                     >
                       {/* Top colored accent line */}
                       <div
+                        aria-hidden="true"
                         className={`absolute top-0 inset-x-0 h-1 transition-all ${
                           isSelected ? item.colorBar : 'bg-transparent group-hover:bg-slate-200'
                         }`}
@@ -550,13 +908,17 @@ function HeatReport() {
 
                       {/* Check badge when selected */}
                       {isSelected && (
-                        <div className="absolute top-2 right-2 w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center">
+                        <div
+                          aria-hidden="true"
+                          className="absolute top-2 right-2 w-4 h-4 rounded-full bg-slate-900 text-white flex items-center justify-center"
+                        >
                           <Check className="w-2.5 h-2.5 stroke-3" />
                         </div>
                       )}
 
-                      {/* Emoji Icon Container */}
+                      {/* Emoji is decorative; the radio label carries the meaning */}
                       <div
+                        aria-hidden="true"
                         className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-xl sm:text-2xl mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
                           isSelected ? item.activeTile : 'bg-slate-50 text-slate-700'
                         }`}
@@ -564,8 +926,8 @@ function HeatReport() {
                         {item.emoji}
                       </div>
 
-                      {/* Severity Number */}
                       <span
+                        aria-hidden="true"
                         className={`text-lg sm:text-2xl font-black tracking-tight leading-none ${
                           isSelected ? item.activeText : 'text-slate-900'
                         }`}
@@ -573,10 +935,10 @@ function HeatReport() {
                         {item.level}
                       </span>
 
-                      {/* Severity Label */}
                       <span
-                        className={`text-[10px] sm:text-xs font-semibold mt-1 transition-colors ${
-                          isSelected ? item.activeText : 'text-slate-500'
+                        aria-hidden="true"
+                        className={`text-[11px] leading-tight tracking-tight sm:text-xs font-semibold mt-1 transition-colors ${
+                          isSelected ? item.activeText : 'text-slate-600'
                         }`}
                       >
                         {item.label}
@@ -585,48 +947,58 @@ function HeatReport() {
                   );
                 })}
               </div>
-              <div className="space-y-3">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                  <AlertTriangle className="w-4 h-4 text-green-500" />
+              {errors.severity && (
+                <p id="report-severity-error" className={errorTextClass}>
+                  {errors.severity}
+                </p>
+              )}
+              <fieldset className="space-y-3">
+                <legend className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                  <AlertTriangle className="w-4 h-4 text-green-500" aria-hidden="true" />
                   Likely causes
-                </h3>
+                  <span className="font-medium text-slate-600">(optional)</span>
+                </legend>
                 <div className="grid gap-3 md:grid-cols-2">
                   {causes.map((cause) => {
                     const checked = form.causes.includes(cause);
                     return (
                       <label
                         key={cause}
-                        className={`flex items-center gap-3 rounded-xl border p-4 cursor-pointer transition-all ${
+                        className={`flex min-h-11 items-center gap-3 rounded-xl border p-4 cursor-pointer transition-all ${
                           checked
                             ? 'border-green-500 bg-green-50'
                             : 'border-slate-200 bg-white hover:border-slate-300'
                         }`}
                       >
-                        <div className="relative">
+                        <span className="relative inline-flex">
                           <input
                             type="checkbox"
                             checked={checked}
                             onChange={() =>
-                              updateForm({
-                                causes: checked
-                                  ? form.causes.filter((item) => item !== cause)
-                                  : [...form.causes, cause],
-                              })
+                              updateForm(
+                                {
+                                  causes: checked
+                                    ? form.causes.filter((item) => item !== cause)
+                                    : [...form.causes, cause],
+                                },
+                                { userEdit: true }
+                              )
                             }
-                            className="sr-only"
+                            className="peer sr-only"
                           />
-                          <div
-                            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                          <span
+                            aria-hidden="true"
+                            className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all peer-focus-visible:ring-2 peer-focus-visible:ring-green-500 peer-focus-visible:ring-offset-2 ${
                               checked
                                 ? 'border-green-500 bg-green-500'
-                                : 'border-slate-300'
+                                : 'border-slate-400 bg-white'
                             }`}
                           >
                             {checked && (
                               <CheckCircle className="w-3 h-3 text-white" />
                             )}
-                          </div>
-                        </div>
+                          </span>
+                        </span>
                         <span className="text-sm font-medium text-slate-700">
                           {cause}
                         </span>
@@ -634,43 +1006,75 @@ function HeatReport() {
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
             </div>
           ) : null}
           {step === 3 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-green-600" />
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-green-600" aria-hidden="true" />
                   Field Evidence
-                </h3>
+                </h2>
                 <p className="text-sm text-slate-600">
-                  Describe your on-site observations (optional)
+                  Describe what you observed on site. This step is optional.
                 </p>
+              </div>
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 flex items-start gap-3">
+                <Camera className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="text-sm">
+                  <p className="font-semibold text-slate-800">Photo</p>
+                  <p className="text-slate-600 mt-0.5">
+                    Photo upload is not available yet, so no photo will be
+                    attached to this report. Use the field notes below to
+                    describe the conditions instead.
+                  </p>
+                </div>
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                    <FileText className="w-4 h-4 text-green-500" />
+                  <label
+                    htmlFor="report-description"
+                    className="flex items-center gap-2 text-sm font-semibold text-slate-700"
+                  >
+                    <FileText className="w-4 h-4 text-green-500" aria-hidden="true" />
                     Field notes
                   </label>
-                  <span className="text-xs text-slate-400 font-medium">Optional</span>
+                  <span className="text-sm text-slate-600 font-medium">Optional</span>
                 </div>
                 <textarea
+                  id="report-description"
                   rows={5}
+                  maxLength={DESCRIPTION_MAX_LENGTH}
+                  aria-invalid={Boolean(errors.description)}
+                  aria-describedby={
+                    errors.description
+                      ? 'report-description-error'
+                      : 'report-description-help'
+                  }
                   value={form.description}
                   onChange={(event) =>
-                    updateForm({ description: event.target.value })
+                    updateForm({ description: event.target.value }, { userEdit: true })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus:border-green-500 focus:ring-2 focus:ring-green-500/20 resize-none"
+                  className={`${inputClass(Boolean(errors.description))} resize-none`}
                   placeholder="Describe radiant heat, pedestrian exposure, shade availability, or visible conditions (optional)..."
                 />
-                <div className="flex items-center justify-between text-xs text-slate-500">
+                {errors.description && (
+                  <p id="report-description-error" className={errorTextClass}>
+                    {errors.description}
+                  </p>
+                )}
+                <div
+                  id="report-description-help"
+                  className="flex items-center justify-between gap-3 text-sm text-slate-600"
+                >
                   <span>
                     Be specific about temperature, time of day, and
                     environmental conditions if available
                   </span>
-                  <span>{form.description.length}/500</span>
+                  <span aria-label={`${form.description.length} of ${DESCRIPTION_MAX_LENGTH} characters used`}>
+                    {form.description.length}/{DESCRIPTION_MAX_LENGTH}
+                  </span>
                 </div>
               </div>
             </div>
@@ -678,91 +1082,121 @@ function HeatReport() {
           {step === 4 ? (
             <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
               <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-600" />
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-green-600" aria-hidden="true" />
                   Review & Submit
-                </h3>
+                </h2>
                 <p className="text-sm text-slate-600">
                   Review your heat report before submitting to the moderation
                   queue
                 </p>
               </div>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 md:grid-cols-2">
                 <div className="rounded-xl bg-linear-to-br from-green-50 to-emerald-50 border border-green-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <MapPin className="w-4 h-4 text-green-600" />
-                    <h4 className="text-sm font-semibold text-green-800">
+                    <MapPin className="w-4 h-4 text-green-600" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-green-800">
                       Location
-                    </h4>
+                    </h3>
+                    {editButton(1, 'location')}
                   </div>
                   <div className="space-y-2">
                     <p className="font-semibold text-slate-900">
                       {form.areaName || 'Not specified'}
                     </p>
+                    {areaDiffersFromDetected && (
+                      <p className="text-sm text-slate-600">
+                        You entered this name. The name detected from the
+                        coordinates was {detectedArea}. Your entered name
+                        will be submitted.
+                      </p>
+                    )}
+                    {areaWasAutoFilled && (
+                      <p className="text-sm text-slate-600">
+                        Detected from the report coordinates.
+                      </p>
+                    )}
                     <p className="text-sm text-slate-600 font-mono">
-                      {form.latitude}, {form.longitude}
+                      {form.latitude || 'Not set'}, {form.longitude || 'Not set'}
                     </p>
-                    {!isInPakistan && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
-                        <AlertTriangle className="w-3 h-3" /> Outside Pakistan
+                    <p className="text-sm text-slate-600">
+                      Observed: {observedLabel}
+                    </p>
+                    {outsidePakistan && (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
+                        <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Outside Pakistan
                       </span>
                     )}
                   </div>
                 </div>
                 <div className="rounded-xl bg-linear-to-br from-green-50 to-emerald-50 border border-green-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <Thermometer className="w-4 h-4 text-green-600" />
-                    <h4 className="text-sm font-semibold text-green-800">
+                    <Thermometer className="w-4 h-4 text-green-600" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-green-800">
                       Severity
-                    </h4>
+                    </h3>
+                    {editButton(2, 'severity')}
                   </div>
                   <div className="space-y-2">
-                    <p className="font-semibold text-slate-900 flex items-center gap-1.5">
-                      <span>Level {form.severity || 'Not set'}</span>
-                      {form.severity &&
-                        SEVERITY_LEVELS.find((s) => String(s.level) === String(form.severity)) && (
-                          <span className="text-sm font-medium text-slate-600">
-                            · {SEVERITY_LEVELS.find((s) => String(s.level) === String(form.severity)).label} {SEVERITY_LEVELS.find((s) => String(s.level) === String(form.severity)).emoji}
-                          </span>
-                        )}
+                    <p className="font-semibold text-slate-900">
+                      {severityLabel(form.severity) || 'Not set'}
+                    </p>
+                    <p className="text-sm text-slate-600">
+                      Category: {humaniseCategory('urban_heat_island')} (the
+                      default category for heat reports)
                     </p>
                   </div>
                 </div>
                 <div className="rounded-xl bg-linear-to-br from-sky-50 to-blue-50 border border-sky-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <Thermometer className="w-4 h-4 text-sky-600" />
-                    <h4 className="text-sm font-semibold text-sky-800">
-                      Ambient (API)
-                    </h4>
+                    <Thermometer className="w-4 h-4 text-sky-600" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-sky-800">
+                      Ambient Weather
+                    </h3>
                   </div>
                   <div className="space-y-1 text-sm text-slate-700">
                     {weatherLoading ? (
-                      <p>Loading live weather…</p>
-                    ) : ambientWeather ? (
+                      <p>Loading current weather…</p>
+                    ) : ambientWeather && isInPakistan ? (
                       <>
                         <p>
                           <span className="font-semibold">
                             {ambientWeather.temperature}°C
-                          </span>{' '}
-                          · HI {ambientWeather.heatIndex}°C
+                          </span>
+                          {ambientWeather.heatIndex != null && (
+                            <> · Heat index {ambientWeather.heatIndex}°C</>
+                          )}
                         </p>
-                        <p>
-                          {ambientWeather.humidity}% humidity · UV{' '}
-                          {ambientWeather.uv}
-                        </p>
-                        <p className="text-slate-500">{ambientWeather.condition}</p>
+                        {(ambientWeather.humidity != null ||
+                          ambientWeather.uv != null) && (
+                          <p>
+                            {ambientWeather.humidity != null && (
+                              <>{ambientWeather.humidity}% humidity</>
+                            )}
+                            {ambientWeather.humidity != null &&
+                              ambientWeather.uv != null &&
+                              ' · '}
+                            {ambientWeather.uv != null && (
+                              <>UV {ambientWeather.uv}</>
+                            )}
+                          </p>
+                        )}
+                        {ambientWeather.condition && (
+                          <p className="text-slate-600">{ambientWeather.condition}</p>
+                        )}
                       </>
                     ) : (
-                      <p className="text-slate-500">Weather unavailable</p>
+                      <p className="text-slate-600">Weather unavailable</p>
                     )}
                   </div>
                 </div>
                 <div className="rounded-xl bg-linear-to-br from-amber-50 to-orange-50 border border-amber-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <h4 className="text-sm font-semibold text-amber-800">
+                    <AlertTriangle className="w-4 h-4 text-amber-600" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-amber-800">
                       Likely Causes
-                    </h4>
+                    </h3>
+                    {editButton(2, 'likely causes')}
                   </div>
                   <div className="space-y-2">
                     {form.causes.length > 0 ? (
@@ -770,15 +1204,15 @@ function HeatReport() {
                         {form.causes.map((cause) => (
                           <span
                             key={cause}
-                            className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-2 py-1 rounded-md text-xs font-medium"
+                            className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-2 py-1 rounded-md text-xs font-medium"
                           >
-                            <CheckCircle className="w-3 h-3" />
+                            <CheckCircle className="w-3 h-3" aria-hidden="true" />
                             {cause}
                           </span>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-sm text-slate-500 italic">
+                      <p className="text-sm text-slate-600 italic">
                         No causes selected
                       </p>
                     )}
@@ -787,18 +1221,22 @@ function HeatReport() {
               </div>
               <div className="rounded-xl bg-slate-50 border border-slate-200 p-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <FileText className="w-4 h-4 text-slate-600" />
-                  <h4 className="text-sm font-semibold text-slate-800">
+                  <FileText className="w-4 h-4 text-slate-600" aria-hidden="true" />
+                  <h3 className="text-sm font-semibold text-slate-800">
                     Field Notes
-                  </h4>
+                  </h3>
+                  {editButton(3, 'field notes')}
                 </div>
                 <p className="text-sm leading-relaxed text-slate-700">
                   {form.description || 'No description provided (optional).'}
                 </p>
+                <p className="text-sm text-slate-600 mt-2">
+                  No photo attached. Photo upload is not available yet.
+                </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-3 py-1 rounded-lg text-sm">
-                  <CheckCircle className="w-3 h-3" />
+                <span className="inline-flex items-center gap-1 bg-green-100 text-green-800 px-3 py-1 rounded-lg text-sm">
+                  <CheckCircle className="w-3 h-3" aria-hidden="true" />
                   Ready for moderation queue
                 </span>
               </div>
@@ -810,13 +1248,14 @@ function HeatReport() {
               type="button"
               onClick={() => setStep((current) => Math.max(current - 1, 1))}
               disabled={step === 1}
-              className="inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-200 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none w-full sm:w-auto"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-green-500/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-300 disabled:shadow-none w-full sm:w-auto"
             >
               <svg
                 className="w-4 h-4"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -832,7 +1271,7 @@ function HeatReport() {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/20 w-full sm:w-auto"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-green-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500/40 w-full sm:w-auto"
                 >
                   Continue
                   <svg
@@ -840,6 +1279,7 @@ function HeatReport() {
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
+                    aria-hidden="true"
                   >
                     <path
                       strokeLinecap="round"
@@ -853,8 +1293,9 @@ function HeatReport() {
                 <button
                   type="button"
                   onClick={handleSubmit}
-                  disabled={isSubmitting}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-500 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/20 disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none w-full sm:w-auto"
+                  disabled={isSubmitting || outsidePakistan}
+                  aria-describedby={outsidePakistan ? 'report-submit-blocked' : undefined}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-green-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-green-500/25 transition-all hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500/40 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none w-full sm:w-auto"
                 >
                   {isSubmitting ? (
                     <>
@@ -863,73 +1304,79 @@ function HeatReport() {
                     </>
                   ) : (
                     <>
-                      <CheckCircle className="w-4 h-4" />
-                      Submit report
+                      <CheckCircle className="w-4 h-4" aria-hidden="true" />
+                      Submit Report
                     </>
                   )}
                 </button>
               )}
             </div>
-            {uploadError && (
-              <div
-                role="alert"
-                className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start gap-3"
-              >
-                <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
-                <div className="text-sm">
-                  <p className="font-semibold text-red-800 mb-0.5">Submission failed</p>
-                  <p className="text-red-700">{uploadError}</p>
-                </div>
-              </div>
-            )}
           </div>
+          {step === 4 && outsidePakistan && (
+            <p id="report-submit-blocked" className={errorTextClass}>
+              This report cannot be submitted because the location is
+              outside Pakistan. Use Edit on the Location card to fix the
+              coordinates.
+            </p>
+          )}
+          {/* Upload progress and submission errors, below the action row */}
+          <UploadProgress progress={uploadProgress} error={uploadError} />
         </div>
         {/* Sidebar Map Section: sticky on desktop */}
-        <div className="space-y-6 lg:w-72 lg:shrink-0 lg:sticky lg:top-6">
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <MapPin className="w-5 h-5 text-green-600" />
-              Location Preview
-            </h3>
-            <MiniMap center={mapCenter} />
-          </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-6">
-            <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-green-600" />
-              Form Guide
-            </h3>
-            <div className="space-y-3 text-sm text-slate-600">
-              <p>• Step 1 validates location coordinates and area metadata</p>
-              <p>
-                • Step 2 captures severity and likely causes for hotspot
-                modeling
-              </p>
-              <p>
-                • Step 3 adds qualitative field notes and on-site observations (optional)
-              </p>
-              <p>• Step 4 reviews the payload before it enters moderation</p>
+        {isDesktop && (
+          <div className="space-y-6 lg:w-72 lg:shrink-0 lg:sticky lg:top-6">
+            <div className="bg-white rounded-xl border border-slate-200 p-6">
+              <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                <MapPin className="w-5 h-5 text-green-600" aria-hidden="true" />
+                Location Preview
+              </h2>
+              {mapBlock}
             </div>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Success Modal */}
+      {/* Success Modal: no forced redirect, the user chooses */}
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 animate-fade-in duration-300">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="report-success-title"
+            className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 animate-fade-in duration-300"
+          >
             <div className="flex flex-col items-center text-center">
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600" />
+                <CheckCircle className="w-8 h-8 text-green-600" aria-hidden="true" />
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-2">
+              <h2
+                id="report-success-title"
+                className="text-xl font-bold text-slate-900 mb-2"
+              >
                 Report Submitted!
-              </h3>
+              </h2>
               <p className="text-slate-600 mb-6">
-                Your heat report has been submitted successfully and is now in the moderation queue.
+                Your heat report has been submitted successfully and is now
+                in the moderation queue.
               </p>
-              <div className="flex items-center gap-2 text-sm text-slate-500">
-                <div className="w-5 h-5 border-2 border-slate-300 border-t-green-500 rounded-full animate-spin" />
-                <span>Redirecting to My Reports...</span>
+              <div className="flex flex-col-reverse gap-3 w-full sm:flex-row sm:justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    resetForm();
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-green-500/30"
+                >
+                  Stay Here
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/my-reports')}
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500/40"
+                >
+                  Go to My Reports
+                </button>
               </div>
             </div>
           </div>

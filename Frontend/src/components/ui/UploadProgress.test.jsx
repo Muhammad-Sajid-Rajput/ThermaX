@@ -9,9 +9,9 @@ describe('UploadProgress', () => {
     const q = within(view.container);
     const bar = q.getByRole('progressbar');
     expect(bar).toHaveAttribute('aria-valuenow', '0');
-    expect(bar).toHaveAttribute('aria-label', 'Photo upload progress');
+    expect(bar).toHaveAttribute('aria-label', 'Report submission progress');
     expect(q.getByText('0%')).toBeTruthy();
-    expect(q.getByText(/Uploading photo/)).toBeTruthy();
+    expect(q.getByText(/Submitting report/)).toBeTruthy();
   });
 
   it('renders the 50% state', () => {
@@ -38,7 +38,7 @@ describe('UploadProgress', () => {
     );
     const q = within(view.container);
     const alert = q.getByRole('alert');
-    expect(alert.textContent).toContain('Upload failed');
+    expect(alert.textContent).toContain('Submission failed');
     expect(alert.textContent).toContain('Server error (500). Please try again later.');
     expect(q.queryByRole('progressbar')).toBeNull();
   });

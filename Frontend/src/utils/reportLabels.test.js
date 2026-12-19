@@ -6,6 +6,8 @@ import {
   severityLabel,
   humaniseCategory,
   isSyntheticReport,
+  SEVERITY_COLORS,
+  severityColor,
 } from './reportLabels.js';
 
 describe('status labels', () => {
@@ -62,5 +64,20 @@ describe('category and synthetic helpers', () => {
     expect(isSyntheticReport({ isSynthetic: false })).toBe(false);
     expect(isSyntheticReport({})).toBe(false);
     expect(isSyntheticReport(null)).toBe(false);
+  });
+});
+
+describe('severity colours', () => {
+  it('has one colour per level 1-5, matching the form scale', () => {
+    expect(Object.keys(SEVERITY_COLORS)).toEqual(['1', '2', '3', '4', '5']);
+    expect(severityColor(3)).toBe('#f59e0b');
+    expect(severityColor('5')).toBe('#ef4444');
+  });
+
+  it('returns null for unrecorded levels', () => {
+    expect(severityColor(0)).toBeNull();
+    expect(severityColor(6)).toBeNull();
+    expect(severityColor(null)).toBeNull();
+    expect(severityColor('high')).toBeNull();
   });
 });
