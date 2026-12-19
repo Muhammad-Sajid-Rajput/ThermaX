@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import AdminSidebar from './AdminSidebar';
 import AdminHeader from './AdminHeader';
+import SkipLink from '../layout/SkipLink';
 /**
- * Admin Layout - Urban Heat Command Center
+ * Admin layout
  * * Structure:
  * ┌──────────┬─────────────────────────────────────────┐
  * │ │ Admin Header (System Status) │
@@ -18,9 +20,16 @@ import AdminHeader from './AdminHeader';
  */
 const AdminLayout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50 print:h-auto print:min-h-0 print:overflow-visible print:block print:bg-white print:p-0 print:m-0">
+      <SkipLink />
       {/* Left Sidebar - Fixed */}
       <div className="no-print print:hidden">
         <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
@@ -32,7 +41,7 @@ const AdminLayout = ({ children }) => {
           <AdminHeader onMenuClick={() => setSidebarOpen(true)} />
         </div>
         {/* Scrollable Main Content */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth print:h-auto print:min-h-0 print:overflow-visible print:block print:p-0 print:m-0">
+        <main id="main-content" tabIndex={-1} ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth print:h-auto print:min-h-0 print:overflow-visible print:block print:p-0 print:m-0">
           <div className="p-4 sm:p-6 lg:p-8 print:p-0 print:m-0">{children}</div>
         </main>
       </div>

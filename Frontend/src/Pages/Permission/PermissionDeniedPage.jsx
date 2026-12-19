@@ -9,9 +9,9 @@ const PermissionDeniedPage = () => {
         <div className="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto mb-6">
           <AlertTriangle className="w-8 h-8" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 mb-4">
+        <h1 className="text-2xl font-bold text-slate-900 mb-4">
           Location Access Denied
-        </h2>
+        </h1>
         <p className="text-slate-600 mb-8">
           Location access is off, so ThermaX cannot fill in your position
           for you. You can still submit a report by entering coordinates

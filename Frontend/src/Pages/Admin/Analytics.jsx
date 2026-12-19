@@ -129,9 +129,9 @@ export default function Analytics() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <BarChart3 className="w-6 h-6 text-emerald-600" />
-            <h1 className="text-xl font-bold text-slate-900">System Analytics & Heat Intelligence</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Analytics</h1>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             Aggregated report and moderation data
           </p>
         </div>

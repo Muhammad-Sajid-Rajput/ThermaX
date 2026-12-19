@@ -18,10 +18,18 @@ function ProtectedRoute({
       </div>
     );
   }
-  // Not authenticated → redirect to login with return URL
+  // Not authenticated: redirect to login with the return URL and a plain
+  // notice, so the sign-in page can say why the user landed there.
   if (!isAuthenticated) {
     return (
-      <Navigate to={redirectTo} state={{ from: location.pathname }} replace />
+      <Navigate
+        to={redirectTo}
+        state={{
+          from: location.pathname,
+          message: 'Please sign in to continue to that page.',
+        }}
+        replace
+      />
     );
   }
   // Determine the effective allowed-role list:

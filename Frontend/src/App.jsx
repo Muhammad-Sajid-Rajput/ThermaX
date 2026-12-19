@@ -1,8 +1,10 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import AdminLayout from './components/admin/AdminLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import { getRouteTitle } from './utils/routeTitles';
 
 // Pages
 import LandingPage from './Pages/Landing/LandingPage';
@@ -16,6 +18,7 @@ import PermissionDeniedPage from './Pages/Permission/PermissionDeniedPage';
 import PermissionPage from './Pages/Permission/PermissionPage';
 import UnauthorizedPage from './Pages/Permission/UnauthorizedPage';
 import SubmissionStatusPage from './Pages/HeatReport/SubmissionStatusPage';
+import NotFoundPage from './Pages/NotFoundPage';
 
 // Admin Pages
 import AdminDashboard from './Pages/Admin/AdminDashboard';
@@ -37,22 +40,30 @@ function AdminRoutes() {
           <Route path="heatmap" element={<HeatmapControl />} />
           <Route path="analytics" element={<Analytics />} />
           <Route path="insights" element={<AreaInsights />} />
-          <Route path="*" element={<Navigate to="/admin" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AdminLayout>
     </ProtectedRoute>
   );
 }
 
-function CatchAllRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
-  if (isLoading) return null;
-  return <Navigate to={isAuthenticated ? '/dashboard' : '/'} replace />;
+// Per-route document title, and window scroll back to the top on route
+// change. Layouts with their own scroll container reset that separately.
+// AreaInsights swaps document.title only while printing and restores the
+// title it found, so the print file name behaviour is preserved.
+function RouteEffects() {
+  const location = useLocation();
+  useEffect(() => {
+    document.title = getRouteTitle(location.pathname);
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
+  return null;
 }
 
 function App() {
   return (
     <AuthProvider>
+      <RouteEffects />
       <Routes>
         {/* Admin Routes - Use AdminLayout */}
         <Route path="/admin/*" element={<AdminRoutes />} />
@@ -134,11 +145,8 @@ function App() {
                   element={<PermissionDeniedPage />}
                 />
 
-                {/* Catch all - authenticated to dashboard, unauthenticated to landing */}
-                <Route
-                  path="*"
-                  element={<CatchAllRoute />}
-                />
+                {/* Unknown URLs get an honest 404, not a silent redirect */}
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </AppLayout>
           }

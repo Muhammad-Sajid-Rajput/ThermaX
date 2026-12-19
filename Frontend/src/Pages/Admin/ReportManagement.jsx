@@ -309,9 +309,9 @@ function ReportManagement() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <FileText className="w-6 h-6 text-emerald-600" />
-            <h1 className="text-xl font-bold text-slate-900">Report Moderation</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Reports</h1>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             Verification and flagging run automatically. Manual actions appear only on
             flagged outliers
           </p>

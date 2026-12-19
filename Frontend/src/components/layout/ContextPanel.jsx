@@ -64,9 +64,9 @@ export const ContextPanel = () => {
   return (
     <div className="bg-white h-full flex flex-col">
       <div className="flex items-center justify-between p-6 border-b border-slate-100 shrink-0">
-        <h3 className="text-base font-bold text-slate-900 tracking-tight">
+        <h2 className="text-base font-bold text-slate-900 tracking-tight">
           Location Context
-        </h3>
+        </h2>
         {selectedLocation && (
           <button
             onClick={clearLocation}

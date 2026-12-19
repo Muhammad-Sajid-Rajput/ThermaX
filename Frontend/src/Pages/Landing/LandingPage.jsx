@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { NavLink } from 'react-router-dom';
+import SkipLink from '../../components/layout/SkipLink';
 // ─── Minimal standalone header for the landing page ──────────────────────────
 // (The shared Navbar is not used here because the landing page is fullscreen
 // and has a different visual hierarchy. This header is intentionally minimal.)
@@ -22,30 +23,31 @@ const LandingHeader = () => {
     <header className="bg-white/95 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
-        <div
-          className="flex items-center gap-2.5 cursor-pointer select-none"
-          onClick={() => navigate('/')}
+        <NavLink
+          to="/"
+          aria-label="ThermaX home"
+          className="flex min-h-11 items-center gap-2.5 select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
         >
-          <div className="w-8 h-8 rounded-xl bg-green-600 flex items-center justify-center shadow-sm">
+          <span className="w-8 h-8 rounded-xl bg-green-600 flex items-center justify-center shadow-sm" aria-hidden="true">
             <Flame className="w-4 h-4 text-white" />
-          </div>
+          </span>
           <span className="text-xl font-bold text-slate-900 tracking-tight">
             ThermaX
           </span>
-        </div>
+        </NavLink>
         {/* Nav links + CTA */}
-        <nav className="flex items-center gap-2 sm:gap-4">
+        <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-4">
           {isAuthenticated ? (
             <>
               <NavLink
                 to="/dashboard"
-                className="text-sm font-semibold text-white bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-600 px-3 sm:px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 Go to App
               </NavLink>
               <button
                 onClick={handleLogout}
-                className="hidden sm:block text-sm font-semibold text-slate-600 hover:text-red-600 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-red-600 px-2 sm:px-3 py-2 rounded-lg hover:bg-red-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 Logout
               </button>
@@ -54,13 +56,13 @@ const LandingHeader = () => {
             <>
               <NavLink
                 to="/login"
-                className="text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 Login
               </NavLink>
               <NavLink
                 to="/signup"
-                className="text-sm font-semibold text-white bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-600 px-4 py-2 rounded-lg hover:bg-green-700 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600 focus-visible:ring-offset-2"
               >
                 Sign Up
               </NavLink>
@@ -79,12 +81,19 @@ const LandingPage = () => {
     if (isAuthenticated) {
       navigate('/report');
     } else {
-      navigate('/login', { state: { from: '/report' } });
+      navigate('/login', {
+        state: {
+          from: '/report',
+          message: 'Please sign in to submit a heat report.',
+        },
+      });
     }
   };
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
+      <SkipLink />
       <LandingHeader />
+      <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
       {/* Hero Section */}
       <section className="relative bg-white py-16 md:py-24 flex-1 flex justify-center border-b border-slate-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center self-center">
@@ -175,6 +184,7 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
+      </main>
       {/* Footer */}
       <footer className="bg-white border-t border-slate-200 py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">

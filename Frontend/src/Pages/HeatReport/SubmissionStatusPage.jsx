@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle, AlertTriangle, Copy, Map, Home } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { statusLabel } from '../../utils/reportLabels.js';
+import { formatTimestamp } from '../../services/api.js';
 const SubmissionStatusPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -17,9 +18,9 @@ const SubmissionStatusPage = () => {
           <div className="w-16 h-16 bg-slate-100 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">
+          <h1 className="text-2xl font-bold text-slate-900 mb-2">
             No submission data
-          </h2>
+          </h1>
           <p className="text-slate-600 mb-8">
             This page is shown right after a report is submitted. If you came
             here directly, there is nothing to display. Submit a report or
@@ -67,13 +68,13 @@ const SubmissionStatusPage = () => {
             <AlertTriangle className="w-8 h-8" />
           </div>
         )}
-        <h2 className="text-2xl font-bold text-slate-900 mb-2">
+        <h1 className="text-2xl font-bold text-slate-900 mb-2">
           {state.status === 'valid'
             ? 'Report Submitted Successfully'
             : state.status === 'flagged'
               ? 'Report Flagged for Review'
               : 'Report Submitted'}
-        </h2>
+        </h1>
         <p className="text-slate-600 mb-8">
           {state.status === 'valid'
             ? 'Your heat vulnerability report has been received and queued for quality checks.'
@@ -109,7 +110,7 @@ const SubmissionStatusPage = () => {
             <span className="text-sm text-slate-500">Timestamp</span>
             <span className="text-sm font-medium text-slate-900">
               {hasValidTimestamp
-                ? submittedAt.toLocaleString()
+                ? formatTimestamp(state.timestamp)
                 : 'Not recorded'}
             </span>
           </div>

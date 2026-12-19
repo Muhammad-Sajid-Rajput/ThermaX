@@ -39,9 +39,9 @@ const PermissionPage = () => {
         <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
           <MapPin className="w-8 h-8" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-900 mb-4">
+        <h1 className="text-2xl font-bold text-slate-900 mb-4">
           Enable Location Access
-        </h2>
+        </h1>
         <p className="text-slate-600 mb-6">
           ThermaX maps reported urban heat across Pakistan. Your location
           lets us attach your report to the right neighbourhood and show

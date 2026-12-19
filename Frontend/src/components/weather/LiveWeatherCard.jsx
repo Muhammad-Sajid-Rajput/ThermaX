@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import useLocationWeather from '../../hooks/data/useLocationWeather';
 import useUserLocationStore from '../../stores/userLocationStore';
+import { formatTimestamp } from '../../services/api.js';
 
 export default function LiveWeatherCard({ className = '' }) {
   const {
@@ -36,9 +37,9 @@ export default function LiveWeatherCard({ className = '' }) {
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             Conditions right now
           </p>
-          <h3 className="text-base font-bold text-slate-900 mt-0.5">
+          <h2 className="text-base font-bold text-slate-900 mt-0.5">
             {weather?.location ?? (hasCoords ? 'Loading area…' : 'Your location')}
-          </h3>
+          </h2>
         </div>
         <button
           type="button"
@@ -146,7 +147,7 @@ export default function LiveWeatherCard({ className = '' }) {
               weather.uv != null ? `UV index ${weather.uv}` : null,
               weather.cached ? 'Cached reading' : null,
               observedDate && !Number.isNaN(observedDate.getTime())
-                ? `Observed ${new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeStyle: 'short' }).format(observedDate)}`
+                ? `Observed ${formatTimestamp(observedAt)}`
                 : null,
             ].filter(Boolean);
             return details.length ? (

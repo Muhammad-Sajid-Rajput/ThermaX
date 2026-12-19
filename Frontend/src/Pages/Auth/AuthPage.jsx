@@ -598,7 +598,7 @@ const AuthPage = () => {
           </Link>
         </div>
 
-        <main className="flex-1 flex flex-col justify-center px-6 py-8 sm:px-10">
+        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col justify-center px-6 py-8 sm:px-10">
           <div className="w-full max-w-md mx-auto">
             {/* Login / Sign Up links, close to the form they switch */}
             <nav aria-label="Account" className="flex justify-center mb-6">
@@ -632,6 +632,19 @@ const AuthPage = () => {
               </h1>
               <p className="text-slate-600 text-sm font-medium">{subheading}</p>
             </div>
+
+            {typeof location.state?.message === 'string' &&
+              location.state.message &&
+              !showOtpView &&
+              !showForgotView &&
+              activeTab === 'login' && (
+                <div role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-2xl p-3 flex items-center gap-3">
+                  <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-amber-800">
+                    {location.state.message}
+                  </p>
+                </div>
+              )}
 
             {loginSuccessNotice && !showOtpView && !showForgotView && activeTab === 'login' && (
               <div role="status" className="mb-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center gap-3">

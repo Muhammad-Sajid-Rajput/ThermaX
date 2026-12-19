@@ -263,9 +263,9 @@ function UserManagement() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Users className="w-6 h-6 text-emerald-600" />
-            <h1 className="text-xl font-bold text-slate-900">User Management</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Users</h1>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm text-slate-500">
             User accounts, access roles, and suspension controls
           </p>
         </div>

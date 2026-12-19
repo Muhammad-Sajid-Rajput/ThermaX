@@ -11,7 +11,9 @@ const AdminPanel = ({
   children,
   className = '',
   headerClassName = '',
+  headingLevel = 2,
 }) => {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const colorConfigs = {
     red: 'text-red-600 bg-red-100',
     orange: 'text-orange-600 bg-orange-100',
@@ -42,9 +44,12 @@ border-b border-slate-100 ${headerClassName}`}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-900 leading-tight truncate">
+            <Heading
+              title={typeof title === 'string' ? title : undefined}
+              className="text-sm sm:text-base lg:text-lg font-bold text-slate-900 leading-tight"
+            >
               {title}
-            </h3>
+            </Heading>
             {subtitle && (
               <p className="text-xs sm:text-sm text-slate-500 font-medium truncate mt-0.5">
                 {subtitle}

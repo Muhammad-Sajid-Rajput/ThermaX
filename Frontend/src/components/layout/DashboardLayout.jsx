@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import ContextPanel from './ContextPanel';
@@ -6,6 +6,7 @@ import ContextModal from './ContextModal';
 import useSelectedLocation from '../../hooks/useSelectedLocation';
 import UserLocationInit from './UserLocationInit';
 import LocationPromptModal from './LocationPromptModal';
+import SkipLink from './SkipLink';
 /**
  * Main application layout with shared Navbar.
  *
@@ -23,18 +24,26 @@ import LocationPromptModal from './LocationPromptModal';
 const DashboardLayout = ({ children }) => {
   const { isPanelOpen, isModalOpen, selectedLocation } = useSelectedLocation();
   const location = useLocation();
+  const mainRef = useRef(null);
   const isProfileRoute = location.pathname === '/profile';
+
+  // The main element is the scroll container, so reset it on route change
+  // instead of keeping the previous page's scroll position.
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [location.pathname]);
 
   const mainClassName = isProfileRoute
     ? 'flex-1 w-full min-h-0 overflow-y-auto lg:overflow-hidden relative bg-slate-50'
     : 'flex-1 overflow-y-auto w-full relative scroll-smooth bg-slate-50';
 
   const contentClassName = isProfileRoute
-    ? 'min-h-full lg:h-full max-w-7xl mx-auto w-full px-3 sm:px-4 lg:px-4 py-3 lg:py-4'
+    ? 'min-h-full lg:h-full max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-3 lg:py-4'
     : 'px-4 sm:px-6 lg:px-8 py-6 lg:py-8 max-w-7xl mx-auto w-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-8';
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-slate-50 font-sans">
+      <SkipLink />
       <UserLocationInit />
       <LocationPromptModal />
       {/* ── Top Navigation ───────────────────────────────────────── */}
@@ -46,7 +55,7 @@ const DashboardLayout = ({ children }) => {
         }`}
       >
         {/* ── Main Content ───────────────────────────────────────── */}
-        <main className={mainClassName}>
+        <main id="main-content" tabIndex={-1} ref={mainRef} className={mainClassName}>
           {/*
 px: 4 → sm:6 → lg:8 (matches Navbar px-4 md:px-6 lg:px-8)
 py: 6 → lg:8
@@ -59,6 +68,7 @@ pb-20 on mobile (safe zone above mobile browser chrome)
         </main>
         {/* ── Context Panel (right slide-in) ─────────────────────── */}
         <aside
+          aria-label="Location context"
           className={`
 fixed inset-y-0 right-0 z-40 w-80 max-w-[85vw]
 bg-white

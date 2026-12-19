@@ -200,7 +200,7 @@ function AdminDashboard() {
             <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200">
               <Shield className="w-5 h-5" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Admin Dashboard</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
             {unreadNotifications.length > 0 && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
@@ -208,7 +208,7 @@ function AdminDashboard() {
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 font-medium">
+          <p className="text-sm text-slate-500">
             Heat risk as it stands, the reports waiting for review, and the system behind them
           </p>
         </div>
@@ -625,7 +625,7 @@ function AdminDashboard() {
             className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-2xs mt-auto"
           >
             <UserCheck className="w-3.5 h-3.5" />
-            <span>Open User Directory</span>
+            <span>Open Users</span>
           </button>
         </AdminPanel>
       </div>

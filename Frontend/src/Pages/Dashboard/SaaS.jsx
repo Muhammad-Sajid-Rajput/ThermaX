@@ -1,11 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  Plus,
   AlertCircle,
   Flame,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
 import KpiCards from '../../components/dashboard/KpiCards';
 import MapSection from '../../components/dashboard/MapSection';
 import {
@@ -13,6 +10,7 @@ import {
   fetchHotspots,
   fetchHeatmap,
   fetchReports,
+  formatTimestamp,
 } from '../../services/api.js';
 import LiveWeatherCard from '../../components/weather/LiveWeatherCard';
 import AdvisoryBanner from '../../components/advisory/AdvisoryBanner';
@@ -75,16 +73,6 @@ const SaaSDashboard = () => {
     showHotspots: true,
     showMarkers: true,
   };
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  // Auth-aware report navigation
-  const handleReportHeatClick = () => {
-    if (isAuthenticated) {
-      navigate('/report');
-    } else {
-      navigate('/login', { state: { from: '/report' } });
-    }
-  };
   const loadSnapshot = useCallback(
     async (showRefreshing = false) => {
       try {
@@ -140,9 +128,9 @@ const SaaSDashboard = () => {
           <AlertCircle className="w-8 h-8 text-red-500" />
         </div>
         <div className="text-center">
-          <h2 className="text-lg font-semibold text-slate-900 mb-1">
+          <h1 className="text-lg font-semibold text-slate-900 mb-1">
             Dashboard Unavailable
-          </h2>
+          </h1>
           <p className="text-sm text-slate-500">{error}</p>
         </div>
         <button
@@ -169,23 +157,9 @@ const SaaSDashboard = () => {
           {snapshot?.lastUpdated &&
             !Number.isNaN(new Date(snapshot.lastUpdated).getTime()) && (
               <p className="text-sm text-slate-600 mt-1">
-                Last updated:{' '}
-                {new Intl.DateTimeFormat('en-PK', {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                }).format(new Date(snapshot.lastUpdated))}
+                Last updated: {formatTimestamp(snapshot.lastUpdated)}
               </p>
             )}
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
-          {/* Submit Report */}
-          <button
-            onClick={handleReportHeatClick}
-            className="theme-btn-primary flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold"
-          >
-            <Plus className="w-4 h-4" />
-            Report Heat
-          </button>
         </div>
       </div>
       <LiveWeatherCard />

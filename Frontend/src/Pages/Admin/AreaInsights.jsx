@@ -731,9 +731,9 @@ export default function AreaInsights() {
       <header className="print-report-header hidden print:block border-b-2 border-black pb-2.5 mb-4">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-black print:text-black">
+            <p className="text-2xl font-black tracking-tight text-black print:text-black">
               {reportTitle}
-            </h1>
+            </p>
             <p className="text-xs text-black font-semibold mt-0.5">
               Official Heat Risk Briefing &amp; Municipal Action Plan • Past {data?.scope?.days || days} Days
             </p>
@@ -754,10 +754,13 @@ export default function AreaInsights() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Flame className="w-5 h-5 text-emerald-600" />
-            <h1 className="text-xl lg:text-2xl font-bold text-slate-900 tracking-tight">
-              Area Heat Insights &amp; Action Plan
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              Area Insights
             </h1>
           </div>
+          <p className="text-sm text-slate-500">
+            Heat risk briefing and action plan for the selected area
+          </p>
         </div>
 
         <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1030,7 +1033,7 @@ export default function AreaInsights() {
       {loading && !data && (
         <div className="bg-white rounded-xl border border-slate-200 p-12 text-center shadow-2xs">
           <Loader2 className="w-8 h-8 text-emerald-600 animate-spin mx-auto mb-3" />
-          <h3 className="text-sm font-bold text-slate-800">Generating Area Heat Insights...</h3>
+          <p className="text-sm font-bold text-slate-800">Generating area insights...</p>
           <p className="text-xs text-slate-500 mt-1">
             Aggregating thermal readings, spatial clusters, and municipal response directives.
           </p>

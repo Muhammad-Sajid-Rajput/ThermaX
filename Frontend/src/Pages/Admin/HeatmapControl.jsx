@@ -234,8 +234,8 @@ function HeatmapControl() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Heatmap & Hotspots</h1>
-          <p className="text-slate-500 text-sm">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Heatmap &amp; Hotspots</h1>
+          <p className="text-sm text-slate-500 mt-1">
             Live urban heat intensity, cluster hotspots, and geolocated citizen reports
           </p>
         </div>
