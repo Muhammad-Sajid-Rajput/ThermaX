@@ -7,6 +7,11 @@ import useSelectedLocation from '../../hooks/useSelectedLocation';
 import UserLocationInit from './UserLocationInit';
 import LocationPromptModal from './LocationPromptModal';
 import SkipLink from './SkipLink';
+import {
+  useFocusTrap,
+  useMediaQuery,
+  useScrollLock,
+} from '../../hooks/useOverlay';
 /**
  * Main application layout with shared Navbar.
  *
@@ -22,9 +27,19 @@ import SkipLink from './SkipLink';
  * Spacing scale : p-4 → sm:p-6 → lg:p-8 for progressive enhancement.
  */
 const DashboardLayout = ({ children }) => {
-  const { isPanelOpen, isModalOpen, selectedLocation } = useSelectedLocation();
+  const { isPanelOpen, isModalOpen, selectedLocation, clearLocation } =
+    useSelectedLocation();
   const location = useLocation();
   const mainRef = useRef(null);
+  const contextPanelRef = useRef(null);
+  // Below lg the context panel is a modal drawer; at lg and up it is a
+  // static column. Trap, scroll lock, and inert follow that split.
+  const isMobile = useMediaQuery('(max-width: 1023px)');
+  const contextDrawerActive = isPanelOpen && isMobile;
+  useScrollLock(contextDrawerActive);
+  useFocusTrap(contextPanelRef, contextDrawerActive, {
+    onEscape: clearLocation,
+  });
   const isProfileRoute = location.pathname === '/profile';
 
   // The main element is the scroll container, so reset it on route change
@@ -68,15 +83,29 @@ pb-20 on mobile (safe zone above mobile browser chrome)
         </main>
         {/* ── Context Panel (right slide-in) ─────────────────────── */}
         <aside
+          ref={(element) => {
+            contextPanelRef.current = element;
+            // Closed, the panel must not stay keyboard-focusable just
+            // because it is translated off-screen (React 18: set the
+            // inert property directly; visibility is the fallback).
+            if (element) element.inert = !isPanelOpen;
+          }}
           aria-label="Location context"
+          role={contextDrawerActive ? 'dialog' : undefined}
+          aria-modal={contextDrawerActive || undefined}
+          tabIndex={-1}
+          style={{
+            transitionProperty: 'transform, visibility',
+            transitionDelay: isPanelOpen ? '0ms' : '0ms, 300ms',
+          }}
           className={`
 fixed inset-y-0 right-0 z-40 w-80 max-w-[85vw]
 bg-white
 border-l border-slate-200
 overflow-y-auto shadow-xl
-transition-transform duration-300 ease-in-out
+duration-300 ease-in-out outline-none
 lg:static lg:shadow-none
-${isPanelOpen ? 'translate-x-0' : 'translate-x-full lg:hidden'}`}
+${isPanelOpen ? 'translate-x-0 visible' : 'translate-x-full invisible lg:hidden'}`}
         >
           <ContextPanel />
         </aside>

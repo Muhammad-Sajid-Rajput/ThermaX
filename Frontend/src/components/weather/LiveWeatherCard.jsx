@@ -25,10 +25,16 @@ export default function LiveWeatherCard({ className = '' }) {
   } = useLocationWeather({ autoLocate: true });
 
   const hasCoords = lat != null && lon != null;
+  // One location presentation at a time: while the location prompt modal
+  // is up (not dismissed) it carries the message, so this card stays quiet
+  // behind it. After "Not now" the compact line below is the only one.
+  const promptDismissed = useUserLocationStore((s) => s.promptDismissed);
 
   return (
     <div
-      className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}
+      className={`rounded-xl border border-slate-200 bg-white shadow-sm ${
+        locationError && !hasCoords ? 'p-3' : 'p-4'
+      } ${className}`}
       role="region"
       aria-label="Live weather at your location"
     >
@@ -67,14 +73,14 @@ export default function LiveWeatherCard({ className = '' }) {
         </p>
       )}
 
-      {locationError && !hasCoords && (
-        <div className="mt-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <MapPinOff className="w-4 h-4 shrink-0 mt-0.5" />
-          <div>
-            <p className="font-medium">Location unavailable</p>
-            <p className="mt-0.5">{locationError}</p>
-          </div>
-        </div>
+      {locationError && !hasCoords && promptDismissed && (
+        <p className="mt-2 flex items-start gap-2 text-sm text-slate-600">
+          <MapPinOff className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          <span>
+            <span className="font-medium text-slate-700">Location unavailable.</span>{' '}
+            {locationError}
+          </span>
+        </p>
       )}
 
       {hasCoords && isLoadingWeather && (

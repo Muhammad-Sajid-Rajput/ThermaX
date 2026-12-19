@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isNavItemActive } from '../../utils/routeTitles';
+import { useFocusTrap, useScrollLock } from '../../hooks/useOverlay';
 
 // Navigation items: visible only to authenticated users. Submit Report is
 // the one primary report action in the signed-in chrome; pages do not add
@@ -38,6 +39,7 @@ const Navbar = () => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const profileButtonRef = useRef(null);
+  const mobileDrawerRef = useRef(null);
   const isAdmin = String(user?.role || '').toUpperCase() === 'ADMIN';
 
   useEffect(() => {
@@ -66,6 +68,14 @@ const Navbar = () => {
     setIsMobileMenuOpen(false);
     setIsProfileDropdownOpen(false);
   }, [location.pathname]);
+
+  // The mobile drawer is a modal overlay while open: trap focus inside,
+  // close on Escape, lock scroll, and return focus to the menu button.
+  // Closed, it is unmounted, so nothing in it stays focusable.
+  useScrollLock(isMobileMenuOpen);
+  useFocusTrap(mobileDrawerRef, isMobileMenuOpen, {
+    onEscape: () => setIsMobileMenuOpen(false),
+  });
 
   const handleLogout = async () => {
     await logout();
@@ -287,12 +297,18 @@ const Navbar = () => {
           />
           <div
             id="mobile-navigation"
-            className="fixed inset-y-0 right-0 w-70 max-w-[85vw] bg-white shadow-2xl flex flex-col border-l border-slate-200"
+            ref={mobileDrawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+            tabIndex={-1}
+            className="fixed inset-y-0 right-0 w-70 max-w-[85vw] bg-white shadow-2xl flex flex-col border-l border-slate-200 outline-none"
           >
             <div className="flex items-center justify-between p-4 border-b border-slate-100">
               <span className="font-bold text-lg text-slate-900">Menu</span>
               <button
                 type="button"
+                data-autofocus
                 onClick={() => setIsMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
                 className={`min-h-11 min-w-11 flex items-center justify-center text-slate-500 hover:bg-slate-100 rounded-lg transition-colors ${FOCUS_RING}`}

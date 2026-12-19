@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { fetchReports, fetchReportStats, updateModerationStatus, formatTimestamp } from '../../services/api';
 import { csvCell } from '../../utils/csv';
+import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 
 function ReportManagement() {
   const location = useLocation();
@@ -29,6 +30,9 @@ function ReportManagement() {
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(null);
+  // Reject and bulk-reject ask first, naming the record. Approve stays
+  // one click because it is reversible, and its toast offers Undo.
+  const [confirmAction, setConfirmAction] = useState(null);
 
   // Filters
   const [filters, setFilters] = useState({
@@ -169,6 +173,49 @@ function ReportManagement() {
   }, [filters.search, applyFilters, reports]);
 
   // Actions
+  const showUndoToast = (message, onUndo) => {
+    toast(
+      (t) => (
+        <span className="flex items-center gap-3 text-sm">
+          <span>{message}</span>
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(t.id);
+              onUndo();
+            }}
+            className="shrink-0 font-semibold text-emerald-700 underline underline-offset-2"
+          >
+            Undo
+          </button>
+        </span>
+      ),
+      { duration: 8000 }
+    );
+  };
+
+  const undoApproval = async (reportIds) => {
+    try {
+      await Promise.all(
+        reportIds.map((id) => updateModerationStatus(id, 'flagged'))
+      );
+      toast.success(
+        reportIds.length === 1
+          ? 'Approval undone. The report is flagged for review again.'
+          : `Approval undone for ${reportIds.length} reports. They are flagged for review again.`
+      );
+      await loadReports();
+      await refreshStats();
+      setShowDetailModal((prev) =>
+        prev && reportIds.includes(prev.id)
+          ? { ...prev, status: 'flagged' }
+          : prev
+      );
+    } catch {
+      toast.error('Could not undo the approval. Please try again.');
+    }
+  };
+
   const handleReportAction = async (reportId, action) => {
     try {
       setActionLoadingId(reportId);
@@ -190,13 +237,17 @@ function ReportManagement() {
       }
 
       await updateModerationStatus(reportId, decision);
-      toast.success(
-        action === 'approve'
-          ? 'Report verified & published'
-          : action === 'flag'
+      if (action === 'approve') {
+        showUndoToast('Report verified and published', () =>
+          undoApproval([reportId])
+        );
+      } else {
+        toast.success(
+          action === 'flag'
             ? 'Report flagged for review'
             : 'Report rejected and removed from active list'
-      );
+        );
+      }
       await loadReports();
       await refreshStats();
       if (showDetailModal && showDetailModal.id === reportId) {
@@ -227,7 +278,14 @@ function ReportManagement() {
       await Promise.all(targets.map((id) => updateModerationStatus(id, decision)));
       const label =
         action === 'approve' ? 'verified' : action === 'flag' ? 'flagged' : 'rejected';
-      toast.success(`${targets.length} outlier report(s) ${label}`);
+      if (action === 'approve') {
+        showUndoToast(
+          `${targets.length} outlier report(s) verified and published`,
+          () => undoApproval(targets)
+        );
+      } else {
+        toast.success(`${targets.length} outlier report(s) ${label}`);
+      }
       setSelectedReports([]);
       await loadReports();
       await refreshStats();
@@ -421,7 +479,18 @@ function ReportManagement() {
               <span>Approve All</span>
             </button>
             <button
-              onClick={() => handleBulkAction('reject')}
+              onClick={() =>
+                setConfirmAction({
+                  kind: 'bulk-reject',
+                  areas: reports
+                    .filter(
+                      (r) =>
+                        selectedReports.includes(r.id) &&
+                        r.status === 'flagged'
+                    )
+                    .map((r) => r.area),
+                })
+              }
               disabled={actionLoadingId === 'bulk'}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
             >
@@ -543,6 +612,7 @@ function ReportManagement() {
                             onClick={() => setShowDetailModal(r)}
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                             title="Inspect Details"
+                            aria-label={`Inspect report for ${r.area}`}
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -554,6 +624,7 @@ function ReportManagement() {
                               disabled={actionLoadingId === r.id}
                               className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 transition-colors disabled:opacity-50"
                               title="Verify Flagged Outlier"
+                              aria-label={`Approve report for ${r.area}`}
                             >
                               <CheckCircle className="w-3.5 h-3.5" />
                             </button>
@@ -561,10 +632,13 @@ function ReportManagement() {
 
                           {r.status === 'flagged' && (
                             <button
-                              onClick={() => handleReportAction(r.id, 'reject')}
+                              onClick={() =>
+                                setConfirmAction({ kind: 'reject', report: r })
+                              }
                               disabled={actionLoadingId === r.id}
                               className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors disabled:opacity-50"
                               title="Reject Flagged Outlier"
+                              aria-label={`Reject report for ${r.area}`}
                             >
                               <XCircle className="w-3.5 h-3.5" />
                             </button>
@@ -608,144 +682,210 @@ function ReportManagement() {
         </div>
       </div>
 
-      {/* Real Report Detail Modal */}
+      {/* Report detail: shared Modal shell, heading names the area */}
       {showDetailModal && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-fade-in duration-150">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-900 truncate">
-                  Report #{showDetailModal.id}
-                </h2>
-                <p className="text-xs text-slate-500">Citizen Observation Inspection</p>
-              </div>
+        <Modal
+          title={`Report in ${showDetailModal.area}`}
+          description="Citizen observation"
+          size="lg"
+          onClose={() => setShowDetailModal(null)}
+          closeLabel="Close report details"
+          footer={
+            <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center">
+              {showDetailModal.status === 'flagged' && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleReportAction(showDetailModal.id, 'approve')
+                    }
+                    disabled={actionLoadingId === showDetailModal.id}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                  >
+                    <CheckCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Approve report</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfirmAction({
+                        kind: 'reject',
+                        report: showDetailModal,
+                      })
+                    }
+                    disabled={actionLoadingId === showDetailModal.id}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+                  >
+                    <XCircle className="h-4 w-4" aria-hidden="true" />
+                    <span>Reject report</span>
+                  </button>
+                </>
+              )}
               <button
+                type="button"
+                data-autofocus
                 onClick={() => setShowDetailModal(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors shrink-0"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
               >
-                <XCircle className="w-5 h-5" />
+                Close
               </button>
             </div>
-
-            <div className="p-5 space-y-4 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
-                  <span className="text-[11px] text-slate-400 uppercase font-semibold">Severity</span>
-                  <div className="mt-1 font-bold text-red-600 text-sm">
-                    Level {showDetailModal.severity} / 5
-                  </div>
-                </div>
-                <div className="text-right">
-                  <span className="text-[11px] text-slate-400 uppercase font-semibold">Status</span>
-                  <div className="mt-1">
-                    <StatusBadge status={showDetailModal.status} size="sm" />
-                  </div>
+          }
+        >
+          <div className="space-y-4 text-xs">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div>
+                <span className="text-[11px] text-slate-400 uppercase font-semibold">Severity</span>
+                <div className="mt-1 font-bold text-red-600 text-sm">
+                  Level {showDetailModal.severity} / 5
                 </div>
               </div>
-
-              {/* Photo Evidence if uploaded */}
-              {showDetailModal.imageUrl && (
-                <div>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                    <ImageIcon className="w-3.5 h-3.5" />
-                    <span>Uploaded Evidence Photo</span>
-                  </p>
-                  <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-48 flex items-center justify-center">
-                    <img
-                      src={showDetailModal.imageUrl}
-                      alt="Heat evidence"
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        e.target.style.display = 'none';
-                      }}
-                    />
-                  </div>
+              <div className="text-right">
+                <span className="text-[11px] text-slate-400 uppercase font-semibold">Status</span>
+                <div className="mt-1">
+                  <StatusBadge status={showDetailModal.status} size="sm" />
                 </div>
-              )}
+              </div>
+            </div>
 
-              {/* Metadata */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Location:</span>
-                  <span className="font-semibold text-slate-800">{showDetailModal.area}</span>
+            {/* Photo Evidence if uploaded */}
+            {showDetailModal.imageUrl && (
+              <div>
+                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5" />
+                  <span>Uploaded Evidence Photo</span>
+                </p>
+                <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-48 flex items-center justify-center">
+                  <img
+                    src={showDetailModal.imageUrl}
+                    alt="Heat evidence"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                    }}
+                  />
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Submitted By:</span>
-                  <span className="text-slate-700 font-medium">
-                    {showDetailModal.userName} {showDetailModal.userEmail ? `(${showDetailModal.userEmail})` : ''}
+              </div>
+            )}
+
+            {/* Metadata */}
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Location:</span>
+                <span className="min-w-0 break-words text-right font-semibold text-slate-800">{showDetailModal.area}</span>
+                </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Reference:</span>
+                <span className="min-w-0 break-all text-right font-mono text-[11px] text-slate-700">
+                  {showDetailModal.reportRef || showDetailModal.id}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Submitted By:</span>
+                <span className="min-w-0 break-all text-right text-slate-700 font-medium">
+                  {showDetailModal.userName} {showDetailModal.userEmail ? `(${showDetailModal.userEmail})` : ''}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Submitted At:</span>
+                <span className="min-w-0 break-words text-right text-slate-700">{formatTimestamp(showDetailModal.submittedAt)}</span>
+              </div>
+              {showDetailModal.latitude && showDetailModal.longitude && (
+                <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 font-mono text-[11px]">
+                  <span className="shrink-0 text-slate-500">Coordinates:</span>
+                  <span className="min-w-0 break-words text-right text-slate-700">
+                    {Number(showDetailModal.latitude).toFixed(4)}, {Number(showDetailModal.longitude).toFixed(4)}
                   </span>
-                </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Submitted At:</span>
-                  <span className="text-slate-700">{formatTimestamp(showDetailModal.submittedAt)}</span>
-                </div>
-                {showDetailModal.latitude && showDetailModal.longitude && (
-                  <div className="flex items-center justify-between py-1.5 border-b border-slate-100 font-mono text-[11px]">
-                    <span className="text-slate-500">Coordinates:</span>
-                    <span className="text-slate-700">
-                      {Number(showDetailModal.latitude).toFixed(4)}, {Number(showDetailModal.longitude).toFixed(4)}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Description */}
-              {showDetailModal.description && (
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
-                    Observer Notes
-                  </p>
-                  <p className="text-slate-700 leading-relaxed text-xs">
-                    {showDetailModal.description}
-                  </p>
-                </div>
-              )}
-
-              {/* Likely Causes */}
-              {Array.isArray(showDetailModal.causes) && showDetailModal.causes.length > 0 && (
-                <div>
-                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1">
-                    <Tag className="w-3.5 h-3.5" />
-                    <span>Identified Heat Factors</span>
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {showDetailModal.causes.map((c, i) => (
-                      <span key={i} className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px]">
-                        {c}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Moderation Controls: strict outlier-only (flagged reports) */}
-              {showDetailModal.status === 'flagged' && (
-                <div className="pt-3 border-t border-slate-100 flex items-center gap-3">
-                  <button
-                    onClick={() => {
-                      handleReportAction(showDetailModal.id, 'approve');
-                    }}
-                    disabled={actionLoadingId === showDetailModal.id}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
-                  >
-                    <CheckCircle className="w-4 h-4" />
-                    <span>Validate & Approve Outlier</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      handleReportAction(showDetailModal.id, 'reject');
-                    }}
-                    disabled={actionLoadingId === showDetailModal.id}
-                    className="flex-1 flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
-                  >
-                    <XCircle className="w-4 h-4" />
-                    <span>Reject Outlier</span>
-                  </button>
                 </div>
               )}
             </div>
+
+            {/* Description */}
+            {showDetailModal.description && (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                  Observer Notes
+                </p>
+                <p className="break-words text-slate-700 leading-relaxed text-xs">
+                  {showDetailModal.description}
+                </p>
+              </div>
+            )}
+
+            {/* Likely Causes */}
+            {Array.isArray(showDetailModal.causes) && showDetailModal.causes.length > 0 && (
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                  <Tag className="w-3.5 h-3.5" />
+                  <span>Identified Heat Factors</span>
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {showDetailModal.causes.map((c, i) => (
+                    <span key={i} className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px]">
+                      {c}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        </div>
+        </Modal>
+      )}
+
+      {/* Reject confirmation: names the report or the selected areas */}
+      {confirmAction && (
+        <ConfirmDialog
+          title={
+            confirmAction.kind === 'bulk-reject'
+              ? `Reject ${confirmAction.areas.length} flagged reports?`
+              : 'Reject this report?'
+          }
+          message={
+            confirmAction.kind === 'bulk-reject' ? (
+              <>
+                Reject the flagged reports for 
+                <strong className="text-slate-800">
+                  {confirmAction.areas.slice(0, 3).join(', ')}
+                  {confirmAction.areas.length > 3
+                    ? ` and ${confirmAction.areas.length - 3} more`
+                    : ''}
+                </strong>
+                ? They will leave the active queue.
+              </>
+            ) : (
+              <>
+                Reject the flagged report for 
+                <strong className="text-slate-800">
+                  {confirmAction.report.area}
+                </strong>
+                {confirmAction.report.userName
+                  ? ` submitted by ${confirmAction.report.userName}`
+                  : ''}
+                ? It will leave the active queue.
+              </>
+            )
+          }
+          confirmLabel={
+            confirmAction.kind === 'bulk-reject'
+              ? 'Reject reports'
+              : 'Reject report'
+          }
+          busy={
+            confirmAction.kind === 'bulk-reject'
+              ? actionLoadingId === 'bulk'
+              : actionLoadingId === confirmAction.report.id
+          }
+          busyLabel="Rejecting..."
+          onClose={() => setConfirmAction(null)}
+          onConfirm={async () => {
+            if (confirmAction.kind === 'bulk-reject') {
+              await handleBulkAction('reject');
+            } else {
+              await handleReportAction(confirmAction.report.id, 'reject');
+            }
+            setConfirmAction(null);
+          }}
+        />
       )}
     </div>
   );

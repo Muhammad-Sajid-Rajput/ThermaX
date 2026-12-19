@@ -14,7 +14,6 @@ import {
   FileText,
   Ban,
   CheckCircle,
-  XCircle,
   UserCog,
   ChevronLeft,
   ChevronRight,
@@ -27,6 +26,7 @@ import {
   formatTimestamp,
 } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import Modal, { ConfirmDialog } from '../../components/ui/Modal';
 
 function UserManagement() {
   const { user: currentUser } = useAuth();
@@ -36,6 +36,9 @@ function UserManagement() {
   const [loading, setLoading] = useState(true);
   const [showDetailModal, setShowDetailModal] = useState(null);
   const [actionInProgress, setActionInProgress] = useState(false);
+  // Every account action asks first through the shared confirmation,
+  // naming the account instead of a native window.confirm.
+  const [confirmAction, setConfirmAction] = useState(null);
 
   // Filters
   const [filters, setFilters] = useState({
@@ -121,16 +124,33 @@ function UserManagement() {
     );
   };
 
-  const handleUserStatusToggle = async (userId, targetActive) => {
+  const requestUserStatusToggle = (targetUser, targetActive) => {
+    const userId = targetUser.id || targetUser._id;
     if (!targetActive && isCurrentAdmin(userId)) {
       toast.error('You cannot suspend your own administrative account.');
       return;
     }
+    const actionWord = targetActive ? 'Activate' : 'Suspend';
+    setConfirmAction({
+      title: `${actionWord} this account?`,
+      message: (
+        <>
+          {actionWord} the account for{' '}
+          <strong className="text-slate-800">{targetUser.name}</strong>{' '}
+          (<span className="break-all">{targetUser.email}</span>)?
+          {targetActive
+            ? ' They will be able to sign in again.'
+            : ' They will not be able to sign in while suspended.'}
+        </>
+      ),
+      confirmLabel: `${actionWord} account`,
+      busyLabel: targetActive ? 'Activating...' : 'Suspending...',
+      destructive: !targetActive,
+      run: () => handleUserStatusToggle(userId, targetActive),
+    });
+  };
 
-    const actionWord = targetActive ? 'activate' : 'suspend';
-    if (!window.confirm(`Are you sure you want to ${actionWord} this account?`)) {
-      return;
-    }
+  const handleUserStatusToggle = async (userId, targetActive) => {
 
     try {
       setActionInProgress(true);
@@ -153,15 +173,34 @@ function UserManagement() {
     }
   };
 
-  const handleUserRoleChange = async (userId, targetRole) => {
+  const requestUserRoleChange = (targetUser, targetRole) => {
+    const userId = targetUser.id || targetUser._id;
     if (targetRole !== 'ADMIN' && isCurrentAdmin(userId)) {
       toast.error('You cannot demote your own administrative account.');
       return;
     }
+    const roleLabel = targetRole === 'ADMIN' ? 'Administrator' : 'Citizen User';
+    setConfirmAction({
+      title: `Change role to ${roleLabel}?`,
+      message: (
+        <>
+          Change the role of{' '}
+          <strong className="text-slate-800">{targetUser.name}</strong>{' '}
+          (<span className="break-all">{targetUser.email}</span>) to{' '}
+          {roleLabel}?
+          {targetRole === 'ADMIN'
+            ? ' They will gain full admin access.'
+            : ' They will lose admin access.'}
+        </>
+      ),
+      confirmLabel: `Change to ${roleLabel}`,
+      busyLabel: 'Changing role...',
+      destructive: targetRole !== 'ADMIN',
+      run: () => handleUserRoleChange(userId, targetRole),
+    });
+  };
 
-    if (!window.confirm(`Are you sure you want to change this user's role to ${targetRole}?`)) {
-      return;
-    }
+  const handleUserRoleChange = async (userId, targetRole) => {
 
     try {
       setActionInProgress(true);
@@ -181,18 +220,40 @@ function UserManagement() {
     }
   };
 
-  const handleBulkAction = async (targetActive) => {
+  const requestBulkAction = (targetActive) => {
     if (selectedUsers.length === 0) return;
-
     if (!targetActive && selectedUsers.some(isCurrentAdmin)) {
       toast.error('Your own account is selected. Remove yourself before bulk suspension.');
       return;
     }
+    const actionWord = targetActive ? 'Activate' : 'Suspend';
+    const selected = users.filter((u) => selectedUsers.includes(u.id));
+    const names = selected.slice(0, 3).map((u) => u.name).join(', ');
+    const more =
+      selected.length > 3 ? ` and ${selected.length - 3} more` : '';
+    setConfirmAction({
+      title: `${actionWord} ${selectedUsers.length} accounts?`,
+      message: (
+        <>
+          {actionWord} the accounts for{' '}
+          <strong className="text-slate-800">
+            {names}
+            {more}
+          </strong>
+          ?
+          {targetActive
+            ? ' They will be able to sign in again.'
+            : ' They will not be able to sign in while suspended.'}
+        </>
+      ),
+      confirmLabel: `${actionWord} accounts`,
+      busyLabel: targetActive ? 'Activating...' : 'Suspending...',
+      destructive: !targetActive,
+      run: () => handleBulkAction(targetActive),
+    });
+  };
 
-    const actionWord = targetActive ? 'activate' : 'suspend';
-    if (!window.confirm(`Are you sure you want to ${actionWord} ${selectedUsers.length} selected user(s)?`)) {
-      return;
-    }
+  const handleBulkAction = async (targetActive) => {
 
     try {
       setActionInProgress(true);
@@ -359,7 +420,7 @@ function UserManagement() {
               {selectedUsers.length} selected
             </span>
             <button
-              onClick={() => handleBulkAction(true)}
+              onClick={() => requestBulkAction(true)}
               disabled={actionInProgress}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100 transition-colors disabled:opacity-50"
             >
@@ -367,7 +428,7 @@ function UserManagement() {
               <span>Activate</span>
             </button>
             <button
-              onClick={() => handleBulkAction(false)}
+              onClick={() => requestBulkAction(false)}
               disabled={actionInProgress}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
             >
@@ -473,25 +534,28 @@ function UserManagement() {
                             onClick={() => setShowDetailModal(u)}
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                             title="View Account Details"
+                            aria-label={`View account details for ${u.name}`}
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
 
                           {u.status === 'active' ? (
                             <button
-                              onClick={() => handleUserStatusToggle(u.id, false)}
+                              onClick={() => requestUserStatusToggle(u, false)}
                               disabled={actionInProgress}
                               className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors disabled:opacity-50"
                               title="Suspend User"
+                              aria-label={`Suspend account for ${u.name}`}
                             >
                               <Ban className="w-3.5 h-3.5" />
                             </button>
                           ) : (
                             <button
-                              onClick={() => handleUserStatusToggle(u.id, true)}
+                              onClick={() => requestUserStatusToggle(u, true)}
                               disabled={actionInProgress}
                               className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 border border-emerald-200 transition-colors disabled:opacity-50"
                               title="Activate User"
+                              aria-label={`Activate account for ${u.name}`}
                             >
                               <CheckCircle className="w-3.5 h-3.5" />
                             </button>
@@ -535,114 +599,135 @@ function UserManagement() {
         </div>
       </div>
 
-      {/* User Details & Governance Modal */}
+      {/* User detail: shared Modal shell scrolls on short screens
+          instead of clipping, heading is the account name */}
       {showDetailModal && (
-        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden animate-fade-in duration-150">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-xs">
-                  {showDetailModal.name?.charAt(0)?.toUpperCase() || 'U'}
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    {showDetailModal.name}
-                  </h2>
-                  <p className="text-xs text-slate-500 font-mono">
-                    {showDetailModal.email}
-                  </p>
-                </div>
-              </div>
+        <Modal
+          title={showDetailModal.name}
+          description={
+            <span className="break-all">{showDetailModal.email}</span>
+          }
+          onClose={() => setShowDetailModal(null)}
+          closeLabel="Close account details"
+          footer={
+            <div className="flex justify-end">
               <button
+                type="button"
+                data-autofocus
                 onClick={() => setShowDetailModal(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
               >
-                <XCircle className="w-5 h-5" />
+                Close
               </button>
             </div>
-
-            <div className="p-5 space-y-4 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <div>
-                  <p className="text-[11px] text-slate-400 font-semibold uppercase">Role</p>
-                  <div className="mt-1">{getRoleBadge(showDetailModal.role)}</div>
-                </div>
-                <div className="text-right">
-                  <p className="text-[11px] text-slate-400 font-semibold uppercase">Status</p>
-                  <div className="mt-1">
-                    <StatusBadge
-                      status={showDetailModal.status}
-                      size="sm"
-                      pulse={showDetailModal.status === 'active'}
-                    />
-                  </div>
-                </div>
+          }
+        >
+          <div className="space-y-4 text-xs">
+            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div>
+                <p className="text-[11px] text-slate-400 font-semibold uppercase">Role</p>
+                <div className="mt-1">{getRoleBadge(showDetailModal.role)}</div>
               </div>
-
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500 shrink-0">Database ID:</span>
-                  <span className="font-mono text-slate-700 break-all text-right">{showDetailModal.id}</span>
+              <div className="text-right">
+                <p className="text-[11px] text-slate-400 font-semibold uppercase">Status</p>
+                <div className="mt-1">
+                  <StatusBadge
+                    status={showDetailModal.status}
+                    size="sm"
+                    pulse={showDetailModal.status === 'active'}
+                  />
                 </div>
-                <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Registered:</span>
-                  <span className="text-slate-700">{formatTimestamp(showDetailModal.joinDate)}</span>
-                </div>
-                <div className="flex items-center justify-between py-1.5">
-                  <span className="text-slate-500">Account Health:</span>
-                  <span className="text-emerald-700 font-semibold">Active & Validated</span>
-                </div>
-              </div>
-
-              {/* Governance Actions */}
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Governance Controls
-                </p>
-
-                {showDetailModal.role === 'ADMIN' ? (
-                  <button
-                    onClick={() => handleUserRoleChange(showDetailModal.id, 'USER')}
-                    disabled={actionInProgress}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-semibold hover:bg-amber-100 transition-colors disabled:opacity-50"
-                  >
-                    <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Demote to Citizen User</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleUserRoleChange(showDetailModal.id, 'ADMIN')}
-                    disabled={actionInProgress}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 font-semibold hover:bg-purple-100 transition-colors disabled:opacity-50"
-                  >
-                    <Shield className="w-3.5 h-3.5 text-purple-600" />
-                    <span>Promote to Administrator</span>
-                  </button>
-                )}
-
-                {showDetailModal.status === 'active' ? (
-                  <button
-                    onClick={() => handleUserStatusToggle(showDetailModal.id, false)}
-                    disabled={actionInProgress}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
-                  >
-                    <Ban className="w-3.5 h-3.5" />
-                    <span>Suspend Account</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleUserStatusToggle(showDetailModal.id, true)}
-                    disabled={actionInProgress}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-colors shadow-xs disabled:opacity-50"
-                  >
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    <span>Re-activate Account</span>
-                  </button>
-                )}
               </div>
             </div>
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100">
+                <span className="text-slate-500 shrink-0">Database ID:</span>
+                <span className="min-w-0 font-mono text-slate-700 break-all text-right">{showDetailModal.id}</span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="shrink-0 text-slate-500">Registered:</span>
+                <span className="min-w-0 break-words text-right text-slate-700">{formatTimestamp(showDetailModal.joinDate)}</span>
+              </div>
+              <div className="flex items-start justify-between gap-3 py-1.5">
+                <span className="shrink-0 text-slate-500">Account status:</span>
+                <span
+                  className={`min-w-0 break-words text-right font-semibold ${
+                    showDetailModal.status === 'active'
+                      ? 'text-emerald-700'
+                      : 'text-red-700'
+                  }`}
+                >
+                  {showDetailModal.status === 'active' ? 'Active' : 'Suspended'}
+                </span>
+              </div>
+            </div>
+
+            {/* Governance Actions */}
+            <div className="pt-3 border-t border-slate-100 space-y-2">
+              <p className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
+                Governance Controls
+              </p>
+
+              {showDetailModal.role === 'ADMIN' ? (
+                <button
+                  onClick={() => requestUserRoleChange(showDetailModal, 'USER')}
+                  disabled={actionInProgress}
+                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 font-semibold hover:bg-amber-100 transition-colors disabled:opacity-50"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Demote to Citizen User</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => requestUserRoleChange(showDetailModal, 'ADMIN')}
+                  disabled={actionInProgress}
+                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 font-semibold hover:bg-purple-100 transition-colors disabled:opacity-50"
+                >
+                  <Shield className="w-3.5 h-3.5 text-purple-600" />
+                  <span>Promote to Administrator</span>
+                </button>
+              )}
+
+              {showDetailModal.status === 'active' ? (
+                <button
+                  onClick={() => requestUserStatusToggle(showDetailModal, false)}
+                  disabled={actionInProgress}
+                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
+                >
+                  <Ban className="w-3.5 h-3.5" />
+                  <span>Suspend Account</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => requestUserStatusToggle(showDetailModal, true)}
+                  disabled={actionInProgress}
+                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition-colors shadow-xs disabled:opacity-50"
+                >
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  <span>Re-activate Account</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </Modal>
+      )}
+
+      {/* Account action confirmation, naming the account */}
+      {confirmAction && (
+        <ConfirmDialog
+          title={confirmAction.title}
+          message={confirmAction.message}
+          confirmLabel={confirmAction.confirmLabel}
+          busyLabel={confirmAction.busyLabel}
+          destructive={confirmAction.destructive}
+          busy={actionInProgress}
+          onClose={() => setConfirmAction(null)}
+          onConfirm={async () => {
+            await confirmAction.run();
+            setConfirmAction(null);
+          }}
+        />
       )}
     </div>
   );

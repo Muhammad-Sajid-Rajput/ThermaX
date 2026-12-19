@@ -1,4 +1,10 @@
+import { useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import {
+  useFocusTrap,
+  useMediaQuery,
+  useScrollLock,
+} from '../../hooks/useOverlay';
 import { useAuth } from '../../context/AuthContext';
 import { ADMIN_DESTINATIONS, isNavItemActive } from '../../utils/routeTitles';
 import {
@@ -28,6 +34,14 @@ import {
 const AdminSidebar = ({ open = false, onClose }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const asideRef = useRef(null);
+  // Below lg this is a modal drawer; at lg and up it is the static column
+  // and must stay reachable, so trap, scroll lock, and inert apply only
+  // to the mobile drawer state.
+  const isMobile = useMediaQuery('(max-width: 1023px)');
+  const drawerActive = open && isMobile;
+  useScrollLock(drawerActive);
+  useFocusTrap(asideRef, drawerActive, { onEscape: onClose });
 
   const navIcons = {
     '/admin': LayoutDashboard,
@@ -57,8 +71,25 @@ const AdminSidebar = ({ open = false, onClose }) => {
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col h-full shadow-lg select-none transition-transform duration-300 ease-in-out lg:static lg:z-auto lg:w-64 lg:max-w-none lg:shadow-sm lg:shrink-0 ${
-          open ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        ref={(element) => {
+          asideRef.current = element;
+          // React 18 has no boolean inert prop; set the property so the
+          // closed mobile drawer leaves the tab order entirely instead of
+          // only sliding off-screen. Visibility below is the fallback.
+          if (element) element.inert = !open && isMobile;
+        }}
+        role={drawerActive ? 'dialog' : undefined}
+        aria-modal={drawerActive || undefined}
+        aria-label={drawerActive ? 'Admin navigation' : undefined}
+        tabIndex={-1}
+        style={{
+          transitionProperty: 'transform, visibility',
+          transitionDelay: open || !isMobile ? '0ms' : '0ms, 300ms',
+        }}
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col h-full shadow-lg select-none duration-300 ease-in-out outline-none lg:static lg:z-auto lg:w-64 lg:max-w-none lg:shadow-sm lg:shrink-0 ${
+          open
+            ? 'translate-x-0 visible'
+            : '-translate-x-full invisible lg:visible lg:translate-x-0'
         }`}
       >
       {/* Logo Section */}
@@ -76,6 +107,7 @@ const AdminSidebar = ({ open = false, onClose }) => {
           {/* Close button: drawer only, hidden on desktop */}
           <button
             type="button"
+            data-autofocus
             onClick={onClose}
             aria-label="Close navigation menu"
             className="lg:hidden min-h-11 min-w-11 flex items-center justify-center -mr-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"

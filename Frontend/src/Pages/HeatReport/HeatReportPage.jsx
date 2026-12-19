@@ -8,6 +8,7 @@ import { fetchCurrentWeather } from '../../services/weatherService';
 import useWeather from '../../hooks/data/useWeather';
 import useUserLocationStore from '../../stores/userLocationStore';
 import UploadProgress from '../../components/ui/UploadProgress';
+import Modal from '../../components/ui/Modal';
 import {
   validateReportStep,
   validateReportForm,
@@ -1336,51 +1337,48 @@ function HeatReport() {
         )}
       </div>
 
-      {/* Success Modal: no forced redirect, the user chooses */}
+      {/* Success Modal: no forced redirect, the user chooses. Escape or
+          the close button behaves like Stay Here. */}
       {showSuccessModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="report-success-title"
-            className="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full mx-4 animate-fade-in duration-300"
-          >
-            <div className="flex flex-col items-center text-center">
-              <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <CheckCircle className="w-8 h-8 text-green-600" aria-hidden="true" />
-              </div>
-              <h2
-                id="report-success-title"
-                className="text-xl font-bold text-slate-900 mb-2"
+        <Modal
+          title="Report Submitted!"
+          onClose={() => {
+            setShowSuccessModal(false);
+            resetForm();
+          }}
+          footer={
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                data-autofocus
+                onClick={() => {
+                  setShowSuccessModal(false);
+                  resetForm();
+                }}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
               >
-                Report Submitted!
-              </h2>
-              <p className="text-slate-600 mb-6">
-                Your heat report has been submitted successfully and is now
-                in the moderation queue.
-              </p>
-              <div className="flex flex-col-reverse gap-3 w-full sm:flex-row sm:justify-center">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowSuccessModal(false);
-                    resetForm();
-                  }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-green-500/30"
-                >
-                  Stay Here
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/my-reports')}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500/40"
-                >
-                  Go to My Reports
-                </button>
-              </div>
+                Stay Here
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/my-reports')}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-600 px-5 py-3 text-sm font-semibold text-white hover:bg-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+              >
+                Go to My Reports
+              </button>
             </div>
+          }
+        >
+          <div className="flex flex-col items-center text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+              <CheckCircle className="w-8 h-8 text-green-600" aria-hidden="true" />
+            </div>
+            <p className="text-slate-600">
+              Your heat report has been submitted successfully and is now
+              in the moderation queue.
+            </p>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -67,14 +67,15 @@ export const ContextPanel = () => {
         <h2 className="text-base font-bold text-slate-900 tracking-tight">
           Location Context
         </h2>
-        {selectedLocation && (
-          <button
-            onClick={clearLocation}
-            className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
+        <button
+          type="button"
+          data-autofocus
+          onClick={clearLocation}
+          aria-label="Close location context"
+          className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
       <div className="p-6 overflow-y-auto flex-1">
         {selectedLocation ? (

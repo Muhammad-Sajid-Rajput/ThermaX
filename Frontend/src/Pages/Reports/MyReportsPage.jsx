@@ -3,6 +3,7 @@ import Badge from '../../components/ui/Badge';
 import { ErrorState, SkeletonBlocks } from '../../components/ui/DataState';
 import Panel from '../../components/ui/Panel';
 import SectionHeading from '../../components/ui/SectionHeading';
+import { ConfirmDialog } from '../../components/ui/Modal';
 import useApiResource from '../../hooks/api/useApiResource';
 import { fetchMyReports, deleteMyReport, formatTimestamp } from '../../services/api';
 import {
@@ -348,43 +349,23 @@ function MyReports() {
         </Panel>
       ) : null}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete confirmation: names the area, Cancel focused first */}
       {deleteModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 animate-fade-in duration-150">
-            <div className="flex flex-col items-center text-center">
-              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mb-3">
-                <Trash2 className="w-6 h-6 text-red-600" />
-              </div>
-              <h3 className="text-base font-bold text-slate-900 mb-1">
-                Delete Heat Report?
-              </h3>
-              <p className="text-xs text-slate-600 mb-4">
-                Are you sure you want to remove your submission for <span className="font-bold text-slate-800">{deleteModal.reportArea}</span>? Only pending reports can be deleted.
-              </p>
-              <div className="flex gap-2.5 w-full">
-                <button
-                  onClick={closeDeleteModal}
-                  className="flex-1 px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 rounded-xl hover:bg-slate-200 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={confirmDelete}
-                  disabled={deletingId === deleteModal.reportId}
-                  className="flex-1 px-4 py-2 text-xs font-semibold text-white bg-red-600 rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-1.5"
-                >
-                  {deletingId === deleteModal.reportId ? (
-                    <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <Trash2 className="w-3.5 h-3.5" />
-                  )}
-                  <span>Delete</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Delete heat report?"
+          message={
+            <>
+              Are you sure you want to remove your submission for{' '}
+              <strong className="text-slate-800">{deleteModal.reportArea}</strong>?
+              Only pending reports can be deleted, and this cannot be undone.
+            </>
+          }
+          confirmLabel="Delete report"
+          busy={deletingId === deleteModal.reportId}
+          busyLabel="Deleting..."
+          onClose={closeDeleteModal}
+          onConfirm={confirmDelete}
+        />
       )}
     </div>
   );
