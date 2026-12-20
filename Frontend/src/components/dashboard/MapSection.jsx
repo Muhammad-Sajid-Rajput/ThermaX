@@ -9,6 +9,7 @@ import { buildHotspotPopup, buildReportPopup } from '../../utils/popupBuilders';
 import {
   formatHeatmapPoints,
   HEATMAP_CONFIG,
+  heatOptionsForZoom,
 } from '../../utils/geo/heatmapLayer';
 import { createUserLocationMarker } from '../../utils/geo/userLocationMarker';
 import {
@@ -192,10 +193,32 @@ const LeafletMapInner = ({
         })
         .filter((p) => p[0] != null && p[1] != null);
 
-      const heatLayer = L.heatLayer(points, HEATMAP_CONFIG);
+      const heatLayer = L.heatLayer(points, heatOptionsForZoom(map.getZoom()));
       heatLayer.addTo(map);
       layerRefs.current.heat = heatLayer;
+      // leaflet.heat only repositions its canvas on moveend. A
+      // container resize (taller map, fullscreen) without a move
+      // leaves the canvas offset from the tiles, so the heat blob
+      // drifts away from the markers. Reset it after every resize
+      // and once the size settles after adding.
+      const resetHeat = () => {
+        requestAnimationFrame(() => heatLayer._reset?.());
+      };
+      const scaleHeat = () => {
+        heatLayer.setOptions?.(heatOptionsForZoom(map.getZoom()));
+        resetHeat();
+      };
+      map.on('resize', resetHeat);
+      map.on('zoomend', scaleHeat);
+      resetHeat();
+      const settle = setTimeout(resetHeat, 350);
+      return () => {
+        clearTimeout(settle);
+        map.off('resize', resetHeat);
+        map.off('zoomend', scaleHeat);
+      };
     }
+    return undefined;
   }, [heatmapData, layers.heat, mapReady]);
 
   // Hotspot rendering (Polygons from API OR Circles from DBSCAN)
@@ -448,8 +471,14 @@ const LeafletMapInner = ({
       map.scrollWheelZoom.enable();
       onScrollZoomChange?.(true);
     }
-    const frame = requestAnimationFrame(() => map.invalidateSize());
-    const settle = setTimeout(() => map.invalidateSize(), 300);
+    const frame = requestAnimationFrame(() => {
+      map.invalidateSize();
+      layerRefs.current.heat?._reset?.();
+    });
+    const settle = setTimeout(() => {
+      map.invalidateSize();
+      layerRefs.current.heat?._reset?.();
+    }, 300);
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(settle);
@@ -468,57 +497,67 @@ const LeafletMapInner = ({
 // ─── Legend ──────────────────────────────────────────────────────────────
 // Colour carries meaning on this map, so every layer that is on gets a
 // plain-words legend entry, all from the shared palettes.
+const LegendSection = ({ title, children }) => (
+  <section className="py-3 first:pt-0 last:pb-0">
+    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-700">
+      {title}
+    </h3>
+    {children}
+  </section>
+);
+
 const SeverityLegend = () => (
-  <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-    <span className="text-xs font-semibold text-slate-700">
-      Report severity (number on marker):
-    </span>
-    {severityLegendItems().map(({ level, label, color, textColor }) => (
-      <span key={level} className="flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className="w-4.5 h-4.5 rounded-full border border-white flex items-center justify-center text-[11px] font-bold"
-          style={{ background: color, color: textColor, width: 18, height: 18 }}
-        >
-          {level}
-        </span>
-        <span className="text-xs text-slate-600">{label}</span>
-      </span>
-    ))}
-    <span className="flex items-center gap-1.5">
+  <LegendSection title="Report severity">
+    <p className="mb-2 text-xs text-slate-500">Number on marker</p>
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
+      {severityLegendItems().map(({ level, label, color, textColor }) => (
+        <li key={level} className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="flex shrink-0 items-center justify-center rounded-full border border-white text-[11px] font-bold"
+            style={{ background: color, color: textColor, width: 20, height: 20 }}
+          >
+            {level}
+          </span>
+          <span className="text-xs leading-snug text-slate-700">{label}</span>
+        </li>
+      ))}
+    </ul>
+    <div className="mt-3 flex items-start gap-2">
       <span
         aria-hidden="true"
-        className="rounded-full border-2 border-white flex items-center justify-center text-[11px] font-semibold bg-slate-700 text-white"
-        style={{ width: 22, height: 22 }}
+        className="flex shrink-0 items-center justify-center rounded-full border-2 border-white bg-slate-700 text-[11px] font-semibold text-white"
+        style={{ width: 24, height: 24 }}
       >
         12
       </span>
-      <span className="text-xs text-slate-600">
+      <p className="text-xs leading-snug text-slate-600">
         Numbered circle: that many reports grouped here, click to zoom in
-      </span>
-    </span>
-  </div>
+      </p>
+    </div>
+  </LegendSection>
 );
 
 const HotspotLegend = () => (
-  <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-    <span className="text-xs font-semibold text-slate-700">Hotspots:</span>
-    {HOTSPOT_TIER_LEGEND.map(({ key, label }) => (
-      <span key={key} className="flex items-center gap-1.5">
-        <span
-          aria-hidden="true"
-          className="rounded-full border-2 bg-white"
-          style={{
-            width: 14,
-            height: 14,
-            borderColor: TVI_TIER_COLORS[key],
-            background: `${TVI_TIER_COLORS[key]}33`,
-          }}
-        />
-        <span className="text-xs text-slate-600">{label}</span>
-      </span>
-    ))}
-  </div>
+  <LegendSection title="Hotspots">
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
+      {HOTSPOT_TIER_LEGEND.map(({ key, label }) => (
+        <li key={key} className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="shrink-0 rounded-full border-2"
+            style={{
+              width: 16,
+              height: 16,
+              borderColor: TVI_TIER_COLORS[key],
+              background: `${TVI_TIER_COLORS[key]}33`,
+            }}
+          />
+          <span className="text-xs leading-snug text-slate-700">{label}</span>
+        </li>
+      ))}
+    </ul>
+  </LegendSection>
 );
 
 // The heat layer value is a normalised intensity (report severity
@@ -530,17 +569,20 @@ const HeatGradient = () => {
     .map(([stop, color]) => `${color} ${Number(stop) * 100}%`)
     .join(', ');
   return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <span className="text-xs font-semibold text-slate-700">Heat intensity:</span>
-      <span className="text-xs text-slate-600">Low</span>
-      <div
-        aria-hidden="true"
-        className="h-2.5 rounded-full w-28 border border-slate-200"
-        style={{ background: `linear-gradient(to right, ${stops})` }}
-      />
-      <span className="text-xs text-slate-600">High</span>
-      <span className="text-xs text-slate-500">(from report severity, not temperature)</span>
-    </div>
+    <LegendSection title="Heat intensity">
+      <div className="flex items-center gap-2">
+        <span className="text-xs text-slate-600">Low</span>
+        <div
+          aria-hidden="true"
+          className="h-2.5 min-w-24 flex-1 rounded-full border border-slate-200"
+          style={{ background: `linear-gradient(to right, ${stops})` }}
+        />
+        <span className="text-xs text-slate-600">High</span>
+      </div>
+      <p className="mt-1.5 text-xs text-slate-500">
+        (from report severity, not temperature)
+      </p>
+    </LegendSection>
   );
 };
 
@@ -789,7 +831,14 @@ const MapSection = ({
             <button
               type="button"
               aria-label={isFullscreen ? 'Exit fullscreen map' : 'Show map fullscreen'}
-              onClick={toggleFullscreen}
+              onClick={async () => {
+                const ok = await toggleFullscreen();
+                if (!ok) {
+                  toast.error(
+                    'Fullscreen could not be opened in this browser.'
+                  );
+                }
+              }}
               className="flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-xs text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors font-medium"
             >
               {isFullscreen ? (
@@ -841,7 +890,7 @@ const MapSection = ({
             id={legendId}
             role="region"
             aria-label="Map legend"
-            className="absolute left-3 top-3 z-[600] flex max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] flex-col gap-y-2 overflow-y-auto rounded-lg border border-slate-300 bg-white/95 p-3 shadow"
+            className="absolute left-3 top-3 z-[600] max-h-[calc(100%-1.5rem)] w-[min(22rem,calc(100%-1.5rem))] divide-y divide-slate-200 overflow-y-auto rounded-lg border border-slate-300 bg-white/95 px-4 py-3 shadow"
           >
             {layers.reports && <SeverityLegend />}
             {layers.hotspots && <HotspotLegend />}

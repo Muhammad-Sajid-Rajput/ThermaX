@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   AlertCircle,
   Flame,
@@ -16,6 +16,25 @@ import {
 import LiveWeatherCard from '../../components/weather/LiveWeatherCard';
 import AdvisoryBanner from '../../components/advisory/AdvisoryBanner';
 import { toast } from 'react-hot-toast';
+import useUserLocationStore from '../../stores/userLocationStore';
+
+const SCOPE_RADIUS_KM = 50;
+
+const haversineKm = (lat1, lng1, lat2, lng2) => {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+const hotspotDistanceKm = (hotspot, lat, lng) => {
+  const c = hotspot?.centroid;
+  if (!Number.isFinite(c?.lat) || !Number.isFinite(c?.lng)) return null;
+  return haversineKm(lat, lng, c.lat, c.lng);
+};
 
 const PRIORITY_BORDER = {
   Critical: 'border-l-red-500 bg-red-50',
@@ -69,6 +88,10 @@ const SaaSDashboard = () => {
   // Per-section load failures, kept distinct from genuinely empty data.
   const [sectionErrors, setSectionErrors] = useState({});
   const [loadedOnce, setLoadedOnce] = useState(false);
+  const { lat, lng, cityName, status: locationStatus } = useUserLocationStore();
+  const isUserLocated =
+    locationStatus === 'ready' && Number.isFinite(lat) && Number.isFinite(lng);
+  const placeName = cityName || 'your area';
   const loadSnapshot = useCallback(
     async (showRefreshing = false) => {
       try {
@@ -77,7 +100,14 @@ const SaaSDashboard = () => {
         setError(null);
         const [snapshotResult, hsResult, hmResult, rptsResult] =
           await Promise.allSettled([
-            fetchDashboardSnapshot({ range: '7d', severity: 'all', area: 'all' }),
+            fetchDashboardSnapshot({
+              range: '7d',
+              severity: 'all',
+              area: 'all',
+              ...(isUserLocated
+                ? { lat, lng, radiusKm: SCOPE_RADIUS_KM }
+                : {}),
+            }),
             fetchHotspots(),
             fetchHeatmap(),
             fetchReports({ status: 'verified', limit: 1000 }),
@@ -109,10 +139,14 @@ const SaaSDashboard = () => {
         setRefreshing(false);
       }
     },
-    []
+    // Location in deps: when it becomes known, reload once so the
+    // KPI strip can switch from Pakistan totals to near-you figures.
+    [isUserLocated, lat, lng]
   );
+  const loadedOnceRef = useRef(false);
   useEffect(() => {
-    loadSnapshot();
+    loadSnapshot(loadedOnceRef.current);
+    loadedOnceRef.current = true;
   }, [loadSnapshot]);
   // Section errors are top-right notifications with the same message and
   // retry, not banner boxes that push the page down.
@@ -146,6 +180,39 @@ const SaaSDashboard = () => {
     }
     if (sectionErrors.hotspots) notify('dashboard-hotspots', 'Hotspots could not be loaded. This does not mean there are none.');
   }, [loading, loadedOnce, error, snapshot, sectionErrors, loadSnapshot]);
+  const local = isUserLocated ? snapshot?.local : null;
+  const displayKpis = local?.kpis ?? snapshot?.kpis ?? [];
+  const localEmpty =
+    local && local.totalReports === 0 && local.activeHotspots === 0;
+  const hotspotRows = useMemo(() => {
+    const withDistance = hotspots.map((h) => ({
+      hotspot: h,
+      distanceKm: isUserLocated ? hotspotDistanceKm(h, lat, lng) : null,
+    }));
+    const bySeverity = (a, b) => {
+      const sev = (h) => {
+        const v = Number(h.avgSeverity ?? h.severity ?? h.severityLevel);
+        return Number.isFinite(v) ? v : -Infinity;
+      };
+      return (
+        sev(b.hotspot) - sev(a.hotspot) ||
+        (b.hotspot.reportCount ?? 0) - (a.hotspot.reportCount ?? 0)
+      );
+    };
+    if (!isUserLocated) {
+      return { mode: 'pakistan', rows: [...withDistance].sort(bySeverity) };
+    }
+    const inScope = withDistance.filter(
+      (r) => r.distanceKm != null && r.distanceKm <= SCOPE_RADIUS_KM
+    );
+    if (inScope.length) {
+      return { mode: 'near', rows: inScope.sort(bySeverity) };
+    }
+    const nearest = withDistance
+      .filter((r) => r.distanceKm != null)
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+    return { mode: 'nearest', rows: nearest };
+  }, [hotspots, isUserLocated, lat, lng]);
   const title = 'Heat reports and hotspots';
   const desc = 'Where the heat is worst in Pakistan, based on submitted reports';
   // ── Error state ─────────────────────────────────────────────────────────
@@ -204,8 +271,22 @@ const SaaSDashboard = () => {
                   Summary figures could not be loaded. This does not mean they are zero.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-300 bg-white divide-x divide-y lg:divide-y-0" role="group" aria-label="Summary figures">
-                  <KpiCards kpis={snapshot?.kpis ?? []} />
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-slate-700">
+                    {local
+                      ? `Near ${placeName}, within ${SCOPE_RADIUS_KM} km`
+                      : 'Pakistan totals'}
+                  </p>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-300 bg-white divide-x divide-y lg:divide-y-0" role="group" aria-label="Summary figures">
+                    <KpiCards kpis={displayKpis} />
+                  </div>
+                  {localEmpty && (
+                    <p className="mt-2 text-sm text-slate-600">
+                      No reports near you yet within {SCOPE_RADIUS_KM} km.
+                      Pakistan total: {snapshot.totalReports} reports,{' '}
+                      {snapshot.activeHotspots} hotspots.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -235,7 +316,11 @@ const SaaSDashboard = () => {
                         </span>
                       </div>
                       <p className="text-sm text-slate-600">
-                        Ranked by average severity, highest first.
+                        {hotspotRows.mode === 'near'
+                          ? `Within ${SCOPE_RADIUS_KM} km of ${placeName}, ranked by average severity, highest first.`
+                          : hotspotRows.mode === 'nearest'
+                            ? `No hotspots within ${SCOPE_RADIUS_KM} km of you. Nearest hotspots to you, closest first.`
+                            : 'Ranked by average severity, highest first.'}
                       </p>
                     </div>
 
@@ -246,15 +331,8 @@ const SaaSDashboard = () => {
                         </p>
                       ) : (
                         <>
-                          {[...hotspots]
-                            .sort((a, b) => {
-                              const sev = (h) => {
-                                const v = Number(h.avgSeverity ?? h.severity ?? h.severityLevel);
-                                return Number.isFinite(v) ? v : -Infinity;
-                              };
-                              return sev(b) - sev(a) || (b.reportCount ?? 0) - (a.reportCount ?? 0);
-                            })
-                            .map((hotspot, idx) => {
+                          {hotspotRows.rows
+                            .map(({ hotspot, distanceKm }, idx) => {
                               const rawPriority = hotspot.priority || hotspot.riskTier || '';
                               const normalised = String(rawPriority).trim().toLowerCase();
                               const priority =
@@ -305,6 +383,13 @@ const SaaSDashboard = () => {
                                         {' \u00b7 '}Average severity {avgSev.toFixed(1)} of 5
                                       </>
                                     )}
+                                    {hotspotRows.mode === 'nearest' &&
+                                      distanceKm != null && (
+                                        <>
+                                          {' \u00b7 '}
+                                          {Math.round(distanceKm)} km away
+                                        </>
+                                      )}
                                   </p>
                                 </div>
                               );

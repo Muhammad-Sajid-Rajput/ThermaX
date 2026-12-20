@@ -24,3 +24,14 @@ describe('formatHeatmapPoints', () => {
     expect(out).toEqual([[24.86, 67.0, 0.5]]);
   });
 });
+
+describe('heatOptionsForZoom', () => {
+  it('keeps blobs small at country zoom and grows them when zoomed in', async () => {
+    const { heatOptionsForZoom } = await import('./heatmapLayer.js');
+    expect(heatOptionsForZoom(5)).toMatchObject({ radius: 12, blur: 8 });
+    expect(heatOptionsForZoom(6)).toMatchObject({ radius: 12, blur: 8 });
+    expect(heatOptionsForZoom(8)).toMatchObject({ radius: 18, blur: 12 });
+    expect(heatOptionsForZoom(12)).toMatchObject({ radius: 26, blur: 18 });
+    expect(heatOptionsForZoom(undefined).radius).toBe(12);
+  });
+});

@@ -14,11 +14,17 @@ globalThis.ResizeObserver = class {
 // Leaflet and real marker clustering.
 vi.mock('leaflet.heat', async () => {
   const { default: Leaflet } = await import('../../utils/geo/leafletSetup.js');
-  Leaflet.heatLayer = () => ({
-    addTo() {
-      return this;
-    },
-  });
+  Leaflet.heatLayer = (points, options) => {
+    globalThis.__heatCalls = globalThis.__heatCalls || [];
+    globalThis.__heatCalls.push({ points, options });
+    return {
+      addTo() {
+        return this;
+      },
+      _reset() {},
+      setOptions() {},
+    };
+  };
   return {};
 });
 
@@ -79,6 +85,26 @@ describe('MapSection with live-shaped payloads', () => {
     await setFullscreen(true);
     expect(view.container.textContent).toContain('Heat intensity');
     expect(view.container.textContent).toContain('Report severity');
+    // Every legend item kept in the sectioned layout.
+    for (const text of [
+      'Number on marker',
+      'Level 1 (Mild)',
+      'Level 2 (Moderate)',
+      'Level 3 (High)',
+      'Level 4 (Severe)',
+      'Level 5 (Extreme)',
+      'Numbered circle: that many reports grouped here, click to zoom in',
+      'Hotspots',
+      'Critical risk hotspot',
+      'High risk hotspot',
+      'Moderate risk hotspot',
+      'Low risk hotspot',
+      'Low',
+      'High',
+      '(from report severity, not temperature)',
+    ]) {
+      expect(view.container.textContent).toContain(text);
+    }
     const toggle = screen.getByRole('button', { name: 'Hide map legend' });
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -126,6 +152,120 @@ describe('MapSection with live-shaped payloads', () => {
     await setFullscreen(true);
     expect(view.container.textContent).toContain('Heat intensity');
     await setFullscreen(false);
+  });
+
+  it('passes heat points as [lat, lng, intensity] with country-zoom radius', async () => {
+    globalThis.__heatCalls = [];
+    render(
+      <MapSection
+        heatmap={fixture.heatmap}
+        hotspots={fixture.hotspots}
+        reports={fixture.reports}
+      />
+    );
+    await act(async () => {});
+    expect(globalThis.__heatCalls.length).toBeGreaterThan(0);
+    const call = globalThis.__heatCalls[globalThis.__heatCalls.length - 1];
+    // Fixture first point is Lahore 31.503, 74.348, intensity 0.6,
+    // weighted 0.7 in the component. Order must stay lat, lng.
+    expect(call.points[0][0]).toBeCloseTo(31.503);
+    expect(call.points[0][1]).toBeCloseTo(74.348);
+    expect(call.points[0][2]).toBeCloseTo(0.42);
+    for (const [lat, lng] of call.points) {
+      expect(lat).toBeGreaterThan(23);
+      expect(lat).toBeLessThan(38);
+      expect(lng).toBeGreaterThan(60);
+      expect(lng).toBeLessThan(78);
+    }
+    expect(call.options.radius).toBeLessThanOrEqual(18);
+    expect(call.options.blur).toBeLessThanOrEqual(12);
+  });
+
+  it('enters native fullscreen from the Fullscreen button', async () => {
+    HTMLElement.prototype.requestFullscreen = vi.fn(async () => {
+      fullscreenEl = document.body;
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    try {
+      render(
+        <MapSection
+          heatmap={fixture.heatmap}
+          hotspots={fixture.hotspots}
+          reports={fixture.reports}
+        />
+      );
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Show map fullscreen' })
+        );
+      });
+      expect(HTMLElement.prototype.requestFullscreen).toHaveBeenCalled();
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Exit fullscreen map' })
+      ).toBeInTheDocument();
+    } finally {
+      delete HTMLElement.prototype.requestFullscreen;
+      await setFullscreen(false);
+    }
+  });
+
+  it('falls back to pseudo-fullscreen when native is rejected', async () => {
+    HTMLElement.prototype.requestFullscreen = vi.fn(async () => {
+      throw new Error('fullscreen blocked');
+    });
+    try {
+      render(
+        <MapSection
+          heatmap={fixture.heatmap}
+          hotspots={fixture.hotspots}
+          reports={fixture.reports}
+        />
+      );
+      await act(async () => {});
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Show map fullscreen' })
+        );
+      });
+      // Pseudo-fullscreen: legend and toggle appear, scroll locked.
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('hidden');
+      fireEvent.click(screen.getByRole('button', { name: 'Hide map legend' }));
+      expect(screen.queryByLabelText('Map legend')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Show map legend' }));
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      // Esc closes pseudo-fullscreen and hides legend and toggle.
+      await act(async () => {
+        document.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape' })
+        );
+      });
+      expect(screen.queryByLabelText('Map legend')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /map legend/i })
+      ).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+      // Re-enter and leave with the Exit button.
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Show map fullscreen' })
+        );
+      });
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole('button', { name: 'Exit fullscreen map' })
+        );
+      });
+      expect(screen.queryByLabelText('Map legend')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Show map fullscreen' })
+      ).toBeInTheDocument();
+    } finally {
+      delete HTMLElement.prototype.requestFullscreen;
+    }
   });
 
   it('centres on the user area when location is known', async () => {

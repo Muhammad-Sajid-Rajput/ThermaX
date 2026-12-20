@@ -221,3 +221,40 @@ describe('export history — DB failure is 503, not a fake empty list', () => {
     expect(res.body.error).toMatch(/unavailable/i);
   });
 });
+
+describe('dashboard snapshot — location scope', () => {
+  it('adds local KPIs within the radius and keeps Pakistan totals', async () => {
+    await Report.create([
+      { latitude: 24.86, longitude: 67.0, severityLevel: 3, city: 'Karachi', status: 'verified' },
+      { latitude: 24.87, longitude: 67.01, severityLevel: 4, city: 'Karachi', status: 'pending' },
+      { latitude: 31.5, longitude: 74.3, severityLevel: 3, city: 'Lahore', status: 'verified' },
+    ]);
+    await Hotspot.create({
+      clusterId: 'local-1', city: 'Karachi',
+      centroid: { lat: 24.86, lng: 67.0 }, severity: 'high', status: 'active',
+      runId: 'local-run',
+    });
+    await HotspotPublication.create({ city: 'Karachi', currentRunId: 'local-run' });
+
+    const res = await request(app).get(
+      '/api/v1/dashboard/snapshot?lat=24.86&lng=67.0&radiusKm=50'
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.totalReports).toBe(3);
+    expect(res.body.local.radiusKm).toBe(50);
+    expect(res.body.local.totalReports).toBe(2);
+    expect(res.body.local.approvedReports).toBe(1);
+    expect(res.body.local.pendingReports).toBe(1);
+    expect(res.body.local.activeHotspots).toBe(1);
+    expect(res.body.local.kpis).toHaveLength(4);
+    expect(res.body.local.kpis[0]).toMatchObject({ label: 'Total Reports', value: '2' });
+  });
+
+  it('rejects invalid coordinates and omits local without them', async () => {
+    const bad = await request(app).get('/api/v1/dashboard/snapshot?lat=999&lng=67');
+    expect(bad.status).toBe(400);
+    const plain = await request(app).get('/api/v1/dashboard/snapshot');
+    expect(plain.status).toBe(200);
+    expect(plain.body.local).toBeUndefined();
+  });
+});

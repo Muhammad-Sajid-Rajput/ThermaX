@@ -33,8 +33,16 @@ vi.mock('../../components/weather/LiveWeatherCard', () => ({
 vi.mock('../../components/advisory/AdvisoryBanner', () => ({
   default: () => null,
 }));
+const locationState = vi.hoisted(() => ({
+  lat: null, lng: null, cityName: null, status: 'idle',
+}));
+vi.mock('../../stores/userLocationStore', () => ({
+  default: () => locationState,
+}));
 
 const snapshot = {
+  totalReports: 179,
+  activeHotspots: 13,
   lastUpdated: '2026-12-20T14:40:00Z',
   kpis: [
     { label: 'Total Reports', value: 179, change: 'All time', tone: 'neutral' },
@@ -44,8 +52,9 @@ const snapshot = {
   ],
 };
 const hotspots = [
-  { id: 'a', area: 'Saddar', city: 'Karachi', priority: 'high', reportCount: 7, avgTemperature: 36.1, avgSeverity: 4.2 },
-  { id: 'b', area: 'Gulshan-e-Iqbal', city: 'Karachi', riskTier: 'moderate', reportCount: 4, avgTemperature: 33.7, avgSeverity: 3.1 },
+  { id: 'a', area: 'Saddar', city: 'Karachi', priority: 'high', reportCount: 7, avgTemperature: 36.1, avgSeverity: 4.2, centroid: { lat: 24.86, lng: 67.0 } },
+  { id: 'b', area: 'Gulshan-e-Iqbal', city: 'Karachi', riskTier: 'moderate', reportCount: 4, avgTemperature: 33.7, avgSeverity: 3.1, centroid: { lat: 24.92, lng: 67.09 } },
+  { id: 'c', area: 'Latifabad', city: 'Hyderabad', priority: 'high', reportCount: 5, avgTemperature: 35.3, avgSeverity: 4.0, centroid: { lat: 25.39, lng: 68.37 } },
 ];
 
 describe('Dashboard civic redesign, no element removed', () => {
@@ -56,7 +65,12 @@ describe('Dashboard civic redesign, no element removed', () => {
     api.fetchHeatmap.mockResolvedValue({ data: [] });
     api.fetchReports.mockResolvedValue({ data: [] });
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    Object.assign(locationState, {
+      lat: null, lng: null, cityName: null, status: 'idle',
+    });
+  });
 
   it('keeps heading, weather, KPI strip, map and ranked hotspots', async () => {
     render(<SaaSDashboard />);
@@ -73,11 +87,78 @@ describe('Dashboard civic redesign, no element removed', () => {
     expect(screen.getByRole('heading', { level: 2, name: /Hotspot breakdown/ })).toBeInTheDocument();
     expect(screen.getByText('Priority Zones')).toBeInTheDocument();
     expect(screen.getByText(/Saddar, Karachi/)).toBeInTheDocument();
-    expect(screen.getByText('High')).toBeInTheDocument();
+    expect(screen.getAllByText('High').length).toBeGreaterThan(0);
     expect(screen.getByText(/7 reports/)).toBeInTheDocument();
     expect(screen.getByText(/Average severity 4.2 of 5/)).toBeInTheDocument();
+    expect(screen.getByText('Pakistan totals')).toBeInTheDocument();
     expect(screen.getByText(/Gulshan-e-Iqbal, Karachi/)).toBeInTheDocument();
     expect(screen.getByText('Moderate')).toBeInTheDocument();
+  });
+
+  it('scopes KPIs and hotspots to within 50 km of the user', async () => {
+    Object.assign(locationState, {
+      lat: 24.86, lng: 67.0, cityName: 'Karachi', status: 'ready',
+    });
+    api.fetchDashboardSnapshot.mockResolvedValue({
+      ...snapshot,
+      local: {
+        radiusKm: 50, totalReports: 11, activeHotspots: 2,
+        kpis: [
+          { label: 'Total Reports', value: '11', change: '1 pending', tone: 'neutral' },
+          { label: 'Active Hotspots', value: '2', change: '0 temp-severity critical', tone: 'warm' },
+          { label: 'Validated Reports', value: '10', change: '0 rejected', tone: 'cool' },
+          { label: 'Pending Review', value: '1', change: 'Awaiting moderation', tone: 'hot' },
+        ],
+      },
+    });
+    render(<SaaSDashboard />);
+    await waitFor(() =>
+      expect(screen.getByText('Near Karachi, within 50 km')).toBeInTheDocument()
+    );
+    expect(screen.getByText('11')).toBeInTheDocument();
+    expect(screen.queryByText('179')).not.toBeInTheDocument();
+    expect(api.fetchDashboardSnapshot).toHaveBeenCalledWith(
+      expect.objectContaining({ lat: 24.86, lng: 67.0, radiusKm: 50 })
+    );
+    expect(screen.getByText(/Saddar, Karachi/)).toBeInTheDocument();
+    expect(screen.queryByText(/Latifabad/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Within 50 km of Karachi, ranked by average severity/)
+    ).toBeInTheDocument();
+  });
+
+  it('zero near user shows honest zeros, Pakistan total, nearest hotspots', async () => {
+    Object.assign(locationState, {
+      lat: 24.7, lng: 68.85, cityName: 'Khair Muhammad Jat', status: 'ready',
+    });
+    api.fetchDashboardSnapshot.mockResolvedValue({
+      ...snapshot,
+      local: {
+        radiusKm: 50, totalReports: 0, activeHotspots: 0,
+        kpis: [
+          { label: 'Total Reports', value: '0', change: '0 pending', tone: 'neutral' },
+          { label: 'Active Hotspots', value: '0', change: '0 temp-severity critical', tone: 'warm' },
+          { label: 'Validated Reports', value: '0', change: '0 rejected', tone: 'cool' },
+          { label: 'Pending Review', value: '0', change: 'Awaiting moderation', tone: 'hot' },
+        ],
+      },
+    });
+    render(<SaaSDashboard />);
+    await waitFor(() =>
+      expect(
+        screen.getByText(/No reports near you yet within 50 km/)
+      ).toBeInTheDocument()
+    );
+    expect(
+      screen.getByText(/Pakistan total: 179 reports, 13 hotspots/)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/No hotspots within 50 km of you. Nearest hotspots/)
+    ).toBeInTheDocument();
+    // Nearest first: Latifabad before Karachi rows, with distance.
+    const rows = screen.getAllByText(/km away/);
+    expect(rows.length).toBe(3);
+    expect(screen.getByText(/Latifabad, Hyderabad/)).toBeInTheDocument();
   });
 
   it('shows empty hotspot state, not an error', async () => {
