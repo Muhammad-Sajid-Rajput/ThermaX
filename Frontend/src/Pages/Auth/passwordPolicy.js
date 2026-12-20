@@ -6,7 +6,7 @@
 // against common or predictable passwords before submission.
 
 export const PASSWORD_POLICY_TEXT =
-  'Use at least 8 characters with an uppercase letter, a lowercase letter, a number and a special character. Avoid common words or repeated patterns, as very common passwords are rejected.';
+  '8+ characters with uppercase, lowercase, a number and a symbol.';
 
 // Same special-character set the backend pattern accepts.
 const SPECIAL_CHARACTER = /[@$!%*?&^#()[\]{}_\-+=~|:<>,./]/;
