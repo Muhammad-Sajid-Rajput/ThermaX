@@ -353,6 +353,45 @@ describe('MapSection with live-shaped payloads', () => {
     }
   });
 
+  it('hovering the map changes nothing: no setView, pan, or resize invalidation', async () => {
+    const setView = vi.spyOn(L.Map.prototype, 'setView');
+    const panBy = vi.spyOn(L.Map.prototype, 'panBy');
+    const invalidate = vi.spyOn(L.Map.prototype, 'invalidateSize');
+    try {
+      const view = render(
+        <MapSection
+          heatmap={fixture.heatmap}
+          hotspots={fixture.hotspots}
+          reports={fixture.reports}
+        />
+      );
+      await act(async () => {});
+      const mapEl = view.container.querySelector('.leaflet-container');
+      expect(mapEl).toBeInTheDocument();
+      setView.mockClear();
+      panBy.mockClear();
+      invalidate.mockClear();
+      // Cursor moves onto and across the map, no click.
+      fireEvent.mouseOver(mapEl);
+      fireEvent.mouseEnter(mapEl);
+      fireEvent.mouseMove(mapEl, { clientX: 200, clientY: 150 });
+      fireEvent.mouseMove(mapEl, { clientX: 420, clientY: 300 });
+      await act(async () => {});
+      expect(setView).not.toHaveBeenCalled();
+      expect(panBy).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalled();
+      // Geometry is absolute, not content-driven, so hover cannot
+      // resize the container and shift tiles or the heat canvas.
+      expect(mapEl.className).toContain('absolute');
+      expect(mapEl.className).toContain('inset-0');
+      expect(mapEl.className).not.toMatch(/hover:(scale|translate|transform)/);
+    } finally {
+      setView.mockRestore();
+      panBy.mockRestore();
+      invalidate.mockRestore();
+    }
+  });
+
   it('centres on the user area when location is known', async () => {
     Object.assign(locationState, {
       lat: 24.51, lng: 68.99, cityName: 'Shaheed Fazil Rahu',

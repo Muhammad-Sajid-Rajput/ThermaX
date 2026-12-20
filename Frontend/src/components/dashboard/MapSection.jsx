@@ -128,7 +128,6 @@ const LeafletMapInner = ({
     };
     map.on('click', enableScrollZoom);
     const containerEl = containerRef.current;
-    containerEl.addEventListener('focusin', enableScrollZoom);
     containerEl.addEventListener('mouseleave', disableScrollZoom);
     containerEl.addEventListener('focusout', disableScrollZoom);
 
@@ -144,13 +143,12 @@ const LeafletMapInner = ({
       if (w === lastSize.w && h === lastSize.h) return;
       lastSize = { w, h };
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => map.invalidateSize());
+      resizeFrame = requestAnimationFrame(() => map.invalidateSize({ pan: false, animate: false }));
     });
     resizeObserver.observe(containerRef.current);
     setMapReady(true);
 
     cleanup = () => {
-      containerEl.removeEventListener('focusin', enableScrollZoom);
       containerEl.removeEventListener('mouseleave', disableScrollZoom);
       containerEl.removeEventListener('focusout', disableScrollZoom);
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
@@ -447,10 +445,16 @@ const LeafletMapInner = ({
     }
   }, [userLocation?.lat, userLocation?.lng, userLocation?.cityName, userLocation?.accuracy, mapReady]);
 
-  // Update the view when center/zoom changes or reset is triggered
+  // Update the view only when the target centre/zoom or reset
+  // actually changes. Re-renders (hover state, data refresh, layer
+  // toggles) must never re-apply setView and jump the view.
+  const appliedViewRef = useRef(null);
   useEffect(() => {
     const map = mapRef.current;
     if (map && map._mapPane && center) {
+      const viewKey = `${center[0]},${center[1]},${zoom},${resetTrigger}`;
+      if (appliedViewRef.current === viewKey) return;
+      appliedViewRef.current = viewKey;
       const current = map.getCenter();
       const alreadyThere =
         Math.abs(current.lat - center[0]) < 0.0001 &&
@@ -474,11 +478,11 @@ const LeafletMapInner = ({
       onScrollZoomChange?.(true);
     }
     const frame = requestAnimationFrame(() => {
-      map.invalidateSize();
+      map.invalidateSize({ pan: false, animate: false });
       layerRefs.current.heat?._reset?.();
     });
     const settle = setTimeout(() => {
-      map.invalidateSize();
+      map.invalidateSize({ pan: false, animate: false });
       layerRefs.current.heat?._reset?.();
     }, 300);
     return () => {
@@ -498,7 +502,7 @@ const LeafletMapInner = ({
   return (
     <div
       ref={containerRef}
-      className="block w-full h-full min-h-0 flex-1 overflow-hidden z-0 rounded-b-xl"
+      className="absolute inset-0 block w-full h-full overflow-hidden z-0 rounded-b-xl"
     />
   );
 };
