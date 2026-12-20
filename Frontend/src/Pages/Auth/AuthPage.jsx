@@ -190,6 +190,14 @@ const AuthPage = () => {
   const [otpCode, setOtpCode] = useState('');
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResendingOtp, setIsResendingOtp] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  // Resend countdown mirrors the server 60 second cooldown.
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const timer = setTimeout(() => setResendCooldown((value) => Math.max(0, value - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendCooldown]);
   const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
   const [isSubmittingSignup, setIsSubmittingSignup] = useState(false);
 
@@ -537,6 +545,7 @@ const AuthPage = () => {
             sessionStorage.setItem('thermax_verify_email', emailToVerify);
           }
           setShowOtpView(true);
+          setResendCooldown(60);
           notify('success', result.message || 'Account created! Enter the 6-digit verification code sent to your email.');
         }
       } else {
@@ -614,9 +623,11 @@ const AuthPage = () => {
     setIsResendingOtp(false);
     if (resendingToastId) dismissToast(resendingToastId);
     if (result.success) {
+      setResendCooldown(60);
       notify('success', result.message || 'Verification code resent to your email.');
     } else {
-      notifyError(describeRequestError(result.error, 'Failed to resend code.'), handleResendOtp);
+      if (result.retryAfterSeconds) setResendCooldown(result.retryAfterSeconds);
+      notifyError(describeRequestError(result.error, 'Failed to resend code.'), result.retryAfterSeconds ? undefined : handleResendOtp);
     }
   };
 
@@ -914,11 +925,11 @@ const AuthPage = () => {
                 <button
                   type="button"
                   onClick={handleResendOtp}
-                  disabled={isResendingOtp}
+                  disabled={isResendingOtp || resendCooldown > 0}
                   className="inline-flex min-h-11 items-center px-2 font-semibold text-green-800 underline-offset-2 transition-colors hover:bg-green-50 hover:text-green-900 gap-1.5 disabled:text-slate-500 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isResendingOtp ? 'animate-spin' : ''}`} />
-                  Resend code
+                  {resendCooldown > 0 ? `Resend code in ${resendCooldown}s` : 'Resend code'}
                 </button>
 
                 <button

@@ -58,7 +58,16 @@ function renderOtpEmail({ title, displayName, messageText, otp }) {
 </html>`;
 }
 
+function assertEmailConfigured() {
+  // In production a missing or dummy key must fail loudly. Returning a
+  // fake success here is what made "code sent" claims silent failures.
+  if (isDummyKey && process.env.NODE_ENV === 'production') {
+    throw new Error('Email service is not configured (RESEND_API_KEY missing).');
+  }
+}
+
 export async function sendVerificationEmail(to, name, otp) {
+  assertEmailConfigured();
   if (isDummyKey) {
     // Never log OTP codes, even in development.
     console.log(`📧 [DEV PREVIEW] Verification email to ${to} (code sent, not logged)`);
@@ -94,6 +103,7 @@ export async function sendVerificationEmail(to, name, otp) {
 }
 
 export async function sendPasswordResetEmail(to, name, otp) {
+  assertEmailConfigured();
   if (isDummyKey) {
     // Never log OTP codes in production; in dev preview, note it
     console.log(`📧 [DEV PREVIEW] Password reset email to ${to} (code sent, not logged)`);

@@ -72,6 +72,10 @@ const userSchema = new Schema(
       default: 0,
       select: false,
     },
+    emailOtpSentAt: {
+      type: Date,
+      select: false,
+    },
     lastLoginAt: {
       type: Date,
     },
@@ -138,21 +142,18 @@ userSchema.methods.generateOtp = async function () {
   this.emailOtp = crypto.createHash('sha256').update(otp).digest('hex');
   this.emailOtpExpiry = new Date(Date.now() + 15 * 60 * 1000);
   this.emailOtpAttempts = 0;
+  this.emailOtpSentAt = new Date();
   return otp;
 };
 
-// Verify 6-digit OTP (constant-time hash comparison)
+// Verify 6-digit OTP (constant-time hash comparison).
+// Returns { valid, locked }. Wrong attempts are counted and SAVED here,
+// so the 5-attempt lockout survives across requests: on the 5th wrong
+// attempt the code is invalidated and even the correct code then fails.
+// Callers must load +emailOtp +emailOtpExpiry +emailOtpAttempts.
 userSchema.methods.verifyOtp = async function (candidateOtp) {
-  if (!this.emailOtp || !this.emailOtpExpiry) return false;
-  if (new Date() > this.emailOtpExpiry) return false;
-  this.emailOtpAttempts = (this.emailOtpAttempts || 0) + 1;
-  if (this.emailOtpAttempts > 5) {
-    this.emailOtp = undefined;
-    this.emailOtpExpiry = undefined;
-    this.emailOtpAttempts = undefined;
-    await this.save();
-    return false;
-  }
+  if (!this.emailOtp || !this.emailOtpExpiry) return { valid: false, locked: false };
+  if (new Date() > this.emailOtpExpiry) return { valid: false, locked: false };
   const candidateHash = crypto.createHash('sha256').update(String(candidateOtp)).digest('hex');
   const stored = String(this.emailOtp);
   const isValid =
@@ -161,10 +162,19 @@ userSchema.methods.verifyOtp = async function (candidateOtp) {
   if (isValid) {
     this.emailOtp = undefined;
     this.emailOtpExpiry = undefined;
-    this.emailOtpAttempts = undefined;
+    this.emailOtpAttempts = 0;
     this.isEmailVerified = true;
+    return { valid: true, locked: false };
   }
-  return isValid;
+  this.emailOtpAttempts = (this.emailOtpAttempts || 0) + 1;
+  if (this.emailOtpAttempts >= 5) {
+    this.emailOtp = undefined;
+    this.emailOtpExpiry = undefined;
+    await this.save();
+    return { valid: false, locked: true };
+  }
+  await this.save();
+  return { valid: false, locked: false };
 };
 
 // Static method to find user by email with password (for login)

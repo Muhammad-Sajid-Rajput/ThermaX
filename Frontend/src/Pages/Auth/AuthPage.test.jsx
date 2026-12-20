@@ -187,7 +187,8 @@ describe('AuthPage civic redesign, no element removed', () => {
       'Account created! Enter the 6-digit verification code sent to your email.'
     );
     expect(screen.getByRole('main')).not.toHaveTextContent('Account created!');
-    expect(screen.getByRole('button', { name: /Resend code/ })).toBeInTheDocument();
+    const resendButton = screen.getByRole('button', { name: /Resend code in 60s/ });
+    expect(resendButton).toBeDisabled();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'ThermaX home' })).toHaveAttribute('href', '/');

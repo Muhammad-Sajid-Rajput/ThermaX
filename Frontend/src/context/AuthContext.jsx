@@ -234,6 +234,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
+        retryAfterSeconds: error?.response?.data?.retryAfterSeconds,
         error:
           error?.response?.data?.message ||
           error?.response?.data?.error ||

@@ -32,6 +32,71 @@ const COOKIE_OPTIONS = {
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
+
+const OTP_SELECT = '+emailOtp +emailOtpExpiry +emailOtpAttempts +emailOtpSentAt';
+const OTP_COOLDOWN_MS = 60 * 1000;
+const EMAIL_SEND_FAILED =
+  'We could not send the verification email. Please try again.';
+
+// Seconds until another OTP may be sent to this account, 0 if allowed now.
+function otpCooldownSeconds(user) {
+  if (!user.emailOtpSentAt) return 0;
+  const elapsed = Date.now() - new Date(user.emailOtpSentAt).getTime();
+  if (elapsed >= OTP_COOLDOWN_MS) return 0;
+  return Math.ceil((OTP_COOLDOWN_MS - elapsed) / 1000);
+}
+
+function sendCooldown(res, retryAfterSeconds) {
+  res.set('Retry-After', String(retryAfterSeconds));
+  return res.status(429).json({
+    error: 'Too many code requests',
+    code: 'OTP_COOLDOWN',
+    message: `Please wait ${retryAfterSeconds} seconds before requesting another code.`,
+    retryAfterSeconds,
+  });
+}
+
+// Issue a fresh OTP and email it. Returns one of:
+//   { status: 'sent' }                        email accepted by provider
+//   { status: 'cooldown', retryAfterSeconds } too soon, code NOT rotated
+//   { status: 'send-failed', error }          provider failed; the previous
+//                                             code (if any) is restored and
+//                                             stays valid, so no one is left
+//                                             with a dead code and no email.
+async function issueOtp(user, sendEmail) {
+  const retryAfterSeconds = otpCooldownSeconds(user);
+  if (retryAfterSeconds > 0) return { status: 'cooldown', retryAfterSeconds };
+
+  const previous = {
+    emailOtp: user.emailOtp,
+    emailOtpExpiry: user.emailOtpExpiry,
+    emailOtpAttempts: user.emailOtpAttempts,
+    emailOtpSentAt: user.emailOtpSentAt,
+  };
+  const otp = await user.generateOtp();
+  await user.save();
+  try {
+    await sendEmail(user.email, user.name, otp);
+    return { status: 'sent' };
+  } catch (error) {
+    console.error('[OTP Email Error]:', error.message);
+    user.emailOtp = previous.emailOtp;
+    user.emailOtpExpiry = previous.emailOtpExpiry;
+    user.emailOtpAttempts = previous.emailOtpAttempts;
+    user.emailOtpSentAt = previous.emailOtpSentAt;
+    await user.save();
+    return { status: 'send-failed', error };
+  }
+}
+
+function sendEmailFailure(res) {
+  return res.status(502).json({
+    error: 'Email delivery failed',
+    code: 'EMAIL_SEND_FAILED',
+    message: EMAIL_SEND_FAILED,
+  });
+}
+
 async function createAndAttachRefreshToken(user, req, res) {
   const rawRefreshToken = generateRefreshTokenString();
   const tokenHash = hashToken(rawRefreshToken);
@@ -59,7 +124,7 @@ router.post(
       const { name, email, password, phone, organization } = req.body;
       const normalizedEmail = email.toLowerCase().trim();
 
-      const existingUser = await User.findOne({ email: normalizedEmail });
+      const existingUser = await User.findOne({ email: normalizedEmail }).select(OTP_SELECT);
       if (existingUser) {
         if (existingUser.isEmailVerified) {
           return res.status(409).json({
@@ -69,13 +134,9 @@ router.post(
         }
         // Unverified re-registration: resend the OTP only. Never overwrite
         // credentials and never issue tokens (account-takeover fix).
-        const resentOtp = await existingUser.generateOtp();
-        await existingUser.save();
-        try {
-          await sendVerificationEmail(normalizedEmail, existingUser.name, resentOtp);
-        } catch (emailErr) {
-          console.error('[Signup Email Error]:', emailErr.message);
-        }
+        const issued = await issueOtp(existingUser, sendVerificationEmail);
+        if (issued.status === 'cooldown') return sendCooldown(res, issued.retryAfterSeconds);
+        if (issued.status === 'send-failed') return sendEmailFailure(res);
         return res.status(200).json({
           message: 'Account already registered. Verification code resent to email.',
           email: normalizedEmail,
@@ -91,13 +152,13 @@ router.post(
         organization,
       });
 
-      const otp = await user.generateOtp();
       await user.save();
-
-      try {
-        await sendVerificationEmail(normalizedEmail, user.name, otp);
-      } catch (emailErr) {
-        console.error('[Signup Email Error]:', emailErr.message);
+      const issued = await issueOtp(user, sendVerificationEmail);
+      if (issued.status === 'send-failed') {
+        // Account exists but no code was delivered. Say so honestly; the
+        // user can retry signup or resend, neither is blocked by cooldown
+        // because the failed send restored the empty OTP state.
+        return sendEmailFailure(res);
       }
 
       // No tokens here: the session is only issued after email verification.
@@ -332,14 +393,19 @@ router.post('/verify-email', authLimiter, validate(schemas.verifyEmail), async (
   try {
     const { email, code } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+emailOtp +emailOtpExpiry');
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select(OTP_SELECT);
     if (!user) {
       return res.status(404).json({ error: 'User not found.' });
     }
 
-    const isValid = await user.verifyOtp(code.trim());
-    if (!isValid) {
-      return res.status(400).json({ error: 'Invalid or expired OTP code.' });
+    const result = await user.verifyOtp(code.trim());
+    if (!result.valid) {
+      return res.status(400).json({
+        error: result.locked
+          ? 'Too many incorrect attempts. Please request a new code.'
+          : 'Invalid or expired OTP code.',
+        ...(result.locked ? { code: 'OTP_LOCKED' } : {}),
+      });
     }
 
     await user.save();
@@ -372,20 +438,20 @@ router.post('/forgot-password', authLimiter, validate(schemas.forgotPassword), a
   try {
     const { email } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select(OTP_SELECT);
     if (!user) {
       // Security: return success even if user not found
       return res.json({ message: 'If an account exists, a 6-digit password reset code has been sent.' });
     }
 
-    const otp = await user.generateOtp();
-    await user.save();
-
-    try {
-      await sendPasswordResetEmail(user.email, user.name, otp);
-    } catch (emailErr) {
-      console.error('[Forgot Password Email Error]:', emailErr.message);
-    }
+    // For an existing account, cooldown and delivery failure are reported
+    // honestly instead of a false "code sent". Tradeoff: those two
+    // responses reveal the account exists, unlike the generic response
+    // above. Accepted so users are never stranded waiting for an email
+    // that was never sent.
+    const issued = await issueOtp(user, sendPasswordResetEmail);
+    if (issued.status === 'cooldown') return sendCooldown(res, issued.retryAfterSeconds);
+    if (issued.status === 'send-failed') return sendEmailFailure(res);
 
     res.json({ message: 'If an account exists, a 6-digit password reset code has been sent.' });
   } catch (error) {
@@ -398,14 +464,19 @@ router.post('/reset-password', authLimiter, validate(schemas.resetPassword), asy
   try {
     const { email, code, newPassword } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() }).select('+emailOtp +emailOtpExpiry');
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select(OTP_SELECT);
     if (!user) {
       return res.status(404).json({ error: 'User not found.' });
     }
 
-    const isValid = await user.verifyOtp(code.trim());
-    if (!isValid) {
-      return res.status(400).json({ error: 'Invalid or expired OTP code.' });
+    const result = await user.verifyOtp(code.trim());
+    if (!result.valid) {
+      return res.status(400).json({
+        error: result.locked
+          ? 'Too many incorrect attempts. Please request a new code.'
+          : 'Invalid or expired OTP code.',
+        ...(result.locked ? { code: 'OTP_LOCKED' } : {}),
+      });
     }
 
     user.password = newPassword;
@@ -427,19 +498,18 @@ router.post('/resend-otp', authLimiter, validate(schemas.resendOtp), async (req,
   try {
     const { email, type = 'verification' } = req.body;
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = await User.findOne({ email: email.toLowerCase().trim() }).select(OTP_SELECT);
     if (!user) {
       return res.status(404).json({ error: 'User not found.' });
     }
 
-    const otp = await user.generateOtp();
-    await user.save();
-
-    if (type === 'reset' || type === 'password_reset') {
-      await sendPasswordResetEmail(user.email, user.name, otp);
-    } else {
-      await sendVerificationEmail(user.email, user.name, otp);
-    }
+    const sendEmail =
+      type === 'reset' || type === 'password_reset'
+        ? sendPasswordResetEmail
+        : sendVerificationEmail;
+    const issued = await issueOtp(user, sendEmail);
+    if (issued.status === 'cooldown') return sendCooldown(res, issued.retryAfterSeconds);
+    if (issued.status === 'send-failed') return sendEmailFailure(res);
 
     res.json({ message: 'Verification code resent successfully.' });
   } catch (error) {
