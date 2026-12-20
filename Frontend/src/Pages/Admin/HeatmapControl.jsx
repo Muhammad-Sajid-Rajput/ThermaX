@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { AdminPanel, KPICard, PriorityBadge, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
+import { PriorityBadge, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import MapSection from '../../components/dashboard/MapSection';
 import { toast } from 'react-hot-toast';
 import {
@@ -76,6 +76,32 @@ const PROVINCES = [
     },
 ];
 
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
+
+// Civic panel for this page only, matching AdminDashboard and
+// ReportManagement. The shared AdminPanel stays untouched.
+function CivicPanel({ title, subtitle, icon: Icon, iconClass = 'bg-green-50 text-green-800', className = '', children }) {
+  return (
+    <section className={`flex min-w-0 flex-col border border-slate-300 bg-white ${className}`}>
+      <div className="border-b border-slate-200 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <div className={`shrink-0 border border-slate-200 p-2 ${iconClass}`}>
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-lg font-bold leading-tight text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 break-words text-xs text-slate-600 sm:text-sm">{subtitle}</p>}
+          </div>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
+
 function HeatmapControl() {
   const [selectedProvince, setSelectedProvince] = useState('all');
   const [customCenter, setCustomCenter] = useState(null);
@@ -112,9 +138,7 @@ function HeatmapControl() {
     if (!nextErrors.hotspots) setHotspotsData(result.hotspots?.data || []);
     if (!nextErrors.reports) setReportsData(result.reports?.data || []);
     if (Object.keys(nextErrors).length > 0) {
-      toast.error('Some map layers could not load. The affected panels show a retry.', {
-        position: 'bottom-right',
-      });
+      toast.error('Some map layers could not load. The affected panels show a retry.');
     }
     setLoading(false);
   }, []);
@@ -237,7 +261,7 @@ function HeatmapControl() {
       // map (and its layers) alive.
       setCustomCenter([lat, lng]);
       setSelectedHotspotKey(String(hs.id ?? hs._id ?? hs.clusterId ?? ''));
-      toast.success(`Centered on ${hs.name || hs.area || 'the selected hotspot'}`, { position: 'bottom-right', duration: 4000 });
+      toast.success(`Centered on ${hs.name || hs.area || 'the selected hotspot'}`, { duration: 4000 });
     }
   };
 
@@ -259,25 +283,26 @@ function HeatmapControl() {
         {loading ? 'Loading map data.' : Object.keys(errors).length > 0 ? 'Some map layers could not load.' : 'Map data loaded.'}
       </p>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Heatmap &amp; Hotspots</h1>
-          <p className="text-sm text-slate-500 mt-1">
+      <div className="flex flex-col gap-4 border-b-2 border-green-800 pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-widest text-green-800">Administration</p>
+          <h1 className="mt-1 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Heatmap &amp; Hotspots</h1>
+          <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
             Live urban heat intensity, cluster hotspots, and geolocated citizen reports
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <label htmlFor="heatmap-province" className="text-xs font-semibold text-slate-600">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <label htmlFor="heatmap-province" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Province
             </label>
-            <div className="relative">
-              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-700" aria-hidden="true" />
+            <div className="relative min-w-0">
+              <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-green-800" aria-hidden="true" />
               <select
                 id="heatmap-province"
                 value={selectedProvince}
                 onChange={(e) => handleSelectProvince(e.target.value)}
-                className="min-h-10 max-w-60 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-semibold text-slate-700 transition-colors hover:border-green-400 focus:border-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                className={`min-h-11 w-full max-w-full border border-slate-300 bg-white py-2 pl-9 pr-8 text-sm font-semibold text-slate-800 transition-colors hover:border-green-700 sm:w-64 ${FOCUS_RING}`}
               >
                 {provinces.map((prov) => (
                   <option key={prov.id} value={prov.id}>
@@ -288,11 +313,12 @@ function HeatmapControl() {
             </div>
           </div>
           <button
+            type="button"
             onClick={loadData}
             disabled={loading}
-            className="flex min-h-10 items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className={`inline-flex min-h-11 items-center gap-2 border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 ${FOCUS_RING}`}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-green-800' : ''}`} aria-hidden="true" />
             <span>Refresh</span>
           </button>
         </div>
@@ -301,7 +327,7 @@ function HeatmapControl() {
       {/* Main Grid: Map (2 Cols) + Active Hotspots (1 Col) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Map */}
-        <div className="lg:col-span-2 flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2 lg:col-span-2">
           {(errors.heatmap || errors.hotspots || errors.reports) && (
             <PanelError
               title="Some map layers could not load"
@@ -310,9 +336,9 @@ function HeatmapControl() {
             />
           )}
           {loading && !hasLoaded ? (
-            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-160 animate-pulse rounded-md border border-slate-200 bg-slate-100" />
+            <div role="status" aria-label="Loading map" className="h-[540px] animate-pulse border border-slate-300 bg-slate-100 sm:h-[580px] lg:h-160" />
           ) : (
-          <div className="h-[540px] sm:h-[580px] lg:h-160 flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
+          <div className="flex h-[540px] min-w-0 flex-col overflow-hidden border border-slate-300 bg-white sm:h-[580px] lg:h-160">
             <MapSection
               heatmap={filteredHeatmap}
               hotspots={filteredHotspots}
@@ -328,7 +354,7 @@ function HeatmapControl() {
           </div>
           )}
           {!errors.reports && (notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
-            <p className="px-1 text-xs text-slate-500">
+            <p className="px-1 text-xs leading-relaxed text-slate-600">
               Not shown on the map:{' '}
               {[
                 notShownReports.notVerified > 0
@@ -346,29 +372,29 @@ function HeatmapControl() {
         </div>
 
         {/* Hotspots Feed Panel */}
-        <AdminPanel
+        <CivicPanel
           title="Active Hotspot Zones"
           subtitle={errors.hotspots ? 'Hotspots could not load' : loading && !hasLoaded ? 'Loading hotspots' : `${filteredHotspots.length} hotspot${filteredHotspots.length === 1 ? '' : 's'} in ${currentProvince.name}, most severe first`}
           icon={Flame}
-          iconColor="orange"
-          className="flex flex-col h-[540px] sm:h-[580px] lg:h-160"
+          iconClass="bg-amber-50 text-amber-800"
+          className="h-[540px] sm:h-[580px] lg:h-160"
         >
           {selectedHotspotKey && (
             <button
               type="button"
               onClick={handleClearSelection}
-              className="mb-3 inline-flex items-center justify-center gap-1.5 min-h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
+              className={`mb-3 inline-flex min-h-11 items-center justify-center gap-1.5 border border-slate-300 bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${FOCUS_RING}`}
             >
               Clear selection and reset map view
             </button>
           )}
-          <div className="space-y-3 overflow-y-auto flex-1 pr-1" aria-label="Active hotspot zones list, scrollable">
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1" aria-label="Active hotspot zones list, scrollable">
             {errors.hotspots ? (
               <PanelError title="Hotspots could not load" onRetry={loadData} />
             ) : loading && !hasLoaded ? (
               <SkeletonRows count={4} label="Loading hotspots" />
             ) : filteredHotspots.length === 0 ? (
-              <div className="text-center py-12 text-slate-500 text-xs">
+              <div className="border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600">
                 No active hotspot clusters in {currentProvince.name}.
               </div>
             ) : (
@@ -382,10 +408,10 @@ function HeatmapControl() {
                     key={hsKey}
                     aria-pressed={isSelected}
                     onClick={() => handleFocusHotspot(hs)}
-                    className={`w-full text-left p-3.5 rounded-md border transition-all duration-150 cursor-pointer group ${
+                    className={`group min-h-11 w-full border p-3.5 text-left transition-colors ${FOCUS_RING} ${
                       isSelected
-                        ? 'border-green-500 bg-green-50 ring-1 ring-green-700'
-                        : 'border-slate-200 hover:border-green-300 bg-white hover:bg-slate-50/50'
+                        ? 'border-green-800 bg-green-50 ring-1 ring-green-800'
+                        : 'border-slate-300 bg-white hover:border-green-700 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -395,20 +421,20 @@ function HeatmapControl() {
                           className="w-3 h-3 rounded-full border-2 border-white shrink-0"
                           style={{ background: getHotspotColor(hs) }}
                         />
-                        <span className="font-semibold text-xs text-slate-900 group-hover:text-green-800 transition-colors break-words" title={hs.name || hs.area || 'Hotspot Zone'}>
+                        <span className="break-words text-sm font-semibold text-slate-900 transition-colors group-hover:text-green-800" title={hs.name || hs.area || 'Hotspot Zone'}>
                           {hs.name || hs.area || 'Hotspot Zone'}
                         </span>
                       </span>
                       <PriorityBadge priority={priority} />
                     </div>
-                    <div className="flex items-center justify-between text-xs text-slate-500">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-slate-600">
                       <span>{hs.reportCount == null ? 'Report count not recorded' : `${hs.reportCount} report${hs.reportCount === 1 ? '' : 's'} in this hotspot`}</span>
-                      <span className="font-mono font-medium text-slate-700">
+                      <span className="font-medium text-slate-800">
                         {(hs.avgTemp ?? hs.avgTemperature) != null ? `${hs.avgTemp ?? hs.avgTemperature}°C average` : 'Temperature not recorded'}
                       </span>
                     </div>
                     {isSelected && (
-                      <span className="mt-1.5 block text-xs font-semibold text-green-700">
+                      <span className="mt-1.5 block text-xs font-semibold text-green-800">
                         Selected on map
                       </span>
                     )}
@@ -418,44 +444,59 @@ function HeatmapControl() {
             )}
           </div>
           {sortedHotspots.length > 5 && (
-            <p className="pt-2 text-xs text-slate-500">Scroll the list to see all {sortedHotspots.length} hotspots.</p>
+            <p className="pt-2 text-xs text-slate-600">Scroll the list to see all {sortedHotspots.length} hotspots.</p>
           )}
-        </AdminPanel>
+        </CivicPanel>
       </div>
 
       {/* Map statistics, each with its basis stated */}
       {loading && !hasLoaded ? (
         <SkeletonCards count={4} label="Loading map statistics" />
       ) : (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPICard
-          title="Active Hotspots"
-          value={errors.hotspots ? 'Unavailable' : stats.activeHotspots}
-          change={`Published hotspots in ${currentProvince.name}`}
-          icon={Flame}
-          color="orange"
-        />
-        <KPICard
-          title="Critical Clusters"
-          value={errors.hotspots ? 'Unavailable' : stats.criticalHotspots}
-          change="Critical priority or severity level 4 and above"
-          icon={Zap}
-          color="red"
-        />
-        <KPICard
-          title="Reports Mapped"
-          value={errors.reports ? 'Unavailable' : stats.totalReports}
-          change="Verified reports with coordinates, plotted as markers"
-          icon={Activity}
-          color="green"
-        />
-        <KPICard
-          title="Heat Points"
-          value={errors.heatmap ? 'Unavailable' : stats.heatPoints}
-          change="Heat layer points: verified reports with severity and a location, so this can differ from reports mapped"
-          icon={MapIcon}
-          color="green"
-        />
+      <div
+        className="grid grid-cols-1 divide-y border border-slate-300 bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0"
+        role="group"
+        aria-label="Map statistics"
+      >
+        {[
+          {
+            title: 'Active Hotspots',
+            value: errors.hotspots ? 'Unavailable' : stats.activeHotspots,
+            note: `Published hotspots in ${currentProvince.name}`,
+            icon: Flame,
+            iconClass: 'text-amber-800',
+          },
+          {
+            title: 'Critical Clusters',
+            value: errors.hotspots ? 'Unavailable' : stats.criticalHotspots,
+            note: 'Critical priority or severity level 4 and above',
+            icon: Zap,
+            iconClass: 'text-red-700',
+          },
+          {
+            title: 'Reports Mapped',
+            value: errors.reports ? 'Unavailable' : stats.totalReports,
+            note: 'Verified reports with coordinates, plotted as markers',
+            icon: Activity,
+            iconClass: 'text-green-800',
+          },
+          {
+            title: 'Heat Points',
+            value: errors.heatmap ? 'Unavailable' : stats.heatPoints,
+            note: 'Heat layer points: verified reports with severity and a location, so this can differ from reports mapped',
+            icon: MapIcon,
+            iconClass: 'text-green-800',
+          },
+        ].map(({ title, value, note, icon: Icon, iconClass }) => (
+          <div key={title} className="min-w-0 bg-white p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <Icon className={`h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
+              {title}
+            </p>
+            <p className="mt-1 break-words font-serif text-3xl font-bold text-slate-900">{value}</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-600">{note}</p>
+          </div>
+        ))}
       </div>
       )}
     </div>
