@@ -268,6 +268,44 @@ describe('MapSection with live-shaped payloads', () => {
     }
   });
 
+  it('engages pseudo-fullscreen immediately when native promise never settles', async () => {
+    // Automation behaviour: requestFullscreen returns a promise that
+    // neither resolves nor rejects, and timers may be throttled. The
+    // overlay and legend must still appear on click, with no waiting.
+    HTMLElement.prototype.requestFullscreen = vi.fn(
+      () => new Promise(() => {})
+    );
+    try {
+      render(
+        <MapSection
+          heatmap={fixture.heatmap}
+          hotspots={fixture.hotspots}
+          reports={fixture.reports}
+        />
+      );
+      await act(async () => {});
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Show map fullscreen' })
+      );
+      // Synchronous: no timer advance, no promise settlement.
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Hide map legend' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Exit fullscreen map' })
+      ).toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('hidden');
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Exit fullscreen map' })
+      );
+      expect(screen.queryByLabelText('Map legend')).not.toBeInTheDocument();
+      expect(document.body.style.overflow).toBe('');
+    } finally {
+      delete HTMLElement.prototype.requestFullscreen;
+    }
+  });
+
   it('centres on the user area when location is known', async () => {
     Object.assign(locationState, {
       lat: 24.51, lng: 68.99, cityName: 'Shaheed Fazil Rahu',

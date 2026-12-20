@@ -46,6 +46,20 @@ async function reverseGeocodeCity(latitude, longitude) {
 }
 
 function getPositionWithFallback() {
+  // Watchdog: some browsers never call either geolocation callback
+  // (blocked permission prompt, automation), which left the card on
+  // "Detecting your location…" forever. Resolve as unavailable.
+  const watchdog = new Promise((_, reject) => {
+    setTimeout(() => {
+      const err = new Error('Location request timed out');
+      err.code = 3;
+      reject(err);
+    }, 12000);
+  });
+  return Promise.race([watchdog, getPositionAttempt()]);
+}
+
+function getPositionAttempt() {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       resolve,
@@ -133,7 +147,21 @@ const useUserLocationStore = create((set, get) => ({
         return null;
       }
       try {
-        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        // permissions.query can hang in some browsers; do not wait forever.
+        const perm = await Promise.race([
+          navigator.permissions.query({ name: 'geolocation' }),
+          new Promise((resolve) =>
+            setTimeout(() => resolve({ state: 'unavailable' }), 3000)
+          ),
+        ]);
+        if (perm.state === 'unavailable') {
+          set({
+            status: 'unavailable',
+            error: 'Location is unavailable in this browser',
+            requested: true,
+          });
+          return null;
+        }
         if (perm.state === 'denied') {
           set({
             status: 'denied',

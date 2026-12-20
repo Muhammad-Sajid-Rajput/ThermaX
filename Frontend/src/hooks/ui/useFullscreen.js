@@ -1,21 +1,19 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 /**
- * Fullscreen with a CSS fallback.
+ * Fullscreen that always visibly engages on click.
  *
- * Native fullscreen is preferred. Some browsers and embedded or
- * automated contexts reject requestFullscreen (permissions policy,
- * no trusted gesture) or never settle the promise. The old hook
- * swallowed that rejection in a console.error, so the button looked
- * dead and nothing on screen changed. Now any rejection, missing
- * API, or a request that has not entered fullscreen within a short
- * wait falls back to pseudo-fullscreen: the same fixed overlay the
- * component already styles for fullscreen, driven by local state.
- * isFullscreen is true in both modes, so legend and resize logic
- * treat them the same.
+ * Earlier versions waited on the native requestFullscreen promise
+ * (rejection, or an 800ms race) before showing the CSS overlay.
+ * In automated and some embedded browsers that promise never
+ * settles and timers are throttled, so the click appeared dead:
+ * no fullscreen, no legend, no error. Now the pseudo-fullscreen
+ * overlay engages synchronously on click, and native fullscreen,
+ * if the browser grants it, upgrades the overlay in place. If
+ * native never engages, the overlay simply stays. Exit and Esc
+ * work in both modes, and a generation guard stops a late native
+ * grant from reopening fullscreen after the user already exited.
  */
-
-const NATIVE_WAIT_MS = 800;
 
 const nativeElement = () =>
   document.fullscreenElement || document.webkitFullscreenElement || null;
@@ -30,13 +28,16 @@ function useFullscreen(options = {}) {
 
   const changeRef = useRef(onFullscreenChange);
   changeRef.current = onFullscreenChange;
+  // Incremented on every enter/exit so a native grant that arrives
+  // after the user exited cannot reopen fullscreen.
+  const generationRef = useRef(0);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
       const active = !!nativeElement();
       setIsNativeFullscreen(active);
       if (active) {
-        // Native took over, possibly after the fallback engaged.
+        // Native took over from the overlay.
         setIsPseudoFullscreen(false);
       }
       changeRef.current?.(active);
@@ -60,7 +61,10 @@ function useFullscreen(options = {}) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setIsPseudoFullscreen(false);
+      if (event.key === 'Escape') {
+        generationRef.current += 1;
+        setIsPseudoFullscreen(false);
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
@@ -69,37 +73,39 @@ function useFullscreen(options = {}) {
     };
   }, [isPseudoFullscreen]);
 
-  const requestFullscreen = useCallback(async () => {
+  const requestFullscreen = useCallback(() => {
     const element = targetRef?.current || document.documentElement;
+    if (!element) return false;
+    const generation = ++generationRef.current;
+    // Visible immediately, whatever the native API does next.
+    setIsPseudoFullscreen(true);
     const request =
-      element?.requestFullscreen || element?.webkitRequestFullscreen;
+      element.requestFullscreen || element.webkitRequestFullscreen;
     if (request) {
       try {
-        const entered = Promise.resolve(request.call(element)).then(
-          () => !!nativeElement(),
-          () => false
+        Promise.resolve(request.call(element)).then(
+          () => {
+            if (generationRef.current !== generation) return;
+            if (nativeElement()) {
+              setIsNativeFullscreen(true);
+              setIsPseudoFullscreen(false);
+            }
+            // Resolved without entering: overlay stays, still fullscreen.
+          },
+          () => {
+            // Rejected (blocked policy, untrusted gesture): overlay stays.
+          }
         );
-        const timedOut = new Promise((resolve) => {
-          setTimeout(() => resolve(false), NATIVE_WAIT_MS);
-        });
-        if (await Promise.race([entered, timedOut])) {
-          setIsNativeFullscreen(true);
-          return true;
-        }
       } catch {
-        // Fall through to pseudo-fullscreen below.
+        // Synchronous throw: overlay stays.
       }
     }
-    if (!element) return false;
-    setIsPseudoFullscreen(true);
     return true;
   }, [targetRef]);
 
   const exitFullscreen = useCallback(async () => {
-    if (isPseudoFullscreen) {
-      setIsPseudoFullscreen(false);
-      return true;
-    }
+    generationRef.current += 1;
+    setIsPseudoFullscreen(false);
     if (nativeElement()) {
       try {
         await (document.exitFullscreen || document.webkitExitFullscreen).call(
@@ -112,15 +118,16 @@ function useFullscreen(options = {}) {
         return false;
       }
     }
-    return false;
-  }, [isPseudoFullscreen]);
+    setIsNativeFullscreen(false);
+    return true;
+  }, []);
 
-  const toggleFullscreen = useCallback(async () => {
-    if (isPseudoFullscreen || nativeElement()) {
+  const toggleFullscreen = useCallback(() => {
+    if (isPseudoFullscreen || isNativeFullscreen || nativeElement()) {
       return exitFullscreen();
     }
     return requestFullscreen();
-  }, [isPseudoFullscreen, exitFullscreen, requestFullscreen]);
+  }, [isPseudoFullscreen, isNativeFullscreen, exitFullscreen, requestFullscreen]);
 
   return {
     isFullscreen,
