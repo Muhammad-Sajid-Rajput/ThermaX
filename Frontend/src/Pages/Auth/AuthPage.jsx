@@ -5,7 +5,6 @@ import { forgotPassword, resetPassword } from '../../services/api';
 import {
   PASSWORD_POLICY_TEXT,
   getMissingPasswordRequirements,
-  getPasswordChecks,
   getPasswordStrength,
   getPasswordStrengthLabel,
   validatePassword,
@@ -44,10 +43,9 @@ const inputClass = (hasError) =>
       : 'border-slate-400 bg-white focus:border-green-800 focus-visible:ring-2 focus-visible:ring-green-700'
   }`;
 
-// Stated policy, live checklist and strength meter, shared by signup
+// Stated policy and strength meter, shared by signup
 // and password reset so both show the same rules before submission.
 const PasswordGuidance = ({ password, idPrefix }) => {
-  const checks = getPasswordChecks(password);
   const missing = getMissingPasswordRequirements(password);
   const strength = getPasswordStrength(password);
   const strengthLabel = getPasswordStrengthLabel(strength);
@@ -58,24 +56,6 @@ const PasswordGuidance = ({ password, idPrefix }) => {
       <p id={`${idPrefix}-hint`} className="text-[13px] leading-snug text-slate-600">
         {PASSWORD_POLICY_TEXT}
       </p>
-      <ul className="mt-1.5 grid gap-x-3 gap-y-0.5 sm:grid-cols-2" aria-label="Password requirements">
-        {checks.map((check) => (
-          <li
-            key={check.id}
-            className={`flex items-center gap-2 text-[13px] leading-snug ${check.met ? 'text-green-700' : 'text-slate-600'}`}
-          >
-            {check.met ? (
-              <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <span className="h-4 w-4 shrink-0 border border-slate-400" aria-hidden="true" />
-            )}
-            <span>
-              {check.label}
-              <span className="sr-only">{check.met ? ' (met)' : ' (not met yet)'}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
       {password && (
         <div className="mt-2">
           <div className="flex items-center justify-between mb-1">

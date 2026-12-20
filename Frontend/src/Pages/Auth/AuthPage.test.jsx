@@ -124,7 +124,7 @@ describe('AuthPage civic redesign, no element removed', () => {
     expect(screen.getByLabelText('Confirm password')).toHaveAttribute('autocomplete', 'new-password');
     expect(screen.getByRole('button', { name: 'Show password' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Show confirm password' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Password requirements')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password requirements')).not.toBeInTheDocument();
     expect(screen.getAllByText(/at least 8 characters/i).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Create Account' })).toBeInTheDocument();
     fireEvent.change(password, { target: { value: 'Str0ng!pass' } });
