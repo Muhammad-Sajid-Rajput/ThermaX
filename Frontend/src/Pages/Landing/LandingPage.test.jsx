@@ -42,6 +42,9 @@ describe('LandingPage civic redesign, no element removed', () => {
       screen.getByRole('heading', { level: 1, name: /Crowdsourced Urban Heat Mapping/ })
     ).toBeInTheDocument();
     expect(screen.getByText(/Citizens report the heat where they live/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Illustration: citizen reports grouped into hotspots/)
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Report Heat/ })).toBeInTheDocument();
     expect(
       screen.getByText(/An account is needed to submit a report/)

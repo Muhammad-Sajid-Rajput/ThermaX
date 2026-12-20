@@ -105,6 +105,7 @@ const HeroMap = () => (
       <div className="absolute bottom-3 left-3 border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700">
         <p className="font-semibold text-slate-900">Heat severity</p>
         <div className="mt-1 flex" aria-hidden="true">
+          <span className="h-2 w-8 bg-green-700" />
           <span className="h-2 w-8 bg-amber-300" />
           <span className="h-2 w-8 bg-amber-500" />
           <span className="h-2 w-8 bg-orange-600" />
@@ -117,7 +118,7 @@ const HeroMap = () => (
       </div>
     </div>
     <figcaption className="border-t border-slate-200 px-4 py-3 text-sm text-slate-600">
-      Reports from citizens, grouped into hotspots on one map.
+      Illustration: citizen reports grouped into hotspots on one map.
     </figcaption>
   </figure>
 );
