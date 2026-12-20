@@ -306,6 +306,53 @@ describe('MapSection with live-shaped payloads', () => {
     }
   });
 
+  it('re-invalidates map size when pseudo-fullscreen upgrades to native, geometry stable on hover', async () => {
+    // Regression: pseudo engages first, native upgrades later while
+    // isFullscreen stays true. Leaflet kept the stale size and a
+    // grey strip appeared on the right, looking like a hover shift.
+    const invalidate = vi.spyOn(L.Map.prototype, 'invalidateSize');
+    let grantNative;
+    HTMLElement.prototype.requestFullscreen = vi.fn(
+      () => new Promise((resolve) => { grantNative = resolve; })
+    );
+    try {
+      const view = render(
+        <MapSection
+          heatmap={fixture.heatmap}
+          hotspots={fixture.hotspots}
+          reports={fixture.reports}
+        />
+      );
+      await act(async () => {});
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Show map fullscreen' })
+      );
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      const card = view.container.firstChild;
+      // No 100vw overshoot, no hover transform/scale on card or map.
+      expect(card.className).not.toContain('w-screen');
+      expect(card.className).not.toMatch(/hover:(scale|translate|transform)/);
+      const mapEl = view.container.querySelector('.leaflet-container');
+      expect(mapEl.className).not.toMatch(/hover:(scale|translate|transform)/);
+      invalidate.mockClear();
+      // Native grant arrives late: size must be re-invalidated.
+      fullscreenEl = document.body;
+      await act(async () => {
+        document.dispatchEvent(new Event('fullscreenchange'));
+        grantNative();
+      });
+      await act(async () => {
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+      expect(invalidate).toHaveBeenCalled();
+      expect(screen.getByLabelText('Map legend')).toBeInTheDocument();
+      await setFullscreen(false);
+    } finally {
+      delete HTMLElement.prototype.requestFullscreen;
+      invalidate.mockRestore();
+    }
+  });
+
   it('centres on the user area when location is known', async () => {
     Object.assign(locationState, {
       lat: 24.51, lng: 68.99, cityName: 'Shaheed Fazil Rahu',

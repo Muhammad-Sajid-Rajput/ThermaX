@@ -162,8 +162,11 @@ Unified light theme for both User and Admin
   .leaflet-container {
     height: 100%;
     width: 100%;
+    overflow: hidden;
     font-family: var(--font-sans);
-    background: var(--bg-tertiary);
+    /* OpenStreetMap land colour, so any momentary tile gap blends
+       with the map instead of showing a grey strip. */
+    background: #e9e5dc;
   }
   .leaflet-popup-content-wrapper {
     border-radius: 12px;

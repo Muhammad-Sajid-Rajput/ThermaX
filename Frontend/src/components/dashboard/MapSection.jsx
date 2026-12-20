@@ -49,6 +49,8 @@ const LeafletMapInner = ({
   center = PAKISTAN_CENTER,
   zoom = PAKISTAN_ZOOM,
   isFullscreen = false,
+  isNativeFullscreen = false,
+  isPseudoFullscreen = false,
   userLocation = null,
   selectedHotspotKey = null,
   onScrollZoomChange = null,
@@ -139,7 +141,7 @@ const LeafletMapInner = ({
       const w = containerRef.current?.offsetWidth ?? 0;
       const h = containerRef.current?.offsetHeight ?? 0;
       if (w <= 0 || h <= 0) return;
-      if (Math.abs(w - lastSize.w) < 2 && Math.abs(h - lastSize.h) < 2) return;
+      if (w === lastSize.w && h === lastSize.h) return;
       lastSize = { w, h };
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => map.invalidateSize());
@@ -483,13 +485,20 @@ const LeafletMapInner = ({
       cancelAnimationFrame(frame);
       clearTimeout(settle);
     };
+    // Depend on the mode, not just isFullscreen: pseudo-fullscreen
+    // engages first and native upgrades it later, so isFullscreen
+    // stays true through the upgrade while the element size changes
+    // (scrollbar gone, true screen size). Without re-invalidating
+    // here Leaflet keeps the stale size and a grey strip of empty
+    // container appears on the right, which looks like the map
+    // shifted when the cursor moves over it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFullscreen]);
+  }, [isFullscreen, isNativeFullscreen, isPseudoFullscreen]);
 
   return (
     <div
       ref={containerRef}
-      className="w-full h-full min-h-0 flex-1 z-0 rounded-b-xl"
+      className="block w-full h-full min-h-0 flex-1 overflow-hidden z-0 rounded-b-xl"
     />
   );
 };
@@ -702,7 +711,7 @@ const MapSection = ({
   }, [stableInitialCenter, initialZoom]);
 
   const mapCardRef = useRef(null);
-  const { isFullscreen, toggleFullscreen } = useFullscreen({
+  const { isFullscreen, isNativeFullscreen, isPseudoFullscreen, toggleFullscreen } = useFullscreen({
     targetRef: mapCardRef,
   });
 
@@ -785,7 +794,7 @@ const MapSection = ({
   return (
     <Card
       ref={mapCardRef}
-      className={`flex flex-col overflow-hidden h-full ${isFullscreen ? 'fixed inset-0 z-50 h-dvh w-screen max-h-none rounded-none bg-white' : ''}`}
+      className={`flex flex-col overflow-hidden h-full ${isFullscreen ? 'fixed inset-0 z-50 h-dvh max-h-none rounded-none bg-white' : ''}`}
     >
       {/* Header */}
       <CardHeader className="pb-3 shrink-0">
@@ -915,6 +924,8 @@ const MapSection = ({
           center={mapCenter}
           zoom={mapZoom}
           isFullscreen={isFullscreen}
+          isNativeFullscreen={isNativeFullscreen}
+          isPseudoFullscreen={isPseudoFullscreen}
           userLocation={isUserLocated ? { lat, lng, cityName, accuracy } : null}
           selectedHotspotKey={selectedHotspotKey}
           onScrollZoomChange={setScrollZoomOn}
