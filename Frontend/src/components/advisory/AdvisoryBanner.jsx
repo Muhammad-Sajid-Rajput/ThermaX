@@ -100,13 +100,13 @@ export default function AdvisoryBanner({ city: cityProp }) {
       role="status"
       aria-label="Heat advisory"
       dir={lang === 'ur' ? 'rtl' : 'ltr'}
-      className={`rounded-md border p-4 ${styles.container}`}
+      className={`border border-l-4 p-4 ${styles.container}`}
     >
       <div className="flex items-start gap-3">
         <TriangleAlert className={`w-5 h-5 mt-0.5 shrink-0 ${styles.icon}`} aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${styles.badge}`}>
+            <span className={`text-xs font-bold px-2 py-1 ${styles.badge}`}>
               {styles.label}
             </span>
             <span className="text-xs font-medium text-slate-600">{areaLabel}</span>
@@ -124,7 +124,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
           <button
             type="button"
             onClick={() => setLang((l) => (l === 'en' ? 'ur' : 'en'))}
-            className="min-h-10 min-w-10 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-800 hover:bg-white/60 transition-colors"
+            className="min-h-11 min-w-11 flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             title={lang === 'en' ? 'اردو میں دیکھیں' : 'View in English'}
             aria-label={lang === 'en' ? 'Switch to Urdu' : 'Switch to English'}
           >
@@ -140,7 +140,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
                 // Session storage unavailable: dismissal still applies now.
               }
             }}
-            className="min-h-10 min-w-10 flex items-center justify-center rounded-lg text-slate-600 hover:text-slate-800 hover:bg-white/60 transition-colors"
+            className="min-h-11 min-w-11 flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             aria-label="Dismiss advisory"
           >
             <X className="w-4 h-4" />

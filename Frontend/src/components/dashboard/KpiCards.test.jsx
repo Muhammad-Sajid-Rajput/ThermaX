@@ -19,7 +19,7 @@ describe('KpiCards honest states', () => {
         ]}
       />
     );
-    const pendingCard = within(view.container).getByText('Pending Review').closest('div.rounded-md');
+    const pendingCard = within(view.container).getByText('Pending Review').closest('[data-kpi]');
     expect(pendingCard.className).not.toContain('bg-red-50');
     expect(within(view.container).getByText('179')).toBeTruthy();
   });

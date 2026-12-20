@@ -36,7 +36,7 @@ const KpiCards = ({ kpis = [] }) => {
   // shows skeletons while data loads. Never invent placeholder values.
   if (!kpis.length) {
     return (
-      <div className="col-span-full rounded-md border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-600">
+      <div className="col-span-full bg-white p-5 text-sm text-slate-600">
         No summary figures are available yet.
       </div>
     );
@@ -57,18 +57,19 @@ const KpiCards = ({ kpis = [] }) => {
         return (
           <div
             key={kpi.label}
-            className="rounded-md border border-slate-200 bg-white p-4"
+            data-kpi={kpi.label}
+            className="bg-white p-4 sm:p-5"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <p className="min-w-0 text-sm font-medium text-slate-600 leading-snug break-words">
+              <p className="min-w-0 text-sm font-semibold text-slate-700 leading-snug break-words">
                 {kpi.label}
               </p>
-              <div className="shrink-0 text-slate-500">
+              <div className="shrink-0 text-green-800">
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
             </div>
             <div
-              className={`text-2xl font-semibold mb-1 truncate ${config.value}`}
+              className={`font-[Georgia,serif] text-3xl font-semibold tabular-nums mb-1 truncate ${config.value}`}
               title={kpi.value != null ? String(kpi.value) : undefined}
             >
               {kpi.value ?? 'Not recorded'}

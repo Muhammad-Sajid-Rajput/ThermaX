@@ -15,6 +15,7 @@ import {
 } from '../../services/api.js';
 import LiveWeatherCard from '../../components/weather/LiveWeatherCard';
 import AdvisoryBanner from '../../components/advisory/AdvisoryBanner';
+import { toast } from 'react-hot-toast';
 
 const PRIORITY_BORDER = {
   Critical: 'border-l-red-500 bg-red-50',
@@ -34,7 +35,7 @@ const PRIORITY_PILL = {
 };
 // ─── Loading skeleton ──────────────────────────────────────────────────────
 const SkeletonPulse = ({ className = '' }) => (
-  <div className={`animate-pulse bg-slate-200 rounded-md ${className}`} />
+  <div className={`animate-pulse motion-reduce:animate-none bg-slate-200 ${className}`} />
 );
 // Mirrors the loaded layout below: advisory bar, KPI row (2 then 4
 // across), then map and side column at lg 2/1. The weather card above
@@ -42,9 +43,9 @@ const SkeletonPulse = ({ className = '' }) => (
 const LoadingSkeleton = () => (
   <div className="space-y-6" aria-hidden="true">
     <SkeletonPulse className="h-16" />
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-300 bg-white divide-x divide-y lg:divide-y-0">
       {[...Array(4)].map((_, i) => (
-        <SkeletonPulse key={i} className="h-32" />
+        <SkeletonPulse key={i} className="h-28" />
       ))}
     </div>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -113,24 +114,56 @@ const SaaSDashboard = () => {
   useEffect(() => {
     loadSnapshot();
   }, [loadSnapshot]);
+  // Section errors are top-right notifications with the same message and
+  // retry, not banner boxes that push the page down.
+  useEffect(() => {
+    if (loading || !loadedOnce) return;
+    const notify = (id, message) => {
+      toast.custom(
+        (t) => (
+          <div className="flex items-start gap-3 border border-l-4 border-red-300 bg-white px-4 py-3 shadow-md" role="alert">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+            <div className="text-sm text-slate-800">
+              <p>{message}</p>
+              <button type="button" onClick={() => { toast.dismiss(t.id); loadSnapshot(true); }} className="mt-2 min-h-11 border border-red-300 bg-white px-3 font-semibold text-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700">
+                Try again
+              </button>
+            </div>
+            <button type="button" aria-label="Dismiss notification" onClick={() => toast.dismiss(t.id)} className="min-h-11 min-w-11 text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700">×</button>
+          </div>
+        ),
+        { id, duration: 8000 }
+      );
+    };
+    if (error && snapshot) notify('dashboard-stale', `${error} Showing the last data that loaded.`);
+    if (sectionErrors.snapshot) notify('dashboard-snapshot', 'Summary figures could not be loaded. This does not mean they are zero.');
+    if (sectionErrors.heatmap || sectionErrors.reports) {
+      notify('dashboard-map-data', sectionErrors.heatmap && sectionErrors.reports
+        ? 'The heatmap and report markers could not be loaded.'
+        : sectionErrors.heatmap
+          ? 'The heatmap layer could not be loaded.'
+          : 'The report markers could not be loaded.');
+    }
+    if (sectionErrors.hotspots) notify('dashboard-hotspots', 'Hotspots could not be loaded. This does not mean there are none.');
+  }, [loading, loadedOnce, error, snapshot, sectionErrors, loadSnapshot]);
   const title = 'Heat reports and hotspots';
   const desc = 'Where the heat is worst in Pakistan, based on submitted reports';
   // ── Error state ─────────────────────────────────────────────────────────
   if (error && !loadedOnce) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-6">
-        <div className="w-16 h-16 rounded-md bg-red-50 flex items-center justify-center">
+        <div className="w-16 h-16 border border-red-200 bg-red-50 flex items-center justify-center">
           <AlertCircle className="w-8 h-8 text-red-500" />
         </div>
         <div className="text-center">
-          <h1 className="text-lg font-semibold text-slate-900 mb-1">
+          <h1 className="font-[Georgia,serif] text-2xl font-semibold text-slate-900 mb-1">
             Dashboard Unavailable
           </h1>
           <p className="text-sm text-slate-500">{error}</p>
         </div>
         <button
           onClick={() => loadSnapshot()}
-          className="theme-btn-primary px-5 py-2 rounded-lg text-sm font-medium"
+          className="theme-btn-primary min-h-11 px-5 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
         >
           Try Again
         </button>
@@ -141,9 +174,9 @@ const SaaSDashboard = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="border-b-2 border-green-900 pb-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+          <h1 className="font-[Georgia,serif] text-3xl sm:text-4xl font-semibold text-slate-900">
             {title}
           </h1>
           <p className="text-slate-500 mt-1 text-sm sm:text-base leading-snug max-w-xl">
@@ -151,7 +184,7 @@ const SaaSDashboard = () => {
           </p>
           {snapshot?.lastUpdated &&
             !Number.isNaN(new Date(snapshot.lastUpdated).getTime()) && (
-              <p className="text-sm text-slate-600 mt-1">
+              <p className="text-sm text-slate-600 mt-1 tabular-nums">
                 Last updated: {formatTimestamp(snapshot.lastUpdated)}
               </p>
             )}
@@ -165,24 +198,13 @@ const SaaSDashboard = () => {
         <div className="space-y-6">
               {/* Phase 6: citizen heat advisory for the user's city */}
               <AdvisoryBanner />
-              {error && snapshot && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
-                  <span>{error} Showing the last data that loaded.</span>
-                  <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
-                    Try again
-                  </button>
-                </div>
-              )}
               {/* KPI Row */}
               {sectionErrors.snapshot ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
-                  <span>Summary figures could not be loaded. This does not mean they are zero.</span>
-                  <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
-                    Try again
-                  </button>
-                </div>
+                <p className="border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
+                  Summary figures could not be loaded. This does not mean they are zero.
+                </p>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 lg:grid-cols-4 border border-slate-300 bg-white divide-x divide-y lg:divide-y-0" role="group" aria-label="Summary figures">
                   <KpiCards kpis={snapshot?.kpis ?? []} />
                 </div>
               )}
@@ -190,21 +212,7 @@ const SaaSDashboard = () => {
               {/* Map + Recommendations */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Map */}
-                <div className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
-                  {(sectionErrors.heatmap || sectionErrors.reports) && (
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
-                      <span>
-                        {sectionErrors.heatmap && sectionErrors.reports
-                          ? 'The heatmap and report markers could not be loaded.'
-                          : sectionErrors.heatmap
-                            ? 'The heatmap layer could not be loaded.'
-                            : 'The report markers could not be loaded.'}
-                      </span>
-                      <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
-                        Try again
-                      </button>
-                    </div>
-                  )}
+                <div className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden [&>div]:rounded-none [&>div]:border-slate-300">
                   <MapSection
                     heatmap={heatmap}
                     reports={reports}
@@ -215,30 +223,27 @@ const SaaSDashboard = () => {
                 </div>
                 {/* Hotspot breakdown */}
                 <div className="lg:col-span-1 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
-                  <div className="rounded-md transition-shadow bg-white border border-slate-200 p-6 space-y-4 h-full flex flex-col min-h-0">
+                  <div className="bg-white border border-slate-300 p-5 space-y-4 h-full flex flex-col min-h-0">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <h2 className="font-semibold text-gray-900 text-xl flex items-center gap-2">
+                        <h2 className="font-[Georgia,serif] font-semibold text-slate-900 text-xl flex items-center gap-2">
                           <Flame className="w-5 h-5 text-orange-500" />
                           Hotspot breakdown
                         </h2>
-                        <span className="text-[11px] font-semibold text-green-800 bg-green-50 border border-green-200/80 px-2.5 py-0.5 rounded-full">
+                        <span className="text-xs font-semibold text-green-900 bg-green-50 border border-green-200 px-2.5 py-1">
                           Priority Zones
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-sm text-slate-600">
                         Ranked by average severity, highest first.
                       </p>
                     </div>
 
-                    <div className="space-y-3 flex-1 overflow-y-auto pr-1 min-h-0">
+                    <div className="flex-1 overflow-y-auto min-h-0">
                       {sectionErrors.hotspots ? (
-                        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
-                          <p>Hotspots could not be loaded. This does not mean there are none.</p>
-                          <button type="button" onClick={() => loadSnapshot(true)} className="mt-2 min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
-                            Try again
-                          </button>
-                        </div>
+                        <p className="px-1 py-3 text-sm text-slate-700">
+                          Hotspots could not be loaded. This does not mean there are none.
+                        </p>
                       ) : (
                         <>
                           {[...hotspots]
@@ -275,18 +280,19 @@ const SaaSDashboard = () => {
                               return (
                                 <div
                                   key={hotspot.id || hotspot._id || `${hotspot.clusterId || 'hs'}-${idx}`}
-                                  className={`border-l-4 rounded-r-xl p-3 ${borderStyle}`}
+                                  className={`border-l-4 border-b border-slate-200 p-3 ${borderStyle}`}
                                   style={{ borderLeftColor: getHotspotColor(hotspot) }}
                                 >
                                   <div className="flex items-center justify-between gap-2 mb-1">
                                     <p className="font-semibold text-slate-900 text-sm truncate" title={placeLabel}>
+                                      <span className="mr-2 font-[Georgia,serif] text-base tabular-nums text-green-900">{idx + 1}.</span>
                                       {placeLabel}
                                     </p>
-                                    <span className={`inline-flex items-center font-medium rounded-full px-3 py-1 text-xs shrink-0 ${pillStyle}`}>
+                                    <span className={`inline-flex items-center font-semibold px-2.5 py-1 text-xs shrink-0 ${pillStyle}`}>
                                       {priority || 'Priority not recorded'}
                                     </span>
                                   </div>
-                                  <p className="text-xs text-slate-600">
+                                  <p className="text-sm text-slate-600 tabular-nums">
                                     {count == null
                                       ? 'Report count not recorded'
                                       : `${count} ${count === 1 ? 'report' : 'reports'}`}
