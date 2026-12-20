@@ -138,7 +138,7 @@ function MyReports() {
           </p>
         </div>
         {data && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-green-50 border border-green-200 rounded-xl">
+          <div className="flex items-center gap-2 px-4 py-2 bg-green-50 border border-green-200 rounded-md">
             <FileText className="w-4 h-4 text-green-700" />
             <span className="text-sm font-semibold text-green-800">
               {normalizedReports.length} {normalizedReports.length === 1 ? 'Submission' : 'Submissions'}
@@ -199,7 +199,7 @@ function MyReports() {
                 aria-pressed={filter === key}
                 className={`flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   filter === key
-                    ? `${activeColor} shadow-xs`
+                    ? `${activeColor}`
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -217,7 +217,7 @@ function MyReports() {
           </div>
 
           {/* Policy Note */}
-          <div className="flex items-start gap-2.5 p-3.5 bg-green-50/70 border border-green-200 rounded-xl text-xs text-green-800">
+          <div className="flex items-start gap-2.5 p-3.5 bg-green-50/70 border border-green-200 rounded-md text-xs text-green-800">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-green-700" />
             <p>
               Reports go through quality checks before they appear on public heat maps. A report can be <strong>Pending</strong>, <strong>Verified</strong>, <strong>Flagged</strong> for review, or <strong>Rejected</strong>. Only verified reports appear on public maps.
@@ -229,7 +229,7 @@ function MyReports() {
             {filteredReports.map((report) => (
               <div
                 key={report.id}
-                className="rounded-xl border border-slate-200 bg-white p-5"
+                className="rounded-md border border-slate-200 bg-white p-5"
               >
                 <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                   <div className="flex-1 min-w-0">
@@ -280,7 +280,7 @@ function MyReports() {
 
                     {/* Explanatory banner if Rejected */}
                     {report.status === 'rejected' && (
-                      <div className="mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5">
+                      <div className="mt-3 p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5">
                         <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                         <div>
                           <p className="font-bold">Status: Rejected</p>
@@ -320,7 +320,7 @@ function MyReports() {
             ))}
 
             {filteredReports.length === 0 && (
-              <div className="text-center py-12 rounded-xl border border-dashed border-slate-200 text-slate-500">
+              <div className="text-center py-12 rounded-md border border-dashed border-slate-200 text-slate-500">
                 <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                 <p className="font-semibold text-slate-700 text-sm">No reports in this category</p>
                 <p className="text-xs text-slate-500 mt-0.5">

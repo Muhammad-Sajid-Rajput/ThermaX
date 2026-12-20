@@ -6,11 +6,11 @@ const Panel = ({
   padding = 'lg',
   ...props
 }) => {
-  const baseClasses = 'rounded-xl transition-shadow';
+  const baseClasses = 'rounded-md transition-shadow';
   const variants = {
-    default: 'bg-white border border-slate-200 shadow-sm',
+    default: 'bg-white border border-slate-200',
     muted: 'bg-slate-50 border border-slate-100',
-    elevated: 'bg-white border border-slate-200 shadow-md',
+    elevated: 'bg-white border border-slate-200 shadow-sm',
   };
   const paddings = {
     none: '',

@@ -36,7 +36,7 @@ const STATUS_COLOR = {
 };
 // ── Stat bubble ───────────────────────────────────────────────────────────────
 const StatBubble = ({ label, value, icon: Icon, color = 'text-slate-700' }) => (
-  <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 gap-1">
+  <div className="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-50 p-4 gap-1">
     <Icon className={`w-5 h-5 ${color} mb-0.5`} />
     <p className={`text-lg font-bold ${color}`}>{value}</p>
     <p className="text-xs text-slate-500">{label}</p>
@@ -91,10 +91,10 @@ function ReportsPage() {
       {/* ── Page Header ────────────────────────────────────────────────── */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-green-700 mb-1">
-            Heat Intelligence
+          <p className="text-xs font-semibold text-green-700 mb-1">
+            Heat reports
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             Heat Reports and Hotspots
           </h1>
           <p className="text-slate-500 mt-1 max-w-xl leading-snug">
@@ -108,7 +108,7 @@ function ReportsPage() {
               ? navigate('/report')
               : navigate('/login', { state: { from: '/report' } })
           }
-          className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-green-700 hover:bg-green-800 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors"
         >
           <Flame className="w-4 h-4" />
           {isAuthenticated ? 'Submit a Report' : 'Sign in to Report'}
@@ -179,7 +179,7 @@ function ReportsPage() {
               }
             />
             {(data.errors?.hotspots || data.errors?.heatmap) && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                 <span>
                   {data.errors.hotspots && data.errors.heatmap
                     ? 'Hotspots and the heatmap layer could not be loaded. This does not mean there are none.'
@@ -218,14 +218,14 @@ function ReportsPage() {
               }
             />
             {data.errors?.reports ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                 <span>Community reports could not be loaded. This does not mean there are none.</span>
                 <button type="button" onClick={load} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
                   Try again
                 </button>
               </div>
             ) : reports.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
+              <p className="rounded-md border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-600">
                 No verified community reports to show yet.
               </p>
             ) : null}
@@ -236,7 +236,7 @@ function ReportsPage() {
                 return (
                   <div
                     key={rpt.id || rpt._id || `rpt-${idx}`}
-                    className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50"
+                    className="flex items-start gap-3 p-4 rounded-md border border-slate-200 bg-slate-50"
                   >
                     {/* Severity dot */}
                     <div className="flex flex-col items-center pt-0.5 shrink-0">
@@ -308,7 +308,7 @@ function ReportsPage() {
           </Panel>
           {/* ── User CTA banners ─────────────────────────────────────────── */}
           {!isAuthenticated && (
-            <div className="rounded-xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
+            <div className="rounded-md border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <p className="font-bold text-slate-900 mb-1">
                   Spotted a heat vulnerability?
@@ -328,7 +328,7 @@ function ReportsPage() {
             </div>
           )}
           {isAuthenticated && (
-            <div className="rounded-xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
+            <div className="rounded-md border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
                 <p className="font-bold text-slate-900 mb-1">
                   Track your submitted reports

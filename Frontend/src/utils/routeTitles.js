@@ -45,5 +45,9 @@ export function getRouteTitle(pathname) {
 // /my-reports lights up only My Reports.
 export function isNavItemActive(pathname, href) {
   if (!pathname || !href) return false;
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (pathname === href) return true;
+  // Section roots match exactly only, otherwise /admin would also
+  // light up on /admin/insights next to Area Insights.
+  if (href === '/' || href === '/admin') return false;
+  return pathname.startsWith(`${href}/`);
 }

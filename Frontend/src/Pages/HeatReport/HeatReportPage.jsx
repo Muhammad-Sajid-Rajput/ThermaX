@@ -64,7 +64,7 @@ const SEVERITY_LEVELS = [
     label: 'Mild',
     icon: Smile,
     colorBar: 'bg-green-500',
-    activeBorder: 'border-green-500 ring-2 ring-green-700/20 shadow-sm',
+    activeBorder: 'border-green-500 ring-2 ring-green-700/20',
     activeBg: 'bg-green-50/60',
     activeTile: 'bg-green-100 text-green-800',
     activeText: 'text-green-900',
@@ -74,7 +74,7 @@ const SEVERITY_LEVELS = [
     label: 'Moderate',
     icon: Meh,
     colorBar: 'bg-amber-400',
-    activeBorder: 'border-amber-400 ring-2 ring-amber-400/20 shadow-sm',
+    activeBorder: 'border-amber-400 ring-2 ring-amber-400/20',
     activeBg: 'bg-amber-50/60',
     activeTile: 'bg-amber-100 text-amber-800',
     activeText: 'text-amber-900',
@@ -84,7 +84,7 @@ const SEVERITY_LEVELS = [
     label: 'High',
     icon: Frown,
     colorBar: 'bg-amber-500',
-    activeBorder: 'border-amber-500 ring-2 ring-amber-500/20 shadow-sm',
+    activeBorder: 'border-amber-500 ring-2 ring-amber-500/20',
     activeBg: 'bg-amber-50/70',
     activeTile: 'bg-amber-100 text-amber-900',
     activeText: 'text-amber-950',
@@ -94,7 +94,7 @@ const SEVERITY_LEVELS = [
     label: 'Severe',
     icon: ThermometerSun,
     colorBar: 'bg-orange-500',
-    activeBorder: 'border-orange-500 ring-2 ring-orange-500/20 shadow-sm',
+    activeBorder: 'border-orange-500 ring-2 ring-orange-500/20',
     activeBg: 'bg-orange-50/70',
     activeTile: 'bg-orange-100 text-orange-950',
     activeText: 'text-orange-950',
@@ -104,7 +104,7 @@ const SEVERITY_LEVELS = [
     label: 'Extreme',
     icon: Flame,
     colorBar: 'bg-red-500',
-    activeBorder: 'border-red-500 ring-2 ring-red-500/20 shadow-sm',
+    activeBorder: 'border-red-500 ring-2 ring-red-500/20',
     activeBg: 'bg-red-50/70',
     activeTile: 'bg-red-100 text-red-950',
     activeText: 'text-red-950',
@@ -122,7 +122,7 @@ const ERROR_KEYS_BY_FIELD = {
 };
 
 const inputClass = (hasError) =>
-  `w-full rounded-xl border bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus-visible:ring-2 ${
+  `w-full rounded-md border bg-white px-4 py-3 text-sm font-medium text-slate-700 outline-none transition-all focus-visible:ring-2 ${
     hasError
       ? 'border-red-500 focus:border-red-500 focus-visible:ring-red-500/20'
       : 'border-slate-200 focus:border-green-500 focus-visible:ring-green-700/20'
@@ -534,7 +534,7 @@ function HeatReport() {
       {/* Progress Stepper */}
       <nav
         aria-label="Report progress"
-        className="bg-white rounded-xl border border-slate-200 p-6"
+        className="bg-white rounded-md border border-slate-200 p-6"
       >
         <div className="relative">
           <div
@@ -560,7 +560,7 @@ function HeatReport() {
                     aria-hidden="true"
                     className={`relative z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 transition-all ${
                       item.id === step
-                        ? 'border-green-700 bg-green-700 text-white shadow-sm'
+                        ? 'border-green-700 bg-green-700 text-white'
                         : item.id < step
                           ? 'border-green-700 bg-green-700 text-white hover:bg-green-800'
                           : 'border-slate-300 bg-white text-slate-500'
@@ -592,7 +592,7 @@ function HeatReport() {
           ref={errorSummaryRef}
           tabIndex={-1}
           role="alert"
-          className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+          className="bg-red-50 border border-red-200 rounded-md p-4 flex items-start gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
         >
           <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-sm text-red-800">
@@ -612,7 +612,7 @@ function HeatReport() {
         {/* Main Form Section: takes available width */}
         <div className="flex-1 min-w-0 w-full space-y-6">
           {step === 1 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6 space-y-6">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-green-700" aria-hidden="true" />
@@ -622,7 +622,7 @@ function HeatReport() {
                   type="button"
                   onClick={handleGetLocation}
                   disabled={isLocating || geoStatus === 'loading'}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-green-50 border border-green-200 px-3.5 py-2 text-sm font-semibold text-green-700 shadow-xs hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700/30 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-green-50 border border-green-200 px-3.5 py-2 text-sm font-semibold text-green-700 hover:bg-green-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700/30 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
                 >
                   {isLocating || geoStatus === 'loading' ? (
                     <>
@@ -639,7 +639,7 @@ function HeatReport() {
               </div>
 
               {outsidePakistan && (
-                <div className="rounded-xl border border-red-300 bg-red-50/90 p-3.5 text-sm text-red-900 flex items-start gap-2.5">
+                <div className="rounded-md border border-red-300 bg-red-50/90 p-3.5 text-sm text-red-900 flex items-start gap-2.5">
                   <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
                     <p className="font-semibold text-red-900">
@@ -770,7 +770,7 @@ function HeatReport() {
                 </p>
               )}
               {ambientWeather && hasCoords && isInPakistan && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
+                <div className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900">
                   <p className="font-semibold">
                     {locationSource === 'device'
                       ? 'Current weather at your location'
@@ -859,7 +859,7 @@ function HeatReport() {
             </div>
           ) : null}
           {step === 2 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6 space-y-6">
               <div className="space-y-3">
                 <h2
                   id="report-severity-heading"
@@ -895,7 +895,7 @@ function HeatReport() {
                       }
                       className={`group relative flex min-h-11 flex-col items-center justify-between pt-3 pb-2 px-0.5 sm:pt-4 sm:pb-3 sm:px-2 rounded-lg border transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 ${
                         isSelected
-                          ? `${item.activeBorder} ${item.activeBg} -translate-y-0.5 shadow-sm`
+                          ? `${item.activeBorder} ${item.activeBg} -translate-y-0.5`
                           : errors.severity
                             ? 'bg-white border-red-400 hover:border-red-500'
                             : 'bg-white border-slate-200 hover:border-slate-300'
@@ -922,7 +922,7 @@ function HeatReport() {
                       {/* Icon is decorative; the radio label carries the meaning */}
                       <div
                         aria-hidden="true"
-                        className={`w-8 h-8 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
+                        className={`w-8 h-8 sm:w-11 sm:h-11 rounded-md flex items-center justify-center mb-2 transition-transform duration-200 group-hover:scale-110 select-none ${
                           isSelected ? item.activeTile : 'bg-slate-50 text-slate-700'
                         }`}
                       >
@@ -931,7 +931,7 @@ function HeatReport() {
 
                       <span
                         aria-hidden="true"
-                        className={`text-lg sm:text-2xl font-black tracking-tight leading-none ${
+                        className={`text-lg sm:text-2xl font-semibold leading-none ${
                           isSelected ? item.activeText : 'text-slate-900'
                         }`}
                       >
@@ -940,7 +940,7 @@ function HeatReport() {
 
                       <span
                         aria-hidden="true"
-                        className={`text-xs leading-tight tracking-tight sm:text-xs font-semibold mt-1 transition-colors ${
+                        className={`text-xs leading-tight sm:text-xs font-semibold mt-1 transition-colors ${
                           isSelected ? item.activeText : 'text-slate-600'
                         }`}
                       >
@@ -1013,7 +1013,7 @@ function HeatReport() {
             </div>
           ) : null}
           {step === 3 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6 space-y-6">
               <div className="space-y-3">
                 <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-green-700" aria-hidden="true" />
@@ -1023,7 +1023,7 @@ function HeatReport() {
                   Describe what you observed on site. This step is optional.
                 </p>
               </div>
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 flex items-start gap-3">
+              <div className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 flex items-start gap-3">
                 <Camera className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="text-sm">
                   <p className="font-semibold text-slate-800">Photo</p>
@@ -1083,7 +1083,7 @@ function HeatReport() {
             </div>
           ) : null}
           {step === 4 ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-6 space-y-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6 space-y-6">
               <div className="space-y-3">
                 <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-green-700" aria-hidden="true" />
@@ -1095,7 +1095,7 @@ function HeatReport() {
                 </p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-xl bg-green-50 border border-green-200 p-5">
+                <div className="rounded-md bg-green-50 border border-green-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <MapPin className="w-4 h-4 text-green-700" aria-hidden="true" />
                     <h3 className="text-sm font-semibold text-green-800">
@@ -1132,7 +1132,7 @@ function HeatReport() {
                     )}
                   </div>
                 </div>
-                <div className="rounded-xl bg-green-50 border border-green-200 p-5">
+                <div className="rounded-md bg-green-50 border border-green-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <Thermometer className="w-4 h-4 text-green-700" aria-hidden="true" />
                     <h3 className="text-sm font-semibold text-green-800">
@@ -1150,7 +1150,7 @@ function HeatReport() {
                     </p>
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5">
+                <div className="rounded-md bg-slate-50 border border-slate-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <Thermometer className="w-4 h-4 text-slate-600" aria-hidden="true" />
                     <h3 className="text-sm font-semibold text-slate-800">
@@ -1193,7 +1193,7 @@ function HeatReport() {
                     )}
                   </div>
                 </div>
-                <div className="rounded-xl bg-amber-50 border border-amber-200 p-5">
+                <div className="rounded-md bg-amber-50 border border-amber-200 p-5">
                   <div className="flex items-center gap-2 mb-3">
                     <AlertTriangle className="w-4 h-4 text-amber-700" aria-hidden="true" />
                     <h3 className="text-sm font-semibold text-amber-800">
@@ -1222,7 +1222,7 @@ function HeatReport() {
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl bg-slate-50 border border-slate-200 p-5">
+              <div className="rounded-md bg-slate-50 border border-slate-200 p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="w-4 h-4 text-slate-600" aria-hidden="true" />
                   <h3 className="text-sm font-semibold text-slate-800">
@@ -1251,7 +1251,7 @@ function HeatReport() {
               type="button"
               onClick={() => setStep((current) => Math.max(current - 1, 1))}
               disabled={step === 1}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 shadow-sm transition-all hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-300 disabled:shadow-none w-full sm:w-auto"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-slate-700 bg-white border border-slate-300 transition-all hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 disabled:border-slate-300 disabled:shadow-none w-full sm:w-auto"
             >
               <svg
                 className="w-4 h-4"
@@ -1274,7 +1274,7 @@ function HeatReport() {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 w-full sm:w-auto"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 w-full sm:w-auto"
                 >
                   Continue
                   <svg
@@ -1298,7 +1298,7 @@ function HeatReport() {
                   onClick={handleSubmit}
                   disabled={isSubmitting || outsidePakistan}
                   aria-describedby={outsidePakistan ? 'report-submit-blocked' : undefined}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none w-full sm:w-auto"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none w-full sm:w-auto"
                 >
                   {isSubmitting ? (
                     <>
@@ -1328,7 +1328,7 @@ function HeatReport() {
         {/* Sidebar Map Section: sticky on desktop */}
         {isDesktop && (
           <div className="space-y-6 lg:w-72 lg:shrink-0 lg:sticky lg:top-6">
-            <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <div className="bg-white rounded-md border border-slate-200 p-6">
               <h2 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-green-700" aria-hidden="true" />
                 Location Preview

@@ -30,7 +30,7 @@ function ComponentBar({ name, value, weightUsed, isMissing }) {
       </div>
       <div className="h-1.5 print:h-1 rounded-full bg-slate-100 overflow-hidden">
         <div
-          className="h-full rounded-full bg-linear-to-r from-amber-400 to-red-500"
+          className="h-full rounded-full bg-red-500"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -99,13 +99,13 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       className={
         embedded
           ? `space-y-3.5 print:space-y-1.5 ${className}`
-          : `rounded-xl border border-slate-200/90 bg-white p-3.5 print:p-0 print:border-none print:shadow-none space-y-3.5 print:space-y-1.5 shadow-2xs ${className}`
+          : `rounded-md border border-slate-200/90 bg-white p-3.5 print:p-0 print:border-none print:shadow-none space-y-3.5 print:space-y-1.5 ${className}`
       }
     >
       {/* TVI breakdown */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          <h4 className="text-xs font-bold text-slate-500">
             Thermal Vulnerability Index (TVI)
           </h4>
           <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${TIER_BADGE[tier] || TIER_BADGE.unknown}`}>
@@ -150,7 +150,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       {/* Autonomous Mitigation Directives (No manual checkboxes) */}
       <div className="pt-2.5 border-t border-slate-100">
         <div className="flex items-center justify-between mb-2">
-          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1">
+          <h4 className="text-xs font-bold text-slate-700 flex items-center gap-1">
             <ShieldAlert className="w-3.5 h-3.5 text-green-700" />
             Recommended Actions for Authorities
           </h4>
@@ -166,7 +166,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
                 key={d.id || idx}
                 className="flex items-start gap-2 p-2 print:p-1.5 rounded-lg bg-slate-50/80 border border-slate-200/80 text-[12px] print:text-[10.5px] text-slate-800"
               >
-                <span className="w-4 h-4 rounded-full bg-green-700 text-white font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+                <span className="w-4 h-4 rounded-full bg-green-700 text-white font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
                   {idx + 1}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -182,7 +182,7 @@ export default function HotspotDetailPanel({ hotspot, className = '', embedded =
       {advisory && (advisory.en || advisory.ur) && (
         <div className="pt-2.5 print:pt-1.5 border-t border-slate-100">
           <div className="flex items-center justify-between mb-1.5 print:mb-1">
-            <h4 className="text-xs print:text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1">
+            <h4 className="text-xs print:text-xs font-bold text-slate-700 flex items-center gap-1">
               <Flame className="w-3.5 h-3.5 print:w-3 print:h-3 text-amber-500" />
               Public Safety Advisory
             </h4>

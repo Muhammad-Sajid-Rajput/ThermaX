@@ -27,10 +27,10 @@ const LandingHeader = () => {
           aria-label="ThermaX home"
           className="flex min-h-11 items-center gap-2.5 select-none rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
         >
-          <span className="w-8 h-8 rounded-xl bg-green-700 flex items-center justify-center shadow-sm" aria-hidden="true">
+          <span className="w-8 h-8 rounded-md bg-green-700 flex items-center justify-center" aria-hidden="true">
             <Flame className="w-4 h-4 text-white" />
           </span>
-          <span className="text-xl font-bold text-slate-900 tracking-tight">
+          <span className="text-xl font-bold text-slate-900">
             ThermaX
           </span>
         </NavLink>
@@ -46,9 +46,9 @@ const LandingHeader = () => {
             <>
               <NavLink
                 to="/dashboard"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-3 sm:px-4 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-3 sm:px-4 py-2 rounded-lg hover:bg-green-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
               >
-                Go to App
+                Open app
               </NavLink>
               <button
                 onClick={handleLogout}
@@ -67,9 +67,9 @@ const LandingHeader = () => {
               </NavLink>
               <NavLink
                 to="/signup"
-                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-4 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-4 py-2 rounded-lg hover:bg-green-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
               >
-                Sign Up
+                Sign up
               </NavLink>
             </>
           )}
@@ -100,18 +100,18 @@ const LandingPage = () => {
       <LandingHeader />
       <main id="main-content" tabIndex={-1} className="flex flex-1 flex-col">
       {/* Hero Section */}
-      <section className="relative bg-white py-16 md:py-24 flex-1 flex justify-center border-b border-slate-100">
+      <section className="relative bg-white py-12 md:py-16 flex-1 flex justify-center border-b border-slate-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center flex flex-col items-center self-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 text-sm font-semibold mb-8 border border-green-100">
+          <div className="text-sm font-medium text-green-800 mb-5">
             Heat reports from across Pakistan
           </div>
-          <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-slate-900 tracking-tight mb-6 leading-[1.1]">
+          <h1 className="text-4xl sm:text-5xl font-semibold text-slate-900 mb-6 leading-[1.1]">
             Crowdsourced <br className="hidden md:block" />
             <span className="text-green-700">
               Urban Heat Mapping
             </span>
           </h1>
-          <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-500 leading-relaxed font-medium">
+          <p className="max-w-2xl mx-auto text-base md:text-lg text-slate-600 leading-relaxed">
             Citizens report the heat where they live. ThermaX checks each
             report, adds satellite temperature and local weather, then maps
             the hotspots officials should act on first.
@@ -121,7 +121,7 @@ const LandingPage = () => {
           <div className="flex flex-col justify-center items-center gap-3 mt-8">
             <button
               onClick={handleReportClick}
-              className="inline-flex min-h-11 items-center justify-center px-8 py-4 text-base font-bold rounded-lg text-white bg-orange-700 hover:bg-orange-800 transition-colors shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center justify-center px-8 py-4 text-base font-bold rounded-lg text-white bg-orange-700 hover:bg-orange-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
             >
               <ShieldAlert className="w-5 h-5 mr-2" />
               Report Heat
@@ -136,36 +136,36 @@ const LandingPage = () => {
         </div>
       </section>
       {/* Features Section */}
-      <section id="how-it-works" className="scroll-mt-16 py-20 bg-slate-50">
+      <section id="how-it-works" className="scroll-mt-16 py-12 bg-slate-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4 tracking-tight">
-              What ThermaX Does
+          <div className="text-center max-w-2xl mx-auto mb-8">
+            <h2 className="text-2xl font-semibold text-slate-900 mb-4">
+              What ThermaX does
             </h2>
             <p className="text-slate-500 font-medium">
               Citizen reports in. Hotspots out. A briefing for the people
               who have to act on them.
             </p>
           </div>
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
-              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-700 rounded-lg flex items-center justify-center mb-6">
+          <div className="grid md:grid-cols-3 gap-4 max-w-5xl mx-auto">
+            <div className="bg-white p-5 rounded-md border border-slate-200">
+              <div className="text-green-700 mb-3">
                 <ShieldAlert className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2">
-                Crowdsource Reports
+              <h3 className="text-base font-semibold text-slate-900 mb-1">
+                Collect reports
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
                 People with an account can send a heat report, with a
                 location and a severity from 1 to 5.
               </p>
             </div>
-            <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
-              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-700 rounded-lg flex items-center justify-center mb-6">
+            <div className="bg-white p-5 rounded-md border border-slate-200">
+              <div className="text-green-700 mb-3">
                 <Activity className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2">
-                Group Nearby Reports
+              <h3 className="text-base font-semibold text-slate-900 mb-1">
+                Group nearby reports
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
                 Reports within 1 km of each other are grouped into a
@@ -173,15 +173,15 @@ const LandingPage = () => {
                 hotspot is ranked by its Thermal Vulnerability Index.
               </p>
             </div>
-            <div className="bg-white p-8 rounded-xl shadow-sm border border-slate-200">
-              <div className="w-12 h-12 bg-green-50 border border-green-100 text-green-700 rounded-lg flex items-center justify-center mb-6">
+            <div className="bg-white p-5 rounded-md border border-slate-200">
+              <div className="text-green-700 mb-3">
                 <MapIcon className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 mb-2">
-                Plan the Response
+              <h3 className="text-base font-semibold text-slate-900 mb-1">
+                Plan the response
               </h3>
               <p className="text-sm text-slate-500 leading-relaxed">
-                Area Insights turns hotspots into a briefing officials can
+                The area report turns hotspots into a summary officials can
                 print, showing where to put cooling shelters and water
                 stations.
               </p>
@@ -207,11 +207,11 @@ const LandingPage = () => {
               Login
             </NavLink>
             <NavLink to="/signup" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700">
-              Sign Up
+              Sign up
             </NavLink>
           </nav>
           <p className="text-xs text-slate-500 font-medium">
-            Urban Heat Intelligence Platform ·{' '}{new Date().getFullYear()}
+            Heat mapping for Pakistani cities ·{' '}{new Date().getFullYear()}
           </p>
         </div>
       </footer>

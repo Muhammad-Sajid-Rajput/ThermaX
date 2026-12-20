@@ -28,7 +28,7 @@ describe('route titles', () => {
 });
 
 describe('nav active state', () => {
-  const items = ['/dashboard', '/reports', '/my-reports', '/report'];
+  const items = ['/dashboard', '/reports', '/my-reports', '/report', '/admin', '/admin/insights'];
   const activeOn = (pathname) =>
     items.filter((href) => isNavItemActive(pathname, href));
 
@@ -37,6 +37,8 @@ describe('nav active state', () => {
     expect(activeOn('/report')).toEqual(['/report']);
     expect(activeOn('/reports')).toEqual(['/reports']);
     expect(activeOn('/dashboard')).toEqual(['/dashboard']);
+    expect(activeOn('/admin/insights')).toEqual(['/admin/insights']);
+    expect(activeOn('/admin')).toEqual(['/admin']);
   });
 
   it('keeps a section lit on its nested route only', () => {

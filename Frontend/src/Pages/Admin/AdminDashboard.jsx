@@ -246,10 +246,10 @@ function AdminDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-            <div className="p-2 rounded-xl bg-green-50 text-green-700 border border-green-200">
+            <div className="p-2 rounded-md bg-green-50 text-green-700 border border-green-200">
               <Shield className="w-5 h-5" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Dashboard</h1>
             {unreadNotifications.length > 0 && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
@@ -265,7 +265,7 @@ function AdminDashboard() {
         <button
           onClick={loadDashboardData}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-2xs disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
           <span>Refresh Data</span>
@@ -330,9 +330,9 @@ function AdminDashboard() {
             />
           )}
           {loading && !hasLoaded ? (
-            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-150 animate-pulse rounded-xl border border-slate-200 bg-slate-100" />
+            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-150 animate-pulse rounded-md border border-slate-200 bg-slate-100" />
           ) : (
-          <div className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white">
+          <div className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
           <MapSection
             heatmap={mapHeatmap}
             hotspots={mapHotspots}
@@ -403,7 +403,7 @@ function AdminDashboard() {
                       key={hs.id || hs.clusterId || index}
                       onClick={() => navigate('/admin/heatmap')}
                       aria-label={`View hotspot in ${areaTitle} on the heatmap`}
-                      className="relative block w-full overflow-hidden p-3 pl-3.5 rounded-xl border border-slate-200 bg-white text-left hover:bg-slate-50/70 hover:border-slate-300 transition-all duration-200 cursor-pointer shadow-2xs group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                      className="relative block w-full overflow-hidden p-3 pl-3.5 rounded-md border border-slate-200 bg-white text-left hover:bg-slate-50/70 hover:border-slate-300 transition-all duration-200 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                     >
                       {/* Clean left accent stripe */}
                       <div
@@ -487,16 +487,16 @@ function AdminDashboard() {
                   return (
                     <div
                       key={n._id}
-                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border transition-all ${
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border transition-all ${
                         isUnread
-                          ? 'border-red-300 bg-red-50/70 hover:bg-red-50 hover:border-red-400 shadow-xs'
+                          ? 'border-red-300 bg-red-50/70 hover:bg-red-50 hover:border-red-400'
                           : 'border-slate-200 bg-white hover:bg-slate-50 opacity-80'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span
-                            className={`px-2 py-0.5 text-xs font-bold rounded uppercase tracking-wider ${
+                            className={`px-2 py-0.5 text-xs font-bold rounded ${
                               n.type === 'extreme_contradiction'
                                 ? 'bg-red-100 text-red-800 border border-red-200'
                                 : 'bg-amber-100 text-amber-800 border border-amber-200'
@@ -526,7 +526,7 @@ function AdminDashboard() {
                           type="button"
                           onClick={() => handleNotificationClick(n)}
                           aria-label={`Review flagged report in ${report.city || 'unknown city'}`}
-                          className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-700 text-white hover:bg-green-800 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                          className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-700 text-white hover:bg-green-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                         >
                           Review &rarr;
                         </button>
@@ -555,7 +555,7 @@ function AdminDashboard() {
                 {enrichmentFailures.map((f) => (
                   <div
                     key={f._id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-amber-200 bg-amber-50"
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border border-amber-200 bg-amber-50"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 break-words">
@@ -607,7 +607,7 @@ function AdminDashboard() {
           ) : loading && !hasLoaded ? (
             <SkeletonRows count={3} label="Loading pending reports" />
           ) : pendingReports.length === 0 ? (
-            <div className="text-center py-10 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
+            <div className="text-center py-10 bg-slate-50/50 rounded-md border border-dashed border-slate-200">
               <CheckCircle className="w-10 h-10 text-green-700 mx-auto mb-2" />
               <p className="text-sm text-slate-800 font-bold">Queue is clear</p>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -625,7 +625,7 @@ function AdminDashboard() {
                 return (
                   <div
                     key={rId}
-                    className="flex items-center justify-between p-3.5 rounded-xl bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-150 shadow-2xs group"
+                    className="flex items-center justify-between p-3.5 rounded-md bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-150 group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
@@ -686,27 +686,27 @@ function AdminDashboard() {
             <div className="mb-6"><SkeletonRows count={2} label="Loading user counts" /></div>
           ) : (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div className="bg-slate-50 rounded-md p-3 border border-slate-200">
               <p className="text-xl font-bold text-slate-900">{showValue(stats.totalUsers)}</p>
-              <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">
+              <p className="text-xs text-slate-500 font-semibold">
                 Total Users
               </p>
             </div>
-            <div className="bg-green-50 rounded-xl p-3 border border-green-100">
+            <div className="bg-green-50 rounded-md p-3 border border-green-100">
               <p className="text-xl font-bold text-green-700">{showValue(stats.activeUsers)}</p>
-              <p className="text-xs text-green-700 font-semibold uppercase tracking-wider">
+              <p className="text-xs text-green-700 font-semibold">
                 Active
               </p>
             </div>
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+            <div className="bg-slate-50 rounded-md p-3 border border-slate-200">
               <p className="text-xl font-bold text-slate-900">{showValue(stats.adminUsers)}</p>
-              <p className="text-xs text-slate-600 font-semibold uppercase tracking-wider">
+              <p className="text-xs text-slate-600 font-semibold">
                 Admins
               </p>
             </div>
-            <div className="bg-red-50 rounded-xl p-3 border border-red-100">
+            <div className="bg-red-50 rounded-md p-3 border border-red-100">
               <p className="text-xl font-bold text-red-700">{showValue(stats.suspendedUsers)}</p>
-              <p className="text-xs text-red-700 font-semibold uppercase tracking-wider">
+              <p className="text-xs text-red-700 font-semibold">
                 Suspended
               </p>
             </div>
@@ -715,7 +715,7 @@ function AdminDashboard() {
 
           <button
             onClick={() => navigate('/admin/users')}
-            className="w-full flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors shadow-2xs mt-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="w-full flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors mt-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
             <UserCheck className="w-3.5 h-3.5" />
             <span>Open Users</span>

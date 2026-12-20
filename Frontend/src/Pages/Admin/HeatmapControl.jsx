@@ -261,7 +261,7 @@ function HeatmapControl() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Heatmap &amp; Hotspots</h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Heatmap &amp; Hotspots</h1>
           <p className="text-sm text-slate-500 mt-1">
             Live urban heat intensity, cluster hotspots, and geolocated citizen reports
           </p>
@@ -277,7 +277,7 @@ function HeatmapControl() {
                 id="heatmap-province"
                 value={selectedProvince}
                 onChange={(e) => handleSelectProvince(e.target.value)}
-                className="min-h-10 max-w-60 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-green-400 focus:border-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                className="min-h-10 max-w-60 rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-xs font-semibold text-slate-700 transition-colors hover:border-green-400 focus:border-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
               >
                 {provinces.map((prov) => (
                   <option key={prov.id} value={prov.id}>
@@ -290,7 +290,7 @@ function HeatmapControl() {
           <button
             onClick={loadData}
             disabled={loading}
-            className="flex min-h-10 items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="flex min-h-10 items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
             <span>Refresh</span>
@@ -310,9 +310,9 @@ function HeatmapControl() {
             />
           )}
           {loading && !hasLoaded ? (
-            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-160 animate-pulse rounded-xl border border-slate-200 bg-slate-100" />
+            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-160 animate-pulse rounded-md border border-slate-200 bg-slate-100" />
           ) : (
-          <div className="h-[540px] sm:h-[580px] lg:h-160 flex flex-col overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white">
+          <div className="h-[540px] sm:h-[580px] lg:h-160 flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
             <MapSection
               heatmap={filteredHeatmap}
               hotspots={filteredHotspots}
@@ -382,7 +382,7 @@ function HeatmapControl() {
                     key={hsKey}
                     aria-pressed={isSelected}
                     onClick={() => handleFocusHotspot(hs)}
-                    className={`w-full text-left p-3.5 rounded-xl border transition-all duration-150 cursor-pointer shadow-2xs group ${
+                    className={`w-full text-left p-3.5 rounded-md border transition-all duration-150 cursor-pointer group ${
                       isSelected
                         ? 'border-green-500 bg-green-50 ring-1 ring-green-700'
                         : 'border-slate-200 hover:border-green-300 bg-white hover:bg-slate-50/50'
@@ -392,7 +392,7 @@ function HeatmapControl() {
                       <span className="flex items-center gap-2 min-w-0">
                         <span
                           aria-hidden="true"
-                          className="w-3 h-3 rounded-full border-2 border-white shadow-sm shrink-0"
+                          className="w-3 h-3 rounded-full border-2 border-white shrink-0"
                           style={{ background: getHotspotColor(hs) }}
                         />
                         <span className="font-semibold text-xs text-slate-900 group-hover:text-green-800 transition-colors break-words" title={hs.name || hs.area || 'Hotspot Zone'}>

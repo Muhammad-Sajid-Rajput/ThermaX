@@ -47,7 +47,7 @@ const PermissionPage = () => {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
         <div className="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto mb-6">
           <MapPin className="w-8 h-8" />
         </div>
@@ -60,7 +60,7 @@ const PermissionPage = () => {
           you the heat risk near you. Public maps use snapped,
           grid-anonymised coordinates, not your exact position.
         </p>
-        <ul className="text-left text-sm text-slate-600 space-y-3 mb-8 bg-slate-50 p-4 rounded-xl">
+        <ul className="text-left text-sm text-slate-600 space-y-3 mb-8 bg-slate-50 p-4 rounded-md">
           <li className="flex items-start gap-2">
             <Thermometer className="w-4 h-4 mt-0.5 text-orange-500 shrink-0" />
             <span>Place your heat report on the map</span>
@@ -84,7 +84,7 @@ const PermissionPage = () => {
           <button
             onClick={handleGrant}
             disabled={requesting}
-            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {requesting ? (
               <>
@@ -107,7 +107,7 @@ const PermissionPage = () => {
           )}
           <button
             onClick={() => navigate('/')}
-            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-200"
+            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-md transition-colors flex items-center justify-center gap-2 border border-slate-200"
           >
             <Home className="w-4 h-4" /> Return Home
           </button>

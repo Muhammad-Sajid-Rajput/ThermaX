@@ -34,7 +34,7 @@ const PRIORITY_PILL = {
 };
 // ─── Loading skeleton ──────────────────────────────────────────────────────
 const SkeletonPulse = ({ className = '' }) => (
-  <div className={`animate-pulse bg-slate-200 rounded-xl ${className}`} />
+  <div className={`animate-pulse bg-slate-200 rounded-md ${className}`} />
 );
 // Mirrors the loaded layout below: advisory bar, KPI row (2 then 4
 // across), then map and side column at lg 2/1. The weather card above
@@ -113,13 +113,13 @@ const SaaSDashboard = () => {
   useEffect(() => {
     loadSnapshot();
   }, [loadSnapshot]);
-  const title = 'Urban Heat Intelligence';
+  const title = 'Heat reports and hotspots';
   const desc = 'Where the heat is worst in Pakistan, based on submitted reports';
   // ── Error state ─────────────────────────────────────────────────────────
   if (error && !loadedOnce) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-6">
-        <div className="w-16 h-16 rounded-xl bg-red-50 flex items-center justify-center">
+        <div className="w-16 h-16 rounded-md bg-red-50 flex items-center justify-center">
           <AlertCircle className="w-8 h-8 text-red-500" />
         </div>
         <div className="text-center">
@@ -143,7 +143,7 @@ const SaaSDashboard = () => {
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
             {title}
           </h1>
           <p className="text-slate-500 mt-1 text-sm sm:text-base leading-snug max-w-xl">
@@ -166,7 +166,7 @@ const SaaSDashboard = () => {
               {/* Phase 6: citizen heat advisory for the user's city */}
               <AdvisoryBanner />
               {error && snapshot && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                   <span>{error} Showing the last data that loaded.</span>
                   <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
                     Try again
@@ -175,7 +175,7 @@ const SaaSDashboard = () => {
               )}
               {/* KPI Row */}
               {sectionErrors.snapshot ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                   <span>Summary figures could not be loaded. This does not mean they are zero.</span>
                   <button type="button" onClick={() => loadSnapshot(true)} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
                     Try again
@@ -192,7 +192,7 @@ const SaaSDashboard = () => {
                 {/* Map */}
                 <div className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
                   {(sectionErrors.heatmap || sectionErrors.reports) && (
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                       <span>
                         {sectionErrors.heatmap && sectionErrors.reports
                           ? 'The heatmap and report markers could not be loaded.'
@@ -215,7 +215,7 @@ const SaaSDashboard = () => {
                 </div>
                 {/* Hotspot breakdown */}
                 <div className="lg:col-span-1 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
-                  <div className="rounded-xl transition-shadow bg-white border border-slate-200 shadow-sm p-6 space-y-4 h-full flex flex-col min-h-0">
+                  <div className="rounded-md transition-shadow bg-white border border-slate-200 p-6 space-y-4 h-full flex flex-col min-h-0">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <h2 className="font-semibold text-gray-900 text-xl flex items-center gap-2">
@@ -233,7 +233,7 @@ const SaaSDashboard = () => {
 
                     <div className="space-y-3 flex-1 overflow-y-auto pr-1 min-h-0">
                       {sectionErrors.hotspots ? (
-                        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+                        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
                           <p>Hotspots could not be loaded. This does not mean there are none.</p>
                           <button type="button" onClick={() => loadSnapshot(true)} className="mt-2 min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
                             Try again

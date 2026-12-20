@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import L from 'leaflet';
-import 'leaflet.heat';
-import 'leaflet.markercluster';
+import L from '../../utils/geo/leafletSetup.js';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Map, Eye, EyeOff, RotateCcw, Maximize, Minimize, Navigation } from 'lucide-react';
 import { toast } from 'react-hot-toast';
@@ -56,6 +54,7 @@ const LeafletMapInner = ({
 }) => {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const [mapReady, setMapReady] = useState(false);
   const zoomControlRef = useRef(null);
   const layerRefs = useRef({
     heat: null,
@@ -64,9 +63,18 @@ const LeafletMapInner = ({
     userLocationMarker: null,
   });
 
-  // Init map once
+  // Init map once. The heat and cluster plugins read a global L, so
+  // they load dynamically here, after leafletSetup has set it. Static
+  // imports get hoisted into shared chunks that run too early and
+  // throw "L is not defined", crashing every map page.
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    let cancelled = false;
+    let cleanup = null;
+
+    (async () => {
+      await Promise.all([import('leaflet.heat'), import('leaflet.markercluster')]);
+      if (cancelled || !containerRef.current || mapRef.current) return;
 
     const map = L.map(containerRef.current, {
       center: center || PAKISTAN_CENTER,
@@ -122,8 +130,9 @@ const LeafletMapInner = ({
       }
     });
     resizeObserver.observe(containerRef.current);
+    setMapReady(true);
 
-    return () => {
+    cleanup = () => {
       containerEl.removeEventListener('focusin', enableScrollZoom);
       containerEl.removeEventListener('mouseleave', disableScrollZoom);
       containerEl.removeEventListener('focusout', disableScrollZoom);
@@ -133,6 +142,12 @@ const LeafletMapInner = ({
         mapRef.current.remove();
         mapRef.current = null;
       }
+    };
+    })();
+
+    return () => {
+      cancelled = true;
+      cleanup?.();
     };
     // `center`/`zoom` are intentionally init-only here: layer effects below
     // react to prop changes via setView. Re-running this effect would destroy
@@ -166,7 +181,7 @@ const LeafletMapInner = ({
       heatLayer.addTo(map);
       layerRefs.current.heat = heatLayer;
     }
-  }, [heatmapData, layers.heat]);
+  }, [heatmapData, layers.heat, mapReady]);
 
   // Hotspot rendering (Polygons from API OR Circles from DBSCAN)
   useEffect(() => {
@@ -272,7 +287,7 @@ const LeafletMapInner = ({
 
       layerRefs.current.hotspotLayers = newLayers;
     }
-  }, [hotspotsData, layers.hotspots, focus, selectedHotspotKey]);
+  }, [hotspotsData, layers.hotspots, focus, selectedHotspotKey, mapReady]);
 
   // Report markers, clustered so nearby reports collapse into one
   // numbered circle (the count of reports inside, explained in the
@@ -360,7 +375,7 @@ const LeafletMapInner = ({
       clusterGroup.addTo(map);
       layerRefs.current.reportCluster = clusterGroup;
     }
-  }, [reportsData, layers.reports, focus]);
+  }, [reportsData, layers.reports, focus, mapReady]);
 
   // User location marker
   useEffect(() => {
@@ -384,7 +399,7 @@ const LeafletMapInner = ({
       marker.addTo(map);
       layerRefs.current.userLocationMarker = marker;
     }
-  }, [userLocation?.lat, userLocation?.lng, userLocation?.cityName, userLocation?.accuracy]);
+  }, [userLocation?.lat, userLocation?.lng, userLocation?.cityName, userLocation?.accuracy, mapReady]);
 
   // Update the view when center/zoom changes or reset is triggered
   useEffect(() => {
@@ -403,7 +418,7 @@ const LeafletMapInner = ({
         map.setView(center, zoom);
       }
     }
-  }, [center, zoom, resetTrigger]);
+  }, [center, zoom, resetTrigger, mapReady]);
 
   // Handle fullscreen map resize. In fullscreen there is no page
   // behind the map to trap, so scroll zoom stays on.
@@ -440,7 +455,7 @@ const SeverityLegend = () => (
       <span key={level} className="flex items-center gap-1.5">
         <span
           aria-hidden="true"
-          className="w-4.5 h-4.5 rounded-full border border-white shadow-sm flex items-center justify-center text-[11px] font-bold"
+          className="w-4.5 h-4.5 rounded-full border border-white flex items-center justify-center text-[11px] font-bold"
           style={{ background: color, color: textColor, width: 18, height: 18 }}
         >
           {level}
@@ -451,7 +466,7 @@ const SeverityLegend = () => (
     <span className="flex items-center gap-1.5">
       <span
         aria-hidden="true"
-        className="rounded-full border-2 border-white shadow-sm flex items-center justify-center text-[11px] font-extrabold bg-slate-700 text-white"
+        className="rounded-full border-2 border-white flex items-center justify-center text-[11px] font-semibold bg-slate-700 text-white"
         style={{ width: 22, height: 22 }}
       >
         12
@@ -781,7 +796,7 @@ const MapSection = ({
         {!scrollZoomOn && !isFullscreen && (
           <p
             aria-hidden="true"
-            className="absolute bottom-3 left-3 z-[500] pointer-events-none rounded-full bg-white/90 border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm"
+            className="absolute bottom-3 left-3 z-[500] pointer-events-none rounded-full bg-white/90 border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-slate-600"
           >
             Click the map to zoom with your scroll wheel
           </p>

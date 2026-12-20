@@ -8,9 +8,9 @@ const UnauthorizedPage = () => {
   const attemptedUrl = location.state?.from || '/admin';
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
         {/* Icon */}
-        <div className="w-20 h-20 bg-red-100 rounded-xl flex items-center justify-center mx-auto mb-6">
+        <div className="w-20 h-20 bg-red-100 rounded-md flex items-center justify-center mx-auto mb-6">
           <ShieldX className="w-10 h-10 text-red-600" />
         </div>
         {/* Heading */}
@@ -27,7 +27,7 @@ const UnauthorizedPage = () => {
         </p>
         {/* User info */}
         {user && (
-          <div className="bg-slate-50 p-4 rounded-xl mb-6 text-left space-y-1">
+          <div className="bg-slate-50 p-4 rounded-md mb-6 text-left space-y-1">
             <p className="text-sm text-slate-600">
               <span className="font-semibold text-slate-800">
                 Logged in as:
@@ -52,7 +52,7 @@ const UnauthorizedPage = () => {
         <div className="space-y-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-full py-3 px-4 bg-orange-700 hover:bg-orange-800 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 bg-orange-700 hover:bg-orange-800 text-white font-semibold rounded-md transition-colors flex items-center justify-center gap-2"
           >
             <Home className="w-4 h-4" />
             Go to Dashboard
@@ -63,7 +63,7 @@ const UnauthorizedPage = () => {
                 ? navigate(-1)
                 : navigate('/dashboard')
             }
-            className="w-full py-3 px-4 text-slate-600 font-semibold hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-200"
+            className="w-full py-3 px-4 text-slate-600 font-semibold hover:bg-slate-50 rounded-md transition-colors flex items-center justify-center gap-2 border border-slate-200"
           >
             <ArrowLeft className="w-4 h-4" />
             Go Back
@@ -79,7 +79,7 @@ const UnauthorizedPage = () => {
               onClick={() =>
                 navigate('/login', { state: { from: attemptedUrl } })
               }
-              className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition-colors"
+              className="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-md transition-colors"
             >
               Log In
             </button>

@@ -168,7 +168,7 @@ export default function Analytics() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <BarChart3 className="w-6 h-6 text-green-700" />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Analytics</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Analytics</h1>
           </div>
           <p className="text-sm text-slate-500">
             Aggregated report and moderation data
@@ -178,7 +178,7 @@ export default function Analytics() {
         <button
           onClick={loadAnalytics}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
           <span>Refresh Metrics</span>
@@ -295,27 +295,27 @@ export default function Analytics() {
           ) : (
           <>
           <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
-            <div className="p-3 sm:p-3.5 rounded-xl bg-amber-50 border border-amber-100 text-center">
+            <div className="p-3 sm:p-3.5 rounded-md bg-amber-50 border border-amber-100 text-center">
               <p className="text-xl font-bold text-amber-700">{showValue(stats.pendingReports)}</p>
-              <p className="text-xs font-semibold text-amber-800 uppercase tracking-wider mt-0.5">
+              <p className="text-xs font-semibold text-amber-800 mt-0.5">
                 Pending
               </p>
             </div>
-            <div className="p-3 sm:p-3.5 rounded-xl bg-green-50 border border-green-100 text-center">
+            <div className="p-3 sm:p-3.5 rounded-md bg-green-50 border border-green-100 text-center">
               <p className="text-xl font-bold text-green-700">{showValue(stats.approvedReports)}</p>
-              <p className="text-xs font-semibold text-green-800 uppercase tracking-wider mt-0.5">
+              <p className="text-xs font-semibold text-green-800 mt-0.5">
                 Verified
               </p>
             </div>
-            <div className="p-3 sm:p-3.5 rounded-xl bg-red-50 border border-red-100 text-center">
+            <div className="p-3 sm:p-3.5 rounded-md bg-red-50 border border-red-100 text-center">
               <p className="text-xl font-bold text-red-700">{showValue(stats.rejectedReports)}</p>
-              <p className="text-xs font-semibold text-red-800 uppercase tracking-wider mt-0.5">
+              <p className="text-xs font-semibold text-red-800 mt-0.5">
                 Rejected
               </p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-2">
+          <div className="p-4 rounded-md bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-2">
             <div className="flex items-center justify-between">
               <span>Verified share of {statsBasis === 'sample' ? 'sampled reports' : 'all reports'} ({stats.approvedReports ?? 0} of {stats.totalReports ?? 0}):</span>
               <span className="font-bold text-slate-900">
@@ -364,7 +364,7 @@ export default function Analytics() {
             {topAreas.map(({ area, city, count, rank }) => (
               <div
                 key={`${area}-${city}`}
-                className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 transition-colors shadow-2xs"
+                className="flex items-center justify-between p-3.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">

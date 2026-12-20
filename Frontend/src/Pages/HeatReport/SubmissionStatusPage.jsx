@@ -13,7 +13,7 @@ const SubmissionStatusPage = () => {
   if (!state) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-        <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+        <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
           <div className="w-16 h-16 bg-slate-100 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-8 h-8" />
           </div>
@@ -28,13 +28,13 @@ const SubmissionStatusPage = () => {
           <div className="space-y-3">
             <button
               onClick={() => navigate('/report')}
-              className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-xl transition-colors"
+              className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-md transition-colors"
             >
               Submit a Report
             </button>
             <button
               onClick={() => navigate('/my-reports')}
-              className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition-colors border border-slate-200"
+              className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-md transition-colors border border-slate-200"
             >
               <Home className="w-4 h-4 inline mr-2" /> My Reports
             </button>
@@ -57,7 +57,7 @@ const SubmissionStatusPage = () => {
   };
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
         {state.status === 'valid' ? (
           <div className="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-8 h-8" />
@@ -81,7 +81,7 @@ const SubmissionStatusPage = () => {
               ? 'Your submission was flagged for manual review before it appears on public maps.'
               : 'Your heat vulnerability report has been received.'}
         </p>
-        <div className="bg-slate-50 p-4 rounded-xl text-left mb-8 space-y-3">
+        <div className="bg-slate-50 p-4 rounded-md text-left mb-8 space-y-3">
           <div className="flex justify-between items-center pb-3 border-b border-slate-200">
             <span className="text-sm text-slate-500">Submission ID</span>
             <span className="font-mono text-sm font-semibold text-slate-900 flex items-center gap-2">
@@ -117,13 +117,13 @@ const SubmissionStatusPage = () => {
         <div className="space-y-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
+            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-md transition-colors flex items-center justify-center gap-2"
           >
             <Map className="w-4 h-4" /> View Map Dashboard
           </button>
           <button
             onClick={() => navigate('/my-reports')}
-            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-200"
+            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-md transition-colors flex items-center justify-center gap-2 border border-slate-200"
           >
             <Home className="w-4 h-4" /> View My Reports
           </button>

@@ -99,7 +99,7 @@ pb-20 on mobile (safe zone above mobile browser chrome)
 fixed inset-y-0 right-0 z-40 w-80 max-w-[85vw]
 bg-white
 border-l border-slate-200
-overflow-y-auto shadow-xl
+overflow-y-auto shadow-sm
 duration-300 ease-in-out outline-none
 lg:static lg:shadow-none
 ${isPanelOpen ? 'translate-x-0 visible' : 'translate-x-full invisible lg:hidden'}`}

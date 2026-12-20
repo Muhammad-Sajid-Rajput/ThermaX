@@ -26,7 +26,7 @@ const AdminPanel = ({
   return (
     <div
       className={`
-bg-white rounded-xl border border-slate-200 shadow-sm
+bg-white rounded-md border border-slate-200
 overflow-hidden
 ${className}`}
     >

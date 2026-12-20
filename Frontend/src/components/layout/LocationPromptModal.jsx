@@ -173,7 +173,7 @@ export default function LocationPromptModal() {
       }
     >
       <div className="flex flex-col items-center text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-green-100 text-green-700">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-md bg-green-100 text-green-700">
           <Navigation className="h-7 w-7" aria-hidden="true" />
         </div>
         <p className="text-sm leading-relaxed text-slate-600">
@@ -184,7 +184,7 @@ export default function LocationPromptModal() {
 
       {/* Browser blocked help: plain steps for this device only */}
       {status === 'denied' && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-left text-sm text-amber-950">
+        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3.5 text-left text-sm text-amber-950">
           <p className="flex items-center gap-1.5 font-semibold">
             <SlidersHorizontal
               className="h-4 w-4 shrink-0 text-amber-700"
@@ -202,7 +202,7 @@ export default function LocationPromptModal() {
 
       {/* Device location turned off help */}
       {(status === 'unavailable' || status === 'unsupported') && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-left text-sm text-amber-950">
+        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3.5 text-left text-sm text-amber-950">
           <p className="font-semibold">Device location is turned off</p>
           <p className="mt-1.5 leading-relaxed text-amber-900">
             {error ||

@@ -410,7 +410,7 @@ function ReportManagement() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <FileText className="w-6 h-6 text-green-700" />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Reports</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Reports</h1>
           </div>
           <p className="text-sm text-slate-500">
             Verification and flagging run automatically. Manual actions appear only on
@@ -426,7 +426,7 @@ function ReportManagement() {
               refreshStats();
             }}
             disabled={loading}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             title="Refresh reports"
             aria-label="Refresh reports"
           >
@@ -435,7 +435,7 @@ function ReportManagement() {
           <button
             onClick={handleExportCSV}
             disabled={loadError || loading}
-            className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
@@ -459,7 +459,7 @@ function ReportManagement() {
       )}
 
       {/* Filters & Bulk Controls: controls fill the card width */}
-      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-md border border-slate-200">
         <div className="grid w-full flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(180px,auto)_minmax(150px,auto)_minmax(170px,auto)]">
           <div className="flex flex-col gap-1">
             <label htmlFor="report-search" className="text-xs font-semibold text-slate-600">
@@ -583,7 +583,7 @@ function ReportManagement() {
       )}
 
       {/* Reports Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-md border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left">
             <caption className="sr-only">
@@ -599,7 +599,7 @@ function ReportManagement() {
               <col className="w-40" />
             </colgroup>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold">
                 <th scope="col" className="py-3 px-4">
                   <input
                     type="checkbox"
@@ -848,15 +848,15 @@ function ReportManagement() {
           }
         >
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div className="flex items-center justify-between p-3 rounded-md bg-slate-50 border border-slate-100">
               <div>
-                <span className="text-xs text-slate-500 uppercase font-semibold">Severity</span>
+                <span className="text-xs text-slate-500 font-semibold">Severity</span>
                 <div className="mt-1 font-bold text-red-600 text-sm">
                   {severityLabel(showDetailModal.severity) || 'Severity not recorded'}
                 </div>
               </div>
               <div className="text-right">
-                <span className="text-xs text-slate-500 uppercase font-semibold">Status</span>
+                <span className="text-xs text-slate-500 font-semibold">Status</span>
                 <div className="mt-1">
                   <StatusBadge status={showDetailModal.status} size="sm" />
                 </div>
@@ -866,11 +866,11 @@ function ReportManagement() {
             {/* Photo Evidence if uploaded */}
             {showDetailModal.imageUrl && (
               <div>
-                <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <p className="text-xs font-bold text-slate-500 mb-1.5 flex items-center gap-1.5">
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span>Uploaded Evidence Photo</span>
                 </p>
-                <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-48 flex items-center justify-center">
+                <div className="rounded-md overflow-hidden border border-slate-200 bg-slate-100 h-48 flex items-center justify-center">
                   <img
                     src={showDetailModal.imageUrl}
                     alt="Heat evidence"
@@ -952,8 +952,8 @@ function ReportManagement() {
 
             {/* Description */}
             {showDetailModal.description && (
-              <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+              <div className="p-3 rounded-md bg-slate-50 border border-slate-100">
+                <p className="text-xs font-semibold text-slate-500 mb-1">
                   Observer Notes
                 </p>
                 <p className="break-words text-slate-700 leading-relaxed text-xs">
@@ -965,7 +965,7 @@ function ReportManagement() {
             {/* Likely Causes */}
             {Array.isArray(showDetailModal.causes) && showDetailModal.causes.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1.5 flex items-center gap-1">
+                <p className="text-xs font-semibold text-slate-500 mb-1.5 flex items-center gap-1">
                   <Tag className="w-3.5 h-3.5" />
                   <span>Identified Heat Factors</span>
                 </p>

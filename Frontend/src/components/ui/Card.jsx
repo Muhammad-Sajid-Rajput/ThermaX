@@ -11,7 +11,7 @@ const Card = React.forwardRef(
     return (
       <div
         ref={ref}
-        className={cn('rounded-xl shadow-sm', cardVariants[variant], className)}
+        className={cn('rounded-md', cardVariants[variant], className)}
         {...props}
       >
         {children}

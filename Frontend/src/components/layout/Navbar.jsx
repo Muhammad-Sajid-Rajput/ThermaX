@@ -108,9 +108,9 @@ const Navbar = () => {
           </NavLink>
           <NavLink
             to="/signup"
-            className={`inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-4 py-2 rounded-lg hover:bg-green-800 transition-colors shadow-sm ${FOCUS_RING}`}
+            className={`inline-flex min-h-11 items-center text-sm font-semibold text-white bg-green-700 px-4 py-2 rounded-lg hover:bg-green-800 transition-colors ${FOCUS_RING}`}
           >
-            Sign Up
+            Sign up
           </NavLink>
         </div>
       );
@@ -127,7 +127,7 @@ const Navbar = () => {
             aria-label={`Account menu for ${user?.name || 'your account'}`}
             className={`flex min-h-11 items-center gap-2 p-1 pl-1.5 pr-2 sm:pr-3 rounded-full hover:bg-slate-100 transition-colors border border-transparent ${FOCUS_RING}`}
           >
-            <span className="w-8 h-8 rounded-full bg-green-700 text-white flex items-center justify-center font-bold text-sm shadow-sm" aria-hidden="true">
+            <span className="w-8 h-8 rounded-full bg-green-700 text-white flex items-center justify-center font-bold text-sm" aria-hidden="true">
               {user?.name?.charAt(0)?.toUpperCase() ?? 'U'}
             </span>
             <span className="hidden sm:block text-left">
@@ -140,7 +140,7 @@ const Navbar = () => {
             <div
               role="menu"
               aria-label="Account"
-              className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50 animate-fade-in origin-top-right duration-200"
+              className="absolute right-0 mt-2 w-56 bg-white rounded-md shadow-sm border border-slate-200 py-2 z-50 animate-fade-in origin-top-right duration-200"
             >
               <div className="px-4 py-2 mb-2 border-b border-slate-100/50">
                 <p className="text-sm font-bold text-slate-900 truncate">
@@ -212,10 +212,10 @@ const Navbar = () => {
               aria-label="ThermaX home"
               className={`flex min-h-11 items-center gap-2.5 shrink-0 rounded-lg ${FOCUS_RING}`}
             >
-              <span className="w-8 h-8 rounded-xl bg-green-700 flex items-center justify-center shadow-sm" aria-hidden="true">
+              <span className="w-8 h-8 rounded-md bg-green-700 flex items-center justify-center" aria-hidden="true">
                 <Flame className="w-5 h-5 text-white" />
               </span>
-              <span className="text-xl font-bold text-slate-900 tracking-tight">
+              <span className="text-xl font-bold text-slate-900">
                 ThermaX
               </span>
             </NavLink>
@@ -248,7 +248,7 @@ const Navbar = () => {
                     }
                     className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${FOCUS_RING} ${
                       isNavItemActive(location.pathname, SUBMIT_REPORT_ITEM.href)
-                        ? 'text-white bg-green-700 shadow-sm'
+                        ? 'text-white bg-green-700'
                         : 'text-green-700 hover:text-white hover:bg-green-700 bg-green-50'
                     }`}
                   >
@@ -291,7 +291,7 @@ const Navbar = () => {
       {isMobileMenuOpen && (
         <div className="fixed inset-0 z-100 lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
+            className="fixed inset-0 bg-slate-900/40"
             onClick={() => setIsMobileMenuOpen(false)}
             aria-hidden="true"
           />
@@ -302,7 +302,7 @@ const Navbar = () => {
             aria-modal="true"
             aria-label="Navigation menu"
             tabIndex={-1}
-            className="fixed inset-y-0 right-0 w-70 max-w-[85vw] bg-white shadow-2xl flex flex-col border-l border-slate-200 outline-none"
+            className="fixed inset-y-0 right-0 w-70 max-w-[85vw] bg-white shadow-sm flex flex-col border-l border-slate-200 outline-none"
           >
             <div className="flex items-center justify-between p-4 border-b border-slate-100">
               <span className="font-bold text-lg text-slate-900">Menu</span>
@@ -343,7 +343,7 @@ const Navbar = () => {
                   }
                   className={`flex min-h-11 items-center gap-2 px-4 py-3 rounded-lg text-sm font-semibold transition-colors ${FOCUS_RING} ${
                     isNavItemActive(location.pathname, SUBMIT_REPORT_ITEM.href)
-                      ? 'text-white bg-green-700 shadow-sm'
+                      ? 'text-white bg-green-700'
                       : 'text-green-700 hover:text-white hover:bg-green-700 bg-green-50'
                   }`}
                 >
@@ -381,7 +381,7 @@ const Navbar = () => {
                   onClick={() => navigate('/signup')}
                   className={`w-full min-h-11 py-2.5 text-sm font-bold text-white bg-green-700 rounded-lg ${FOCUS_RING}`}
                 >
-                  Sign Up
+                  Sign up
                 </button>
               </div>
             ) : (

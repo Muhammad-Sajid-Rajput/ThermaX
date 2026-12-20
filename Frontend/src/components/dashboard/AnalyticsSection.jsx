@@ -27,7 +27,7 @@ const AXIS_TICK = { fontSize: 11, fill: '#475569' };
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-slate-900/95 text-white px-3 py-2 rounded-lg text-xs shadow-xl border border-slate-800">
+    <div className="bg-slate-900/95 text-white px-3 py-2 rounded-lg text-xs shadow-sm border border-slate-800">
       <p className="font-semibold text-slate-300 mb-0.5">{label}</p>
       {payload.map((p, i) => (
         <p key={i} style={{ color: p.color || '#34d399' }} className="font-bold">
@@ -237,7 +237,7 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '', 
       aria-busy={loading || undefined}
     >
       {/* Report Trend */}
-      <Card className="lg:col-span-1 shadow-2xs border-slate-200 page-break-avoid print:shadow-none print:border-slate-300">
+      <Card className="lg:col-span-1 border-slate-200 page-break-avoid print:shadow-none print:border-slate-300">
         <CardHeader className="pb-2 print:p-2.5 print:pb-1">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm print:text-xs font-semibold flex items-center gap-1.5 print:gap-1 text-slate-900">
@@ -257,7 +257,7 @@ const AnalyticsSection = ({ charts = {}, days, loading = false, className = '', 
       </Card>
 
       {/* Severity Breakdown */}
-      <Card className="lg:col-span-1 shadow-2xs border-slate-200 page-break-avoid print:shadow-none print:border-slate-300">
+      <Card className="lg:col-span-1 border-slate-200 page-break-avoid print:shadow-none print:border-slate-300">
         <CardHeader className="pb-2 print:p-2.5 print:pb-1">
           <div className="flex items-center justify-between">
             <CardTitle className="text-sm print:text-xs font-semibold flex items-center gap-1.5 print:gap-1 text-slate-900">

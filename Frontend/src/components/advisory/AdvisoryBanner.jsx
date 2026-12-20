@@ -100,7 +100,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
       role="status"
       aria-label="Heat advisory"
       dir={lang === 'ur' ? 'rtl' : 'ltr'}
-      className={`rounded-xl border p-4 shadow-sm ${styles.container}`}
+      className={`rounded-md border p-4 ${styles.container}`}
     >
       <div className="flex items-start gap-3">
         <TriangleAlert className={`w-5 h-5 mt-0.5 shrink-0 ${styles.icon}`} aria-hidden="true" />

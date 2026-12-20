@@ -329,7 +329,7 @@ function UserManagement() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Users className="w-6 h-6 text-green-700" />
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Users</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Users</h1>
           </div>
           <p className="text-sm text-slate-500">
             User accounts, access roles, and suspension controls
@@ -339,7 +339,7 @@ function UserManagement() {
         <button
           onClick={loadUsers}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold shadow-xs disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
           <span>Refresh Users</span>
@@ -355,7 +355,7 @@ function UserManagement() {
       </div>
 
       {/* Filters & Bulk Actions: controls fill the card width */}
-      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-md border border-slate-200">
         <div className="grid w-full flex-1 gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_minmax(160px,auto)_minmax(160px,auto)]">
           <div className="flex flex-col gap-1">
             <label htmlFor="user-search" className="text-xs font-semibold text-slate-600">
@@ -444,7 +444,7 @@ function UserManagement() {
       )}
 
       {/* Users Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-md border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left">
             <caption className="sr-only">
@@ -459,7 +459,7 @@ function UserManagement() {
               <col className="w-40" />
             </colgroup>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold uppercase tracking-wider">
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold">
                 <th scope="col" className="py-3 px-4">
                   <input
                     type="checkbox"
@@ -661,13 +661,13 @@ function UserManagement() {
           }
         >
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div className="flex items-center justify-between p-3 rounded-md bg-slate-50 border border-slate-100">
               <div>
-                <p className="text-xs text-slate-500 font-semibold uppercase">Role</p>
+                <p className="text-xs text-slate-500 font-semibold">Role</p>
                 <div className="mt-1">{getRoleBadge(showDetailModal.role)}</div>
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-500 font-semibold uppercase">Status</p>
+                <p className="text-xs text-slate-500 font-semibold">Status</p>
                 <div className="mt-1">
                   <StatusBadge
                     status={showDetailModal.status}
@@ -702,7 +702,7 @@ function UserManagement() {
 
             {/* Governance Actions */}
             <div className="pt-3 border-t border-slate-100 space-y-2">
-              <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              <p className="text-xs font-bold text-slate-700 mb-2">
                 Governance Controls
               </p>
 
@@ -739,7 +739,7 @@ function UserManagement() {
                 <button
                   onClick={() => requestUserStatusToggle(showDetailModal, true)}
                   disabled={actionInProgress}
-                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-lg bg-green-700 text-white font-semibold hover:bg-green-800 transition-colors shadow-xs disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-lg bg-green-700 text-white font-semibold hover:bg-green-800 transition-colors disabled:opacity-50"
                 >
                   <CheckCircle className="w-3.5 h-3.5" />
                   <span>Re-activate Account</span>

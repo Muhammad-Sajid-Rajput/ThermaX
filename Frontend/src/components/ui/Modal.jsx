@@ -52,7 +52,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${zClassName} flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs`}
+      className={`fixed inset-0 ${zClassName} flex items-center justify-center bg-slate-900/60 p-4`}
       onClick={(event) => {
         if (event.target === event.currentTarget) requestClose();
       }}
@@ -64,7 +64,7 @@ export default function Modal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className={`flex max-h-[calc(100dvh-2rem)] w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.md} flex-col rounded-xl border border-slate-200 bg-white shadow-2xl outline-none animate-fade-in duration-150`}
+        className={`flex max-h-[calc(100dvh-2rem)] w-full ${SIZE_CLASSES[size] || SIZE_CLASSES.md} flex-col rounded-md border border-slate-200 bg-white shadow-sm outline-none animate-fade-in duration-150`}
       >
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">

@@ -34,7 +34,7 @@ const SkeletonBlocks = ({
   if (variant === 'map') {
     return (
       <div className={`animate-pulse ${className}`} {...props}>
-        <div className="w-full h-[420px] bg-slate-200 rounded-xl" />
+        <div className="w-full h-[420px] bg-slate-200 rounded-md" />
       </div>
     );
   }

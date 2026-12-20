@@ -546,12 +546,12 @@ const AuthPage = () => {
           <Link
             to="/"
             aria-label="ThermaX home"
-            className="flex items-center gap-3 self-start rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="flex items-center gap-3 self-start rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
           >
-            <span className="w-12 h-12 bg-green-700 rounded-xl flex items-center justify-center">
+            <span className="w-12 h-12 bg-green-700 rounded-md flex items-center justify-center">
               <Flame className="w-7 h-7 text-white" aria-hidden="true" />
             </span>
-            <span className="text-2xl font-bold text-white tracking-tight">ThermaX</span>
+            <span className="text-2xl font-bold text-white">ThermaX</span>
           </Link>
 
           <div className="max-w-md">
@@ -568,7 +568,7 @@ const AuthPage = () => {
             {features.map((feature) => (
               <li
                 key={feature.title}
-                className="flex items-center gap-4 p-4 rounded-xl bg-slate-800 border border-slate-700"
+                className="flex items-center gap-4 p-4 rounded-md bg-slate-800 border border-slate-700"
               >
                 <span className="w-12 h-12 shrink-0 rounded-lg bg-slate-700 flex items-center justify-center">
                   <feature.icon className="w-6 h-6 text-green-400" aria-hidden="true" />
@@ -594,21 +594,21 @@ const AuthPage = () => {
             <span className="w-10 h-10 bg-green-700 rounded-lg flex items-center justify-center">
               <Flame className="w-5 h-5 text-white" aria-hidden="true" />
             </span>
-            <span className="text-xl font-bold text-slate-900 tracking-tight">ThermaX</span>
+            <span className="text-xl font-bold text-slate-900">ThermaX</span>
           </Link>
         </div>
 
         <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col justify-center px-6 py-8 sm:px-10">
           <div className="w-full max-w-md mx-auto">
-            {/* Login / Sign Up links, close to the form they switch */}
+            {/* Login / Sign up links, close to the form they switch */}
             <nav aria-label="Account" className="flex justify-center mb-6">
-              <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+              <div className="inline-flex p-1 bg-slate-100 rounded-md border border-slate-200">
                 <Link
                   to="/login"
                   aria-current={activeTab === 'login' && !showForgotView && !showOtpView ? 'page' : undefined}
                   onClick={(e) => { e.preventDefault(); handleTabChange('login'); }}
                   className={`flex min-h-11 items-center px-8 rounded-lg text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
-                    activeTab === 'login' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                    activeTab === 'login' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
                   Login
@@ -618,16 +618,16 @@ const AuthPage = () => {
                   aria-current={activeTab === 'signup' && !showForgotView && !showOtpView ? 'page' : undefined}
                   onClick={(e) => { e.preventDefault(); handleTabChange('signup'); }}
                   className={`flex min-h-11 items-center px-8 rounded-lg text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
-                    activeTab === 'signup' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-800'
+                    activeTab === 'signup' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-800'
                   }`}
                 >
-                  Sign Up
+                  Sign up
                 </Link>
               </div>
             </nav>
 
             <div className="text-center mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">
                 {heading}
               </h1>
               <p className="text-slate-600 text-sm font-medium">{subheading}</p>
@@ -638,7 +638,7 @@ const AuthPage = () => {
               !showOtpView &&
               !showForgotView &&
               activeTab === 'login' && (
-                <div role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center gap-3">
+                <div role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-md p-3 flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold text-amber-800">
                     {location.state.message}
@@ -647,14 +647,14 @@ const AuthPage = () => {
               )}
 
             {loginSuccessNotice && !showOtpView && !showForgotView && activeTab === 'login' && (
-              <div role="status" className="mb-4 bg-green-50 border border-green-200 rounded-xl p-3 flex items-center gap-3">
+              <div role="status" className="mb-4 bg-green-50 border border-green-200 rounded-md p-3 flex items-center gap-3">
                 <CheckCircle2 className="h-5 w-5 text-green-700 shrink-0" aria-hidden="true" />
                 <p className="text-sm font-semibold text-green-800">{loginSuccessNotice}</p>
               </div>
             )}
 
             {loginError && !showOtpView && !showForgotView && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-xl p-3">
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-md p-3">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold text-red-800">{loginError}</p>
@@ -673,7 +673,7 @@ const AuthPage = () => {
             )}
 
             {error && !loginError && !showOtpView && !showForgotView && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-xl p-3 flex flex-col gap-2">
+              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-md p-3 flex flex-col gap-2">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold text-red-800">{error}</p>
@@ -701,7 +701,7 @@ const AuthPage = () => {
           {showOtpView ? (
             <div className="space-y-4">
               <div className="text-center pb-1">
-                <div className="w-12 h-12 mx-auto mb-2 rounded-xl bg-green-50 text-green-700 flex items-center justify-center border border-green-100 shadow-sm">
+                <div className="mx-auto mb-2 w-fit text-green-700">
                   <KeyRound className="w-6 h-6" />
                 </div>
                 <p className="text-sm text-slate-600">
@@ -712,7 +712,7 @@ const AuthPage = () => {
               {otpNotice && (
                 <div
                   role={otpNotice.type === 'error' ? 'alert' : 'status'}
-                  className={`p-3 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
+                  className={`p-3 rounded-md border text-sm font-semibold flex items-center gap-2 ${
                   otpNotice.type === 'error'
                     ? 'bg-red-50 text-red-800 border-red-200'
                     : otpNotice.type === 'success'
@@ -809,14 +809,14 @@ const AuthPage = () => {
                   className="inline-flex min-h-11 items-center px-2 rounded-lg text-slate-600 hover:text-slate-800 font-semibold gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
-                  Back to {activeTab === 'signup' ? 'Sign Up' : 'Login'}
+                  Back to {activeTab === 'signup' ? 'Sign up' : 'Login'}
                 </button>
               </div>
             </div>
           ) : showForgotView ? (
             <div className="space-y-4">
               <div className="text-center pb-1">
-                <div className="w-12 h-12 mx-auto mb-2 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shadow-sm">
+                <div className="mx-auto mb-2 w-fit text-amber-700">
                   <KeyRound className="w-6 h-6" />
                 </div>
                 <p className="text-sm text-slate-600">
@@ -827,7 +827,7 @@ const AuthPage = () => {
               {forgotNotice && (
                 <div
                   role={forgotNotice.type === 'error' ? 'alert' : 'status'}
-                  className={`p-3 rounded-xl border text-sm font-semibold flex items-center gap-2 ${
+                  className={`p-3 rounded-md border text-sm font-semibold flex items-center gap-2 ${
                     forgotNotice.type === 'error'
                       ? 'bg-red-50 text-red-800 border-red-200'
                       : forgotNotice.type === 'success'

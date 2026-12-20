@@ -64,7 +64,7 @@ export const ContextPanel = () => {
   return (
     <div className="bg-white h-full flex flex-col">
       <div className="flex items-center justify-between p-6 border-b border-slate-100 shrink-0">
-        <h2 className="text-base font-bold text-slate-900 tracking-tight">
+        <h2 className="text-base font-bold text-slate-900">
           Location Context
         </h2>
         <button
@@ -131,13 +131,13 @@ export const ContextPanel = () => {
             )}
 
             {weather?.alerts?.extremeHeat && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
                 {weather.alerts.message}
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
+              <div className="bg-slate-50 border border-slate-100 p-4 rounded-md flex flex-col gap-1 transition-colors hover:bg-slate-100">
                 <div className="flex items-center gap-1.5 text-sm text-slate-500 font-medium">
                   <Thermometer className="w-4 h-4 text-orange-500" /> Temp
                 </div>
@@ -145,7 +145,7 @@ export const ContextPanel = () => {
                   {temperature === 'N/A' ? 'N/A' : `${temperature}°C`}
                 </div>
               </div>
-              <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl flex flex-col gap-1 transition-colors hover:bg-slate-100">
+              <div className="bg-slate-50 border border-slate-100 p-4 rounded-md flex flex-col gap-1 transition-colors hover:bg-slate-100">
                 <div className="flex items-center gap-1.5 text-sm text-slate-500 font-medium">
                   <Droplets className="w-4 h-4 text-green-500" /> Humidity
                 </div>
@@ -154,7 +154,7 @@ export const ContextPanel = () => {
                 </div>
               </div>
               {heatIndex != null && (
-                <div className="bg-orange-50 border border-orange-100 p-4 rounded-xl flex flex-col gap-1">
+                <div className="bg-orange-50 border border-orange-100 p-4 rounded-md flex flex-col gap-1">
                   <div className="flex items-center gap-1.5 text-sm text-orange-700 font-medium">
                     <Thermometer className="w-4 h-4" /> Heat index
                   </div>
@@ -164,7 +164,7 @@ export const ContextPanel = () => {
                 </div>
               )}
               {uv != null && (
-                <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex flex-col gap-1">
+                <div className="bg-amber-50 border border-amber-100 p-4 rounded-md flex flex-col gap-1">
                   <div className="flex items-center gap-1.5 text-sm text-amber-700 font-medium">
                     <Sun className="w-4 h-4" /> UV
                   </div>
@@ -190,7 +190,7 @@ export const ContextPanel = () => {
             )}
 
             <div className="pt-6 border-t border-slate-100 space-y-4">
-              <h5 className="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <h5 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <Clock className="w-4 h-4 text-slate-500" /> Conditions
               </h5>
               <div className="space-y-3">
@@ -225,11 +225,11 @@ export const ContextPanel = () => {
               <>
                 <h4 className="font-semibold text-slate-900">{weather.location}</h4>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
+                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-md">
                     <p className="text-sm text-slate-500">Temperature</p>
                     <p className="text-2xl font-bold">{weather.temperature}°C</p>
                   </div>
-                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
+                  <div className="bg-slate-50 border border-slate-100 p-4 rounded-md">
                     <p className="text-sm text-slate-500">Humidity</p>
                     <p className="text-2xl font-bold">{weather.humidity}%</p>
                   </div>

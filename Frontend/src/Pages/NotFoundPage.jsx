@@ -11,8 +11,8 @@ const NotFoundPage = () => {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
-        <p className="text-sm font-bold uppercase tracking-wider text-green-700 mb-2">
+      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
+        <p className="text-sm font-bold text-green-700 mb-2">
           404
         </p>
         <h1 className="text-2xl font-bold text-slate-900 mb-2">

@@ -32,7 +32,7 @@ export default function LiveWeatherCard({ className = '' }) {
 
   return (
     <div
-      className={`rounded-xl border border-slate-200 bg-white shadow-sm ${
+      className={`rounded-md border border-slate-200 bg-white ${
         locationError && !hasCoords ? 'p-3' : 'p-4'
       } ${className}`}
       role="region"
@@ -40,7 +40,7 @@ export default function LiveWeatherCard({ className = '' }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold text-slate-500">
             Conditions right now
           </p>
           <h2 className="text-base font-bold text-slate-900 mt-0.5">

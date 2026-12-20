@@ -9,37 +9,12 @@ import {
   Thermometer,
 } from 'lucide-react';
 
-// Subtext uses a dark slate on every tone so it stays readable on the
-// tinted card backgrounds (the old coloured-on-tint text was too faint).
+// Plain white cards. Only the number keeps a heat colour.
 const TONE_CONFIG = {
-  neutral: {
-    bg: 'bg-slate-50',
-    border: 'border-slate-200',
-    icon: 'bg-slate-100 text-slate-600',
-    value: 'text-slate-900',
-    label: 'text-slate-700',
-  },
-  warm: {
-    bg: 'bg-orange-50',
-    border: 'border-orange-200',
-    icon: 'bg-orange-100 text-orange-700',
-    value: 'text-orange-950',
-    label: 'text-orange-900',
-  },
-  hot: {
-    bg: 'bg-red-50',
-    border: 'border-red-200',
-    icon: 'bg-red-100 text-red-700',
-    value: 'text-red-950',
-    label: 'text-red-900',
-  },
-  cool: {
-    bg: 'bg-green-50',
-    border: 'border-green-200',
-    icon: 'bg-green-100 text-green-800',
-    value: 'text-green-950',
-    label: 'text-green-900',
-  },
+  neutral: { value: 'text-slate-900' },
+  warm: { value: 'text-orange-900' },
+  hot: { value: 'text-red-900' },
+  cool: { value: 'text-green-900' },
 };
 
 // Icons follow the KPI label, not the card position, so reordered or
@@ -61,7 +36,7 @@ const KpiCards = ({ kpis = [] }) => {
   // shows skeletons while data loads. Never invent placeholder values.
   if (!kpis.length) {
     return (
-      <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-600">
+      <div className="col-span-full rounded-md border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-600">
         No summary figures are available yet.
       </div>
     );
@@ -82,18 +57,18 @@ const KpiCards = ({ kpis = [] }) => {
         return (
           <div
             key={kpi.label}
-            className={`relative overflow-hidden rounded-xl border p-5 shadow-sm ${config.bg} ${config.border}`}
+            className="rounded-md border border-slate-200 bg-white p-4"
           >
             <div className="flex items-start justify-between gap-2 mb-3">
-              <p className={`min-w-0 text-xs font-semibold uppercase tracking-wider leading-snug break-words ${config.label}`}>
+              <p className="min-w-0 text-sm font-medium text-slate-600 leading-snug break-words">
                 {kpi.label}
               </p>
-              <div className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center ${config.icon}`}>
+              <div className="shrink-0 text-slate-500">
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
             </div>
             <div
-              className={`text-3xl font-bold tracking-tight mb-1 truncate ${config.value}`}
+              className={`text-2xl font-semibold mb-1 truncate ${config.value}`}
               title={kpi.value != null ? String(kpi.value) : undefined}
             >
               {kpi.value ?? 'Not recorded'}

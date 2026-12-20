@@ -13,7 +13,7 @@ export default function UploadProgress({ progress, error }) {
     return (
       <div
         role="alert"
-        className="mt-3 rounded-xl border border-red-200 bg-red-50 p-4 flex items-start gap-3"
+        className="mt-3 rounded-md border border-red-200 bg-red-50 p-4 flex items-start gap-3"
       >
         <AlertTriangle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
         <div className="text-sm">
