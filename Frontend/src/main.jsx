@@ -11,14 +11,19 @@ import ErrorBoundary from './components/ui/ErrorBoundary.jsx';
 import UserLocationInit from './components/layout/UserLocationInit.jsx';
 import './index.css';
 import {
+  installBlankRootWatchdog,
   installChunkRecoveryListeners,
   scheduleChunkGuardClear,
+  stripFreshParam,
 } from './utils/chunkRecovery.js';
 
 // A deploy replaces hashed lazy-route chunks; a tab holding the old
-// index.html then fails its dynamic import. Reload once for fresh
-// hashes instead of landing on the error boundary.
+// index.html then fails its dynamic import. Navigate to a
+// cache-busting URL for fresh hashes instead of landing on the error
+// boundary or a blank page, then clean the parameter back off.
+stripFreshParam();
 installChunkRecoveryListeners();
+installBlankRootWatchdog();
 scheduleChunkGuardClear();
 
 const queryClient = new QueryClient({

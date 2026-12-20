@@ -18,7 +18,12 @@ afterEach(() => {
 function mockReload(pathname = '/reports') {
   const reload = vi.fn();
   Object.defineProperty(window, 'location', {
-    value: { pathname, reload },
+    value: {
+      pathname,
+      href: `https://therma-x.vercel.app${pathname}`,
+      replace: reload,
+      reload,
+    },
     configurable: true,
   });
   return reload;
@@ -68,16 +73,17 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
     expect(reload).toHaveBeenCalledTimes(1);
+    expect(reload.mock.calls[0][0]).toContain('_fresh=');
     expect(screen.getByRole('status')).toHaveTextContent(/updated/i);
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
   });
 
-  it('shows the card when the chunk still fails after the guarded reload', () => {
+  it('shows the card when the chunk still fails after all attempts', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const reload = mockReload();
     window.sessionStorage.setItem(
       'thermax:chunk-reload:/reports',
-      String(Date.now())
+      JSON.stringify({ count: 3, firstAt: Date.now() })
     );
     render(
       <ErrorBoundary>

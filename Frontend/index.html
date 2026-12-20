@@ -12,6 +12,50 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Stale chunk recovery that runs even if the entry chunk fails:
+      // during a deploy the hashed entry file can 404 or return HTML,
+      // leaving a blank page with no app code to recover. If an asset
+      // fails to load, or the root is still empty after 8 seconds,
+      // navigate once or twice to a cache-busting URL for fresh hashes.
+      (function () {
+        var KEY = 'thermax:chunk-reload:' + location.pathname;
+        function freshNavigate() {
+          try {
+            var now = Date.now();
+            var raw = sessionStorage.getItem(KEY);
+            var rec = raw ? JSON.parse(raw) : null;
+            if (typeof rec === 'number') rec = { count: 1, firstAt: rec };
+            if (!rec || now - rec.firstAt >= 30000) {
+              rec = { count: 0, firstAt: now };
+            }
+            if (rec.count >= 3) return;
+            rec.count += 1;
+            sessionStorage.setItem(KEY, JSON.stringify(rec));
+          } catch (e) {
+            // Storage blocked: still try the fresh navigation.
+          }
+          var url = new URL(location.href);
+          url.searchParams.set('_fresh', String(Date.now()));
+          location.replace(url.toString());
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            var t = event.target;
+            var src = t && (t.src || t.href);
+            if (src && src.indexOf('/assets/') !== -1) freshNavigate();
+          },
+          true
+        );
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && !root.childElementCount && !root.textContent.trim()) {
+            freshNavigate();
+          }
+        }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
