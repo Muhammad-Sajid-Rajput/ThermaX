@@ -59,6 +59,7 @@ vi.mock('../../stores/userLocationStore', () => {
 });
 
 import HeatReport from './HeatReportPage.jsx';
+import { toast } from 'react-hot-toast';
 
 function fillValidLocation() {
   fireEvent.change(screen.getByLabelText(/Latitude/), {
@@ -92,6 +93,7 @@ describe('HeatReport form validation', () => {
     render(<HeatReport />);
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 
+    expect(toast.error).toHaveBeenCalledWith('Enter a latitude.');
     const summary = screen.getByRole('alert');
     expect(summary.textContent).toContain('Enter a latitude.');
     expect(summary.textContent).not.toContain('• Enter');
@@ -139,6 +141,19 @@ describe('HeatReport form validation', () => {
   });
 });
 
+describe('HeatReport civic layout', () => {
+  it('keeps heading, step indicator and all step labels', () => {
+    render(<HeatReport />);
+    expect(screen.getByRole('heading', { name: 'Submit Heat Report' })).toBeTruthy();
+    expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    for (const [n, label] of ['Location', 'Severity', 'Evidence', 'Review'].entries()) {
+      expect(screen.getByRole('button', { name: `Step ${n + 1}: ${label}` })).toBeTruthy();
+    }
+    expect(screen.getByRole('button', { name: /Use My Location/ })).toBeTruthy();
+    expect(screen.getByLabelText(/Observation Time/)).toBeTruthy();
+  });
+});
+
 describe('HeatReport review and submit', () => {
   it('shows severity vocabulary, category, observed time and Edit buttons', async () => {
     mocks.weather = {
@@ -181,6 +196,17 @@ describe('HeatReport review and submit', () => {
     await goToReview();
     fireEvent.click(screen.getByRole('button', { name: /Submit Report/ }));
 
+    await waitFor(() => expect(mocks.submitHeatReport).toHaveBeenCalled());
+    const payload = mocks.submitHeatReport.mock.calls[0][0];
+    expect(payload).toMatchObject({
+      latitude: 24.8607,
+      longitude: 67.0011,
+      severity: '3',
+      causes: [],
+      description: '',
+      temperature: 40,
+    });
+    expect(typeof payload.observedAt).toBe('string');
     const stay = await screen.findByRole('button', { name: 'Stay Here' });
     expect(screen.getByRole('button', { name: 'Go to My Reports' })).toBeTruthy();
     expect(mocks.navigate).not.toHaveBeenCalled();
