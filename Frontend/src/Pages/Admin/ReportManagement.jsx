@@ -1,7 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { KPICard, StatusBadge, PanelError } from '../../components/admin';
-import { parseSeverityLevel, severityLabel, humaniseCategory } from '../../utils/reportLabels.js';
+import { StatusBadge, PanelError } from '../../components/admin';
+import {
+  parseSeverityLevel,
+  severityLabel,
+  humaniseCategory,
+  isSyntheticReport,
+  SYNTHETIC_LABEL,
+} from '../../utils/reportLabels.js';
 import { toast } from 'react-hot-toast';
 import {
   FileText,
@@ -24,6 +30,12 @@ import { fetchReports, fetchReportStats, updateModerationStatus } from '../../se
 import { formatAdminDate, formatAdminDateTime } from '../../utils/formatDate.js';
 import { csvCell } from '../../utils/csv';
 import Modal, { ConfirmDialog } from '../../components/ui/Modal';
+
+const FOCUS_RING =
+  '${FOCUS_RING} focus-visible:ring-offset-2';
+
+const FIELD_CLASS =
+  'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700';
 
 function ReportManagement() {
   const location = useLocation();
@@ -406,15 +418,13 @@ function ReportManagement() {
         {loading ? 'Loading reports.' : loadError ? 'Reports could not load.' : 'Reports loaded.'}
       </p>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 border-b-2 border-green-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <FileText className="w-6 h-6 text-green-700" />
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Reports</h1>
-          </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-xs font-bold uppercase tracking-widest text-green-800">Administration</p>
+          <h1 className="mt-1 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Reports</h1>
+          <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
             Verification and flagging run automatically. Manual actions appear only on
-            flagged outliers
+            flagged outliers.
           </p>
         </div>
 
@@ -426,7 +436,7 @@ function ReportManagement() {
               refreshStats();
             }}
             disabled={loading}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className={`inline-flex min-h-11 min-w-11 items-center justify-center bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors ${FOCUS_RING}`}
             title="Refresh reports"
             aria-label="Refresh reports"
           >
@@ -435,7 +445,7 @@ function ReportManagement() {
           <button
             onClick={handleExportCSV}
             disabled={loadError || loading}
-            className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className={`inline-flex min-h-11 items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:bg-slate-200 disabled:text-slate-700 disabled:cursor-not-allowed ${FOCUS_RING}`}
           >
             <Download className="w-3.5 h-3.5 text-slate-500" />
             <span>Export CSV</span>
@@ -444,25 +454,39 @@ function ReportManagement() {
       </div>
 
       {/* Real Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-4">
-        <KPICard title="Total Submissions" value={showStat(stats?.total)} icon={FileText} color="blue" />
-        <KPICard title="Pending Review" value={showStat(stats?.pending)} icon={Clock} color="orange" />
-        <KPICard title="Verified" value={showStat(stats?.validated)} icon={CheckCircle} color="green" />
-        <KPICard title="Flagged" value={showStat(stats?.flagged)} icon={Flag} color="orange" />
-        <KPICard title="Rejected" value={showStat(stats?.rejected)} icon={XCircle} color="red" />
+      <div
+        className="grid grid-cols-2 gap-px border border-slate-300 bg-slate-300 sm:grid-cols-3 xl:grid-cols-5"
+        role="group"
+        aria-label="Report totals"
+      >
+        {[
+          { title: 'Total Submissions', value: showStat(stats?.total), icon: FileText, iconClass: 'text-slate-700' },
+          { title: 'Pending Review', value: showStat(stats?.pending), icon: Clock, iconClass: 'text-amber-800' },
+          { title: 'Verified', value: showStat(stats?.validated), icon: CheckCircle, iconClass: 'text-green-800' },
+          { title: 'Flagged', value: showStat(stats?.flagged), icon: Flag, iconClass: 'text-amber-800' },
+          { title: 'Rejected', value: showStat(stats?.rejected), icon: XCircle, iconClass: 'text-red-700' },
+        ].map(({ title, value, icon: Icon, iconClass }) => (
+          <div key={title} className="bg-white p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <Icon className={`h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
+              {title}
+            </p>
+            <p className="mt-1 font-serif text-3xl font-bold text-slate-900">{value}</p>
+          </div>
+        ))}
       </div>
 
       {statsError && !loadError && (
-        <p className="text-xs text-slate-500">
+        <p className="text-sm text-slate-600">
           System totals could not load, so the counts above come from the reports loaded here (up to 1,000).
         </p>
       )}
 
       {/* Filters & Bulk Controls: controls fill the card width */}
-      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-md border border-slate-200">
+      <div className="flex flex-wrap items-end justify-between gap-4 border border-slate-300 bg-white p-4 sm:p-5">
         <div className="grid w-full flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_minmax(180px,auto)_minmax(150px,auto)_minmax(170px,auto)]">
           <div className="flex flex-col gap-1">
-            <label htmlFor="report-search" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="report-search" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Search reports
             </label>
             <div className="relative">
@@ -475,13 +499,13 @@ function ReportManagement() {
                 onChange={(e) =>
                   setFilters((prev) => ({ ...prev, search: e.target.value }))
                 }
-                className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 pl-9 pr-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700 transition-colors"
+                className={`${FIELD_CLASS} pl-9 pr-4 placeholder-slate-500`}
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="report-status-filter" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="report-status-filter" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Status
             </label>
             <select
@@ -490,7 +514,7 @@ function ReportManagement() {
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, status: e.target.value }))
               }
-              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`${FIELD_CLASS} font-medium text-slate-700`}
             >
               <option value="all">Active Queue (Pending, Verified &amp; Flagged)</option>
               <option value="pending">Pending Review Only</option>
@@ -501,7 +525,7 @@ function ReportManagement() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="report-severity-filter" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="report-severity-filter" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Severity
             </label>
             <select
@@ -510,7 +534,7 @@ function ReportManagement() {
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, severity: e.target.value }))
               }
-              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`${FIELD_CLASS} font-medium text-slate-700`}
             >
               <option value="all">All severities</option>
               {[1, 2, 3, 4, 5].map((level) => (
@@ -522,7 +546,7 @@ function ReportManagement() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="report-sort" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="report-sort" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Sort by
             </label>
             <select
@@ -531,7 +555,7 @@ function ReportManagement() {
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, sort: e.target.value }))
               }
-              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`${FIELD_CLASS} font-medium text-slate-700`}
             >
               <option value="newest">Newest first</option>
               <option value="oldest">Oldest first</option>
@@ -544,13 +568,13 @@ function ReportManagement() {
         {/* Bulk Actions (outlier-only): visible when flagged reports are selected */}
         {flaggedSelectedCount > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-sm font-medium text-slate-600">
               {flaggedSelectedCount} flagged selected
             </span>
             <button
               onClick={() => handleBulkAction('approve')}
               disabled={actionLoadingId === 'bulk'}
-              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200 text-xs font-semibold hover:bg-green-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-semibold hover:bg-green-100 transition-colors disabled:opacity-50 ${FOCUS_RING}`}
             >
               <CheckCircle className="w-3.5 h-3.5" />
               <span>Approve All</span>
@@ -569,7 +593,7 @@ function ReportManagement() {
                 })
               }
               disabled={actionLoadingId === 'bulk'}
-              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50 ${FOCUS_RING}`}
             >
               <XCircle className="w-3.5 h-3.5" />
               <span>Reject All</span>
@@ -583,7 +607,7 @@ function ReportManagement() {
       )}
 
       {/* Reports Table */}
-      <div className="bg-white rounded-md border border-slate-200 overflow-hidden">
+      <div className="overflow-hidden border border-slate-300 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left">
             <caption className="sr-only">
@@ -599,7 +623,7 @@ function ReportManagement() {
               <col className="w-40" />
             </colgroup>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold">
+              <tr className="border-b-2 border-green-800 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
                 <th scope="col" className="py-3 px-4">
                   <input
                     type="checkbox"
@@ -611,7 +635,7 @@ function ReportManagement() {
                     }
                     onChange={toggleAllSelection}
                     disabled={!currentPageItems.some((r) => r.status === 'flagged')}
-                    className="h-5 w-5 rounded border-slate-400 text-green-700 focus-visible:ring-green-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                    className="h-5 w-5 border-slate-400 text-green-700 focus-visible:ring-green-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                     aria-label="Select all flagged outlier reports on this page for bulk action"
                     title="Select all flagged outliers on this page"
                   />
@@ -624,12 +648,12 @@ function ReportManagement() {
                 <th scope="col" className="sticky right-0 bg-slate-50 py-3 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)]">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-200 text-sm">
               {loading ? (
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="animate-pulse">
                     <td colSpan={7} className="py-4 px-4">
-                      <div className="h-6 bg-slate-100 rounded"></div>
+                      <div className="h-6 bg-slate-100"></div>
                     </td>
                   </tr>
                 ))
@@ -644,7 +668,7 @@ function ReportManagement() {
                   <td colSpan={7} className="py-12 text-center text-slate-500">
                     <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
                     <p className="font-semibold text-slate-600 text-sm">No reports match your filters</p>
-                    <p className="text-xs text-slate-500 mt-0.5">Reports loaded successfully. Try a different search or status filter.</p>
+                    <p className="mt-0.5 text-sm text-slate-600">Reports loaded successfully. Try a different search or status filter.</p>
                   </td>
                 </tr>
               ) : (
@@ -653,14 +677,14 @@ function ReportManagement() {
                   const isHigh = r.severity === 4;
 
                   return (
-                    <tr key={r.id} className="hover:bg-slate-50/80 transition-colors group">
+                    <tr key={r.id} className="group transition-colors hover:bg-green-50/60">
                       <td className="py-3.5 px-4">
                         <input
                           type="checkbox"
                           checked={selectedReports.includes(r.id)}
                           onChange={() => toggleReportSelection(r.id)}
                           disabled={r.status !== 'flagged'}
-                          className="h-5 w-5 rounded border-slate-400 text-green-700 focus-visible:ring-green-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                          className="h-5 w-5 border-slate-400 text-green-700 focus-visible:ring-green-700 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                           aria-label={
                             r.status === 'flagged'
                               ? `Select flagged report for ${r.area} for bulk action`
@@ -680,19 +704,24 @@ function ReportManagement() {
                           <span className="font-bold text-slate-900 break-words" title={r.area}>
                             {r.area}
                           </span>
+                          {isSyntheticReport(r) && (
+                            <span className="shrink-0 border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">
+                              {SYNTHETIC_LABEL}
+                            </span>
+                          )}
                         </div>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-bold ${
+                          className={`inline-flex items-center border px-2 py-0.5 text-xs font-bold ${
                             r.severity == null
-                              ? 'bg-slate-100 text-slate-600'
+                              ? 'border-slate-300 bg-slate-100 text-slate-700'
                               : isCritical
-                              ? 'bg-red-100 text-red-700'
+                              ? 'border-red-200 bg-red-50 text-red-800'
                               : isHigh
-                              ? 'bg-orange-100 text-orange-700'
-                              : 'bg-amber-100 text-amber-700'
+                              ? 'border-orange-200 bg-orange-50 text-orange-800'
+                              : 'border-amber-200 bg-amber-50 text-amber-800'
                           }`}
                         >
                           {severityLabel(r.severity) || 'Not recorded'}
@@ -718,7 +747,7 @@ function ReportManagement() {
                           <button
                             type="button"
                             onClick={() => setShowDetailModal(r)}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                            className={`inline-flex min-h-11 items-center gap-1.5 bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors ${FOCUS_RING}`}
                             title="Inspect Details"
                             aria-label={`View details of report for ${r.area}`}
                           >
@@ -732,7 +761,7 @@ function ReportManagement() {
                               type="button"
                               onClick={() => handleReportAction(r.id, 'approve')}
                               disabled={actionLoadingId === r.id}
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                              className={`inline-flex min-h-11 min-w-11 items-center justify-center bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 transition-colors disabled:opacity-50 ${FOCUS_RING}`}
                               title="Verify Flagged Outlier"
                               aria-label={`Approve flagged report for ${r.area}`}
                             >
@@ -747,7 +776,7 @@ function ReportManagement() {
                                 setConfirmAction({ kind: 'reject', report: r })
                               }
                               disabled={actionLoadingId === r.id}
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                              className={`inline-flex min-h-11 min-w-11 items-center justify-center bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors disabled:opacity-50 ${FOCUS_RING}`}
                               title="Reject Flagged Outlier"
                               aria-label={`Reject flagged report for ${r.area}`}
                             >
@@ -765,8 +794,8 @@ function ReportManagement() {
         </div>
 
         {/* Pagination */}
-        <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 border-t border-slate-200 bg-slate-50/50">
-          <p className="text-xs text-slate-500 font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-300 bg-slate-50 p-3.5">
+          <p className="text-sm font-medium text-slate-600">
             Showing {filteredReports.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} to{' '}
             {Math.min(currentPage * itemsPerPage, filteredReports.length)} of {filteredReports.length} reports
           </p>
@@ -777,11 +806,11 @@ function ReportManagement() {
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               aria-label="Previous page of reports"
-              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`}
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
-            <span className="text-xs text-slate-600 font-semibold px-2">
+            <span className="px-2 text-sm font-semibold text-slate-700">
               Page {currentPage} of {totalPages}
             </span>
             <button
@@ -789,7 +818,7 @@ function ReportManagement() {
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
               aria-label="Next page of reports"
-              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`}
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -815,7 +844,7 @@ function ReportManagement() {
                       handleReportAction(showDetailModal.id, 'approve')
                     }
                     disabled={actionLoadingId === showDetailModal.id}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 disabled:opacity-50 ${FOCUS_RING}`}
                   >
                     <CheckCircle className="h-4 w-4" aria-hidden="true" />
                     <span>Approve report</span>
@@ -829,7 +858,7 @@ function ReportManagement() {
                       })
                     }
                     disabled={actionLoadingId === showDetailModal.id}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                    className={`inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50 ${FOCUS_RING}`}
                   >
                     <XCircle className="h-4 w-4" aria-hidden="true" />
                     <span>Reject report</span>
@@ -840,19 +869,24 @@ function ReportManagement() {
                 type="button"
                 data-autofocus
                 onClick={() => setShowDetailModal(null)}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                className={`inline-flex min-h-11 items-center justify-center bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 ${FOCUS_RING}`}
               >
                 Close
               </button>
             </div>
           }
         >
-          <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-md bg-slate-50 border border-slate-100">
+          <div className="space-y-4 text-sm">
+            <div className="flex items-center justify-between border border-slate-300 bg-slate-50 p-3">
               <div>
                 <span className="text-xs text-slate-500 font-semibold">Severity</span>
-                <div className="mt-1 font-bold text-red-600 text-sm">
+                <div className="mt-1 text-base font-bold text-slate-900">
                   {severityLabel(showDetailModal.severity) || 'Severity not recorded'}
+                  {isSyntheticReport(showDetailModal) && (
+                    <span className="ml-2 border border-slate-300 bg-slate-100 px-1.5 py-0.5 align-middle text-xs font-semibold text-slate-700">
+                      {SYNTHETIC_LABEL}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="text-right">
@@ -870,7 +904,7 @@ function ReportManagement() {
                   <ImageIcon className="w-3.5 h-3.5" />
                   <span>Uploaded Evidence Photo</span>
                 </p>
-                <div className="rounded-md overflow-hidden border border-slate-200 bg-slate-100 h-48 flex items-center justify-center">
+                <div className="flex h-48 items-center justify-center overflow-hidden border border-slate-300 bg-slate-100">
                   <img
                     src={showDetailModal.imageUrl}
                     alt="Heat evidence"
@@ -885,7 +919,7 @@ function ReportManagement() {
 
             {/* Report details */}
             <div className="space-y-2">
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Location:</span>
                 <span className="min-w-0 break-words text-right font-semibold text-slate-800">
                   {[
@@ -903,13 +937,13 @@ function ReportManagement() {
                     .join(', ')}
                 </span>
               </div>
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Category:</span>
                 <span className="min-w-0 break-words text-right font-semibold text-slate-800">
                   {humaniseCategory(showDetailModal.category) || 'Category not recorded'}
                 </span>
               </div>
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Temperature:</span>
                 <span className="min-w-0 break-words text-right font-semibold text-slate-800">
                   {(showDetailModal.ambientTemp ?? showDetailModal.temperature) != null &&
@@ -918,30 +952,30 @@ function ReportManagement() {
                     : 'Temperature not recorded'}
                 </span>
               </div>
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Quality check:</span>
                 <span className="min-w-0 break-words text-right text-slate-700">
                   {statusExplanation(showDetailModal.status)}
                 </span>
               </div>
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Reference:</span>
                 <span className="min-w-0 break-all text-right font-mono text-xs text-slate-700">
                   {showDetailModal.reportRef || showDetailModal.id}
                 </span>
               </div>
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Submitted By:</span>
                 <span className="min-w-0 break-all text-right text-slate-700 font-medium">
                   {showDetailModal.userName} {showDetailModal.userEmail ? `(${showDetailModal.userEmail})` : ''}
                 </span>
               </div>
-              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
+              <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200">
                 <span className="shrink-0 text-slate-500">Submitted At:</span>
                 <span className="min-w-0 break-words text-right text-slate-700">{formatAdminDateTime(showDetailModal.submittedAt)}</span>
               </div>
               {showDetailModal.latitude != null && showDetailModal.longitude != null && (
-                <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100 font-mono text-xs">
+                <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-200 font-mono text-xs">
                   <span className="shrink-0 text-slate-500">Coordinates:</span>
                   <span className="min-w-0 break-words text-right text-slate-700">
                     {Number(showDetailModal.latitude).toFixed(4)}, {Number(showDetailModal.longitude).toFixed(4)}
@@ -952,11 +986,11 @@ function ReportManagement() {
 
             {/* Description */}
             {showDetailModal.description && (
-              <div className="p-3 rounded-md bg-slate-50 border border-slate-100">
+              <div className="border border-slate-300 bg-slate-50 p-3">
                 <p className="text-xs font-semibold text-slate-500 mb-1">
                   Observer Notes
                 </p>
-                <p className="break-words text-slate-700 leading-relaxed text-xs">
+                <p className="break-words text-sm leading-relaxed text-slate-700">
                   {showDetailModal.description}
                 </p>
               </div>
@@ -971,7 +1005,7 @@ function ReportManagement() {
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {showDetailModal.causes.map((c, i) => (
-                    <span key={i} className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-xs">
+                    <span key={i} className="border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
                       {humaniseCategory(c) || c}
                     </span>
                   ))}
