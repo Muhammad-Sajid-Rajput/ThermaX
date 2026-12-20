@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
 import { Button } from './Button';
+import { recoverFromChunkError } from '../../utils/chunkRecovery.js';
 
 // App-root safety net: a render crash anywhere below shows a calm
 // fallback with a reload action instead of a blank page. Error details
@@ -8,7 +9,7 @@ import { Button } from './Button';
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, recovering: false };
   }
 
   static getDerivedStateFromError() {
@@ -16,6 +17,14 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
+    // Stale chunk after a deploy: reload once for the new hashes and
+    // show a calm updating note instead of the error card. The guard
+    // inside recoverFromChunkError stops a reload loop; if it declines,
+    // the normal fallback below shows.
+    if (recoverFromChunkError(error)) {
+      this.setState({ recovering: true });
+      return;
+    }
     console.error('ErrorBoundary caught an error:', error, errorInfo);
   }
 
@@ -24,6 +33,15 @@ class ErrorBoundary extends React.Component {
   };
 
   render() {
+    if (this.state.recovering) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+          <p role="status" className="text-sm text-slate-600">
+            ThermaX was updated. Reloading the page.
+          </p>
+        </div>
+      );
+    }
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">

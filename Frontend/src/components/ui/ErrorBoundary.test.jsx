@@ -3,10 +3,30 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import ErrorBoundary from './ErrorBoundary.jsx';
 
+const realLocation = window.location;
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  window.sessionStorage.clear();
+  Object.defineProperty(window, 'location', {
+    value: realLocation,
+    configurable: true,
+  });
 });
+
+function mockReload(pathname = '/reports') {
+  const reload = vi.fn();
+  Object.defineProperty(window, 'location', {
+    value: { pathname, reload },
+    configurable: true,
+  });
+  return reload;
+}
+
+function ChunkBoom() {
+  throw new TypeError('Failed to fetch dynamically imported module: x.js');
+}
 
 function Boom() {
   throw new Error('secret stack detail');
@@ -37,5 +57,36 @@ describe('ErrorBoundary', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/secret stack detail/)).not.toBeInTheDocument();
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it('reloads once on a stale chunk error instead of showing the card', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reload = mockReload();
+    render(
+      <ErrorBoundary>
+        <ChunkBoom />
+      </ErrorBoundary>
+    );
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('status')).toHaveTextContent(/updated/i);
+    expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
+  });
+
+  it('shows the card when the chunk still fails after the guarded reload', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const reload = mockReload();
+    window.sessionStorage.setItem(
+      'thermax:chunk-reload:/reports',
+      String(Date.now())
+    );
+    render(
+      <ErrorBoundary>
+        <ChunkBoom />
+      </ErrorBoundary>
+    );
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Something went wrong'
+    );
   });
 });

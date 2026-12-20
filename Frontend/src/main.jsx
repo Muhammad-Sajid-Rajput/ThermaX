@@ -10,6 +10,16 @@ import App from './App.jsx';
 import ErrorBoundary from './components/ui/ErrorBoundary.jsx';
 import UserLocationInit from './components/layout/UserLocationInit.jsx';
 import './index.css';
+import {
+  installChunkRecoveryListeners,
+  scheduleChunkGuardClear,
+} from './utils/chunkRecovery.js';
+
+// A deploy replaces hashed lazy-route chunks; a tab holding the old
+// index.html then fails its dynamic import. Reload once for fresh
+// hashes instead of landing on the error boundary.
+installChunkRecoveryListeners();
+scheduleChunkGuardClear();
 
 const queryClient = new QueryClient({
   defaultOptions: {
