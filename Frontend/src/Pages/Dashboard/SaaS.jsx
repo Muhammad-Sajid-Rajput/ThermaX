@@ -208,10 +208,8 @@ const SaaSDashboard = () => {
     if (inScope.length) {
       return { mode: 'near', rows: inScope.sort(bySeverity) };
     }
-    const nearest = withDistance
-      .filter((r) => r.distanceKm != null)
-      .sort((a, b) => a.distanceKm - b.distanceKm);
-    return { mode: 'nearest', rows: nearest };
+    // Area only: no nearest fallback from across Pakistan.
+    return { mode: 'area-empty', rows: [] };
   }, [hotspots, isUserLocated, lat, lng]);
   const title = 'Heat reports and hotspots';
   const desc = 'Where the heat is worst in Pakistan, based on submitted reports';
@@ -316,11 +314,9 @@ const SaaSDashboard = () => {
                         </span>
                       </div>
                       <p className="text-sm text-slate-600">
-                        {hotspotRows.mode === 'near'
-                          ? `Within ${SCOPE_RADIUS_KM} km of ${placeName}, ranked by average severity, highest first.`
-                          : hotspotRows.mode === 'nearest'
-                            ? `No hotspots within ${SCOPE_RADIUS_KM} km of you. Nearest hotspots to you, closest first.`
-                            : 'Ranked by average severity, highest first.'}
+                        {hotspotRows.mode === 'near' || hotspotRows.mode === 'area-empty'
+                          ? `Hotspots in your area, within ${SCOPE_RADIUS_KM} km of ${placeName}, ranked by average severity, highest first.`
+                          : 'Pakistan hotspots, ranked by average severity, highest first.'}
                       </p>
                     </div>
 
@@ -383,7 +379,7 @@ const SaaSDashboard = () => {
                                         {' \u00b7 '}Average severity {avgSev.toFixed(1)} of 5
                                       </>
                                     )}
-                                    {hotspotRows.mode === 'nearest' &&
+                                    {hotspotRows.mode === 'near' &&
                                       distanceKm != null && (
                                         <>
                                           {' \u00b7 '}
@@ -394,7 +390,25 @@ const SaaSDashboard = () => {
                                 </div>
                               );
                             })}
-                          {!hotspots.length && (
+                          {hotspotRows.mode === 'area-empty' && (
+                            <div className="px-4 py-8 text-center">
+                              <p className="text-sm font-semibold text-slate-800">
+                                No hotspots within {SCOPE_RADIUS_KM} km of you yet.
+                              </p>
+                              <p className="mt-2 text-sm text-slate-600">
+                                Hotspots appear here when enough heat reports
+                                are submitted in your area. Report the heat
+                                where you live to help map it.
+                              </p>
+                              <a
+                                href="/report"
+                                className="mt-4 inline-flex min-h-11 items-center bg-green-800 px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                              >
+                                Submit Report
+                              </a>
+                            </div>
+                          )}
+                          {!hotspots.length && hotspotRows.mode !== 'area-empty' && (
                             <div className="h-32 flex items-center justify-center text-slate-600 text-sm text-center px-4">
                               No active hotspots identified in this window.
                             </div>

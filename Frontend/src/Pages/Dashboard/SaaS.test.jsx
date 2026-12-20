@@ -91,6 +91,7 @@ describe('Dashboard civic redesign, no element removed', () => {
     expect(screen.getByText(/7 reports/)).toBeInTheDocument();
     expect(screen.getByText(/Average severity 4.2 of 5/)).toBeInTheDocument();
     expect(screen.getByText('Pakistan totals')).toBeInTheDocument();
+    expect(screen.getByText(/Pakistan hotspots, ranked by average severity/)).toBeInTheDocument();
     expect(screen.getByText(/Gulshan-e-Iqbal, Karachi/)).toBeInTheDocument();
     expect(screen.getByText('Moderate')).toBeInTheDocument();
   });
@@ -123,11 +124,12 @@ describe('Dashboard civic redesign, no element removed', () => {
     expect(screen.getByText(/Saddar, Karachi/)).toBeInTheDocument();
     expect(screen.queryByText(/Latifabad/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/Within 50 km of Karachi, ranked by average severity/)
+      screen.getByText(/Hotspots in your area, within 50 km of Karachi/)
     ).toBeInTheDocument();
+    expect(screen.getAllByText(/km away/).length).toBeGreaterThan(0);
   });
 
-  it('zero near user shows honest zeros, Pakistan total, nearest hotspots', async () => {
+  it('zero near user shows honest zeros, Pakistan total, area empty state only', async () => {
     Object.assign(locationState, {
       lat: 24.7, lng: 68.85, cityName: 'Khair Muhammad Jat', status: 'ready',
     });
@@ -153,12 +155,16 @@ describe('Dashboard civic redesign, no element removed', () => {
       screen.getByText(/Pakistan total: 179 reports, 13 hotspots/)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/No hotspots within 50 km of you. Nearest hotspots/)
+      screen.getByText('No hotspots within 50 km of you yet.')
     ).toBeInTheDocument();
-    // Nearest first: Latifabad before Karachi rows, with distance.
-    const rows = screen.getAllByText(/km away/);
-    expect(rows.length).toBe(3);
-    expect(screen.getByText(/Latifabad, Hyderabad/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Hotspots in your area, within 50 km of Khair Muhammad Jat/)
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Submit Report' })).toHaveAttribute('href', '/report');
+    // No nearest list from across Pakistan.
+    expect(screen.queryByText(/Latifabad/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Saddar/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/km away/)).not.toBeInTheDocument();
   });
 
   it('shows empty hotspot state, not an error', async () => {
