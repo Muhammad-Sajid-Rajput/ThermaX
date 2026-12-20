@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react';
 import Badge from '../../components/ui/Badge';
 import { ErrorState, SkeletonBlocks } from '../../components/ui/DataState';
-import Panel from '../../components/ui/Panel';
 import { ConfirmDialog } from '../../components/ui/Modal';
 import useApiResource from '../../hooks/api/useApiResource';
 import { fetchMyReports, deleteMyReport, formatTimestamp } from '../../services/api';
@@ -119,7 +118,7 @@ function MyReports() {
     const Icon = icons[status] || Clock;
     return (
       <span
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${styles[status] || 'bg-slate-100 text-slate-700 border-slate-200'}`}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold border ${styles[status] || 'bg-slate-100 text-slate-700 border-slate-200'}`}
       >
         <Icon className="w-3.5 h-3.5" />
         {statusLabel(status)}
@@ -127,20 +126,30 @@ function MyReports() {
     );
   };
 
+  const FOCUS_RING =
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
+  const filters = [
+    { key: 'all', label: 'All Reports', count: statusCounts.all, icon: FileText, activeColor: 'bg-slate-900 text-white border-slate-900' },
+    { key: 'pending', label: STATUS_LABELS.pending, count: statusCounts.pending, icon: Clock, activeColor: 'bg-amber-700 text-white border-amber-700' },
+    { key: 'verified', label: STATUS_LABELS.verified, count: statusCounts.verified, icon: CheckCircle, activeColor: 'bg-green-800 text-white border-green-800' },
+    { key: 'flagged', label: STATUS_LABELS.flagged, count: statusCounts.flagged, icon: Flag, activeColor: 'bg-amber-700 text-white border-amber-700' },
+    { key: 'rejected', label: STATUS_LABELS.rejected, count: statusCounts.rejected, icon: XCircle, activeColor: 'bg-red-700 text-white border-red-700' },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 border-b-2 border-green-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">My Heat Reports</h1>
-          <p className="text-slate-600 mt-1">
+          <p className="text-xs font-bold uppercase tracking-widest text-green-800">Your submissions</p>
+          <h1 className="mt-1 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">My Heat Reports</h1>
+          <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
             Track your submitted heat reports and their review status
           </p>
         </div>
         {data && (
-          <div className="flex items-center gap-2 px-4 py-2 bg-green-50 border border-green-200 rounded-md">
-            <FileText className="w-4 h-4 text-green-700" />
-            <span className="text-sm font-semibold text-green-800">
+          <div className="flex min-h-11 items-center gap-2 self-start border border-green-200 bg-green-50 px-4 py-2 sm:self-auto">
+            <FileText className="h-4 w-4 text-green-800" aria-hidden="true" />
+            <span className="text-sm font-semibold text-green-900">
               {normalizedReports.length} {normalizedReports.length === 1 ? 'Submission' : 'Submissions'}
             </span>
           </div>
@@ -152,189 +161,131 @@ function MyReports() {
       ) : reportsState.error ? (
         <ErrorState onRetry={reportsState.reload} />
       ) : data ? (
-        <Panel className="space-y-6">
-          {/* Filter Pills with real counts */}
-          <div className="flex items-center gap-2 flex-wrap">
-            {[
-              {
-                key: 'all',
-                label: 'All Reports',
-                count: statusCounts.all,
-                icon: FileText,
-                activeColor: 'bg-slate-900 text-white',
-              },
-              {
-                key: 'pending',
-                label: STATUS_LABELS.pending,
-                count: statusCounts.pending,
-                icon: Clock,
-                activeColor: 'bg-amber-700 text-white',
-              },
-              {
-                key: 'verified',
-                label: STATUS_LABELS.verified,
-                count: statusCounts.verified,
-                icon: CheckCircle,
-                activeColor: 'bg-green-700 text-white',
-              },
-              {
-                key: 'flagged',
-                label: STATUS_LABELS.flagged,
-                count: statusCounts.flagged,
-                icon: Flag,
-                activeColor: 'bg-amber-700 text-white',
-              },
-              {
-                key: 'rejected',
-                label: STATUS_LABELS.rejected,
-                count: statusCounts.rejected,
-                icon: XCircle,
-                activeColor: 'bg-red-600 text-white',
-              },
-            ].map(({ key, label, count, icon: Icon, activeColor }) => (
-              <button
-                key={key}
-                onClick={() => setFilter(key)}
-                disabled={key !== 'all' && count === 0}
-                aria-pressed={filter === key}
-                className={`flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
-                  filter === key
-                    ? `${activeColor}`
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-                <span
-                  className={`ml-1 px-1.5 py-0.5 rounded-full text-[11px] ${
-                    filter === key ? 'bg-white/20' : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          {/* Policy Note */}
-          <div className="flex items-start gap-2.5 p-3.5 bg-green-50/70 border border-green-200 rounded-md text-xs text-green-800">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-green-700" />
-            <p>
-              Reports go through quality checks before they appear on public heat maps. A report can be <strong>Pending</strong>, <strong>Verified</strong>, <strong>Flagged</strong> for review, or <strong>Rejected</strong>. Only verified reports appear on public maps.
-            </p>
-          </div>
-
-          {/* Reports List */}
-          <div className="space-y-3">
-            {filteredReports.map((report) => (
-              <div
-                key={report.id}
-                className="rounded-md border border-slate-200 bg-white p-5"
-              >
-                <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5">
-                      <p
-                        className="font-bold text-slate-900 text-base truncate min-w-0"
-                        title={
-                          report.area && report.city && report.area !== report.city
-                            ? `${report.area}, ${report.city}`
-                            : report.area || 'Area not recorded'
-                        }
-                      >
-                        {report.area
-                          ? report.city && report.area !== report.city
-                            ? `${report.area}, ${report.city}`
-                            : report.area
-                          : 'Area not recorded'}
-                      </p>
-                      <Badge
-                        variant={severityVariant(report.severity)}
-                        size="sm"
-                        className="font-semibold shrink-0"
-                      >
-                        {severityLabel(report.severity) || 'Severity not recorded'}
-                      </Badge>
-                      {isSyntheticReport(report) && (
-                        <Badge variant="gray" size="sm" className="font-semibold shrink-0">
-                          {SYNTHETIC_LABEL}
-                        </Badge>
-                      )}
-                    </div>
-
-                    <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-                      {report.description || 'No description recorded.'}
-                    </p>
-
-                    <p className="mt-2 text-[13px] text-slate-600">
-                      {[
-                        report.categoryLabel,
-                        report.temperature != null && Number.isFinite(Number(report.temperature))
-                          ? `${report.temperature}\u00b0C`
-                          : null,
-                        `Submitted ${formatTimestamp(report.timestamp)}`,
-                      ]
-                        .filter(Boolean)
-                        .join(' \u00b7 ')}
-                    </p>
-
-                    {/* Explanatory banner if Rejected */}
-                    {report.status === 'rejected' && (
-                      <div className="mt-3 p-3 rounded-md bg-red-50 border border-red-200 text-xs text-red-800 flex items-start gap-2.5">
-                        <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="font-bold">Status: Rejected</p>
-                          <p className="text-xs text-red-700 mt-0.5 leading-normal">
-                            {report.rejectionReason || report.moderationReason || report.reviewNote
-                              ? report.rejectionReason || report.moderationReason || report.reviewNote
-                              : 'No rejection reason was recorded for this report. It does not appear on public heat maps.'}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 self-start md:self-auto shrink-0">
-                    {renderStatusBadge(report.status)}
-
-                    {/* Only pending reports can be deleted by the owner (backend policy) */}
-                    {report.status === 'pending' && (
-                      <button
-                        onClick={() => openDeleteModal(report)}
-                        disabled={deletingId === report.id}
-                        className="inline-flex min-h-10 items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-                        aria-label={`Delete pending report for ${report.area || 'area not recorded'}`}
-                        title="Delete report (only pending reports can be deleted)"
-                      >
-                        {deletingId === report.id ? (
-                          <div className="w-3 h-3 border-2 border-red-600/30 border-t-red-600 rounded-full animate-spin" />
-                        ) : (
-                          <Trash2 className="w-3.5 h-3.5" />
-                        )}
-                        Delete
-                      </button>
-                    )}
-                  </div>
-                </div>
+        <div className="space-y-6">
+          <div
+            className="grid grid-cols-2 divide-x divide-y border border-slate-300 bg-white sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
+            role="group"
+            aria-label="Report counts by status"
+          >
+            {filters.map(({ key, label, count }) => (
+              <div key={key} className="bg-white p-4 sm:p-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{label}</p>
+                <p className="mt-1 font-serif text-3xl font-bold text-slate-900">{count}</p>
               </div>
             ))}
+          </div>
 
-            {filteredReports.length === 0 && (
-              <div className="text-center py-12 rounded-md border border-dashed border-slate-200 text-slate-500">
-                <FileText className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                <p className="font-semibold text-slate-700 text-sm">No reports in this category</p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {normalizedReports.length === 0
-                    ? 'You have not submitted any reports yet.'
-                    : 'Try a different status filter.'}
+          <div className="border border-slate-300 bg-white">
+            <div className="space-y-4 border-b border-slate-200 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by status">
+                {filters.map(({ key, label, count, icon: Icon, activeColor }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFilter(key)}
+                    disabled={key !== 'all' && count === 0}
+                    aria-pressed={filter === key}
+                    className={`flex min-h-11 items-center gap-1.5 border px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING} ${
+                      filter === key ? activeColor : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{label}</span>
+                    <span className={`ml-1 px-1.5 py-0.5 text-[11px] ${filter === key ? 'bg-white/20' : 'bg-slate-100 text-slate-700'}`}>
+                      {count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-start gap-2.5 border border-green-200 bg-green-50 p-3.5 text-xs leading-relaxed text-green-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-green-800" aria-hidden="true" />
+                <p>
+                  Reports go through quality checks before they appear on public heat maps. A report can be <strong>Pending</strong>, <strong>Verified</strong>, <strong>Flagged</strong> for review, or <strong>Rejected</strong>. Only verified reports appear on public maps.
+                </p>
+              </div>
+            </div>
+
+            {filteredReports.length > 0 ? (
+              <ul className="divide-y divide-slate-200">
+                {filteredReports.map((report) => (
+                  <li key={report.id} className="p-4 sm:p-5">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <p
+                            className="min-w-0 truncate text-base font-bold text-slate-900"
+                            title={report.area && report.city && report.area !== report.city ? `${report.area}, ${report.city}` : report.area || 'Area not recorded'}
+                          >
+                            {report.area ? (report.city && report.area !== report.city ? `${report.area}, ${report.city}` : report.area) : 'Area not recorded'}
+                          </p>
+                          <Badge variant={severityVariant(report.severity)} size="sm" className="shrink-0 font-semibold">
+                            {severityLabel(report.severity) || 'Severity not recorded'}
+                          </Badge>
+                          {isSyntheticReport(report) && (
+                            <Badge variant="gray" size="sm" className="shrink-0 font-semibold">{SYNTHETIC_LABEL}</Badge>
+                          )}
+                        </div>
+                        <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                          {report.description || 'No description recorded.'}
+                        </p>
+                        <p className="mt-2 text-[13px] text-slate-600">
+                          {[
+                            report.categoryLabel,
+                            report.temperature != null && Number.isFinite(Number(report.temperature)) ? `${report.temperature}\u00b0C` : null,
+                            `Submitted ${formatTimestamp(report.timestamp)}`,
+                          ].filter(Boolean).join(' \u00b7 ')}
+                        </p>
+                        {report.status === 'rejected' && (
+                          <div className="mt-3 flex items-start gap-2.5 border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                            <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+                            <div>
+                              <p className="font-bold">Status: Rejected</p>
+                              <p className="mt-0.5 leading-normal text-red-800">
+                                {report.rejectionReason || report.moderationReason || report.reviewNote
+                                  ? report.rejectionReason || report.moderationReason || report.reviewNote
+                                  : 'No rejection reason was recorded for this report. It does not appear on public heat maps.'}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 self-start">
+                        {renderStatusBadge(report.status)}
+                        {report.status === 'pending' && (
+                          <button
+                            type="button"
+                            onClick={() => openDeleteModal(report)}
+                            disabled={deletingId === report.id}
+                            className={`inline-flex min-h-11 items-center gap-1 border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 ${FOCUS_RING}`}
+                            aria-label={`Delete pending report for ${report.area || 'area not recorded'}`}
+                            title="Delete report (only pending reports can be deleted)"
+                          >
+                            {deletingId === report.id ? (
+                              <span className="h-3 w-3 animate-spin rounded-full border-2 border-red-700/30 border-t-red-700" aria-hidden="true" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="px-4 py-12 text-center">
+                <FileText className="mx-auto mb-2 h-8 w-8 text-slate-400" aria-hidden="true" />
+                <p className="text-sm font-semibold text-slate-700">No reports in this category</p>
+                <p className="mt-0.5 text-xs text-slate-600">
+                  {normalizedReports.length === 0 ? 'You have not submitted any reports yet.' : 'Try a different status filter.'}
                 </p>
               </div>
             )}
           </div>
-        </Panel>
+        </div>
       ) : null}
 
-      {/* Delete confirmation: names the area, Cancel focused first */}
       {deleteModal.isOpen && (
         <ConfirmDialog
           title="Delete heat report?"
