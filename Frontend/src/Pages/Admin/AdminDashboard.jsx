@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KPICard, PriorityBadge, AdminPanel, PanelError, SkeletonCards, SkeletonRows, AllClear } from '../../components/admin';
+import { PriorityBadge, PanelError, SkeletonCards, SkeletonRows, AllClear } from '../../components/admin';
 import { parseSeverityLevel, severityLabel, statusLabel } from '../../utils/reportLabels.js';
 import { formatAdminDate } from '../../utils/formatDate.js';
 import MapSection from '../../components/dashboard/MapSection';
@@ -11,11 +11,11 @@ import {
   AlertTriangle,
   CheckCircle,
   Eye,
-  Shield,
   Activity,
   Flame,
   UserCheck,
   RefreshCw,
+  ChevronRight,
 } from 'lucide-react';
 import { getHotspotColor } from '../../utils/geo/hotspotUtils';
 import {
@@ -30,6 +30,42 @@ import {
   fetchAdminNotifications,
   markNotificationRead,
 } from '../../services/api';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
+
+// Civic panel for this page only. The shared AdminPanel stays untouched for
+// the other admin pages, which get their own redesign turn.
+function CivicPanel({ title, subtitle, icon: Icon, iconClass = 'bg-green-50 text-green-800', action, actionLabel, onAction, className = '', children }) {
+  return (
+    <section className={`flex flex-col border border-slate-300 bg-white ${className}`}>
+      <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {Icon && (
+            <div className={`shrink-0 border border-slate-200 p-2 ${iconClass}`}>
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-lg font-bold leading-tight text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 break-words text-xs text-slate-600 sm:text-sm">{subtitle}</p>}
+          </div>
+        </div>
+        {action && (
+          <button
+            type="button"
+            onClick={onAction}
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1 px-2 text-xs font-semibold text-green-800 underline-offset-4 transition-colors hover:text-green-900 hover:underline sm:text-sm ${FOCUS_RING}`}
+          >
+            <span>{actionLabel || 'View All'}</span>
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -243,21 +279,19 @@ function AdminDashboard() {
         {loading ? 'Loading dashboard data.' : Object.keys(errors).length > 0 ? 'Some dashboard data could not load.' : 'Dashboard data loaded.'}
       </p>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 border-b-2 border-green-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2.5 mb-1.5 flex-wrap">
-            <div className="p-2 rounded-md bg-green-50 text-green-700 border border-green-200">
-              <Shield className="w-5 h-5" />
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Dashboard</h1>
+          <p className="text-xs font-bold uppercase tracking-widest text-green-800">Administration</p>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <h1 className="font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Dashboard</h1>
             {unreadNotifications.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+              <span className="inline-flex items-center gap-1.5 border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-800">
+                <span className="h-1.5 w-1.5 bg-red-600" aria-hidden="true"></span>
                 {unreadNotifications.length} Needs Review
               </span>
             )}
           </div>
-          <p className="text-sm text-slate-500">
+          <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
             Heat risk as it stands, the reports waiting for review, and the system behind them
           </p>
         </div>
@@ -265,9 +299,9 @@ function AdminDashboard() {
         <button
           onClick={loadDashboardData}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          className={`inline-flex min-h-11 items-center gap-2 self-start border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 sm:self-auto ${FOCUS_RING}`}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-green-800' : ''}`} aria-hidden="true" />
           <span>Refresh Data</span>
         </button>
       </div>
@@ -276,45 +310,58 @@ function AdminDashboard() {
       {loading && !hasLoaded ? (
         <SkeletonCards count={4} label="Loading dashboard totals" />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <KPICard
-            title="PENDING REVIEW"
-            value={showValue(stats.pendingReports)}
-            change={
-              stats.pendingReports == null
-                ? 'Could not load. Use Refresh Data to retry.'
-                : stats.pendingReports > 0
-                  ? 'Waiting for the automated quality check'
-                  : 'Queue clear'
-            }
-            icon={FileText}
-            color="orange"
-          />
-          <KPICard
-            title="CRITICAL HOTSPOTS (BY SEVERITY)"
-            value={showValue(stats.criticalHotspots)}
-            change={
-              stats.activeHotspots == null
-                ? 'Hotspot data could not load.'
-                : `${stats.activeHotspots} total active, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`
-            }
-            icon={Flame}
-            color="red"
-          />
-          <KPICard
-            title="TOTAL USERS"
-            value={showValue(stats.totalUsers)}
-            change={stats.activeUsers == null ? 'User data could not load.' : `${showValue(stats.activeUsers)} active accounts`}
-            icon={Users}
-            color="green"
-          />
-          <KPICard
-            title="TOTAL CITIZEN REPORTS"
-            value={showValue(stats.totalReports)}
-            change={stats.approvedReports == null ? 'Report totals could not load.' : `${stats.approvedReports} verified, all time`}
-            icon={Activity}
-            color="blue"
-          />
+        <div
+          className="grid grid-cols-1 divide-y border border-slate-300 bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0"
+          role="group"
+          aria-label="Dashboard totals"
+        >
+          {[
+            {
+              title: 'PENDING REVIEW',
+              value: showValue(stats.pendingReports),
+              note:
+                stats.pendingReports == null
+                  ? 'Could not load. Use Refresh Data to retry.'
+                  : stats.pendingReports > 0
+                    ? 'Waiting for the automated quality check'
+                    : 'Queue clear',
+              icon: FileText,
+              iconClass: 'text-amber-800',
+            },
+            {
+              title: 'CRITICAL HOTSPOTS (BY SEVERITY)',
+              value: showValue(stats.criticalHotspots),
+              note:
+                stats.activeHotspots == null
+                  ? 'Hotspot data could not load.'
+                  : `${stats.activeHotspots} total active, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`,
+              icon: Flame,
+              iconClass: 'text-red-700',
+            },
+            {
+              title: 'TOTAL USERS',
+              value: showValue(stats.totalUsers),
+              note: stats.activeUsers == null ? 'User data could not load.' : `${showValue(stats.activeUsers)} active accounts`,
+              icon: Users,
+              iconClass: 'text-green-800',
+            },
+            {
+              title: 'TOTAL CITIZEN REPORTS',
+              value: showValue(stats.totalReports),
+              note: stats.approvedReports == null ? 'Report totals could not load.' : `${stats.approvedReports} verified, all time`,
+              icon: Activity,
+              iconClass: 'text-slate-700',
+            },
+          ].map(({ title, value, note, icon: Icon, iconClass }) => (
+            <div key={title} className="bg-white p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <Icon className={`h-4 w-4 ${iconClass}`} aria-hidden="true" />
+                {title}
+              </p>
+              <p className="mt-1 font-serif text-3xl font-bold text-slate-900">{value}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{note}</p>
+            </div>
+          ))}
         </div>
       )}
 
@@ -330,9 +377,9 @@ function AdminDashboard() {
             />
           )}
           {loading && !hasLoaded ? (
-            <div role="status" aria-label="Loading map" className="h-[540px] sm:h-[580px] lg:h-150 animate-pulse rounded-md border border-slate-200 bg-slate-100" />
+            <div role="status" aria-label="Loading map" className="h-[540px] animate-pulse border border-slate-300 bg-slate-100 sm:h-[580px] lg:h-150" />
           ) : (
-          <div className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col overflow-hidden rounded-md border border-slate-200 bg-white">
+          <div className="flex h-[540px] flex-col overflow-hidden border border-slate-300 bg-white sm:h-[580px] lg:h-150">
           <MapSection
             heatmap={mapHeatmap}
             hotspots={mapHotspots}
@@ -347,7 +394,7 @@ function AdminDashboard() {
           </div>
           )}
           {!errors.reports && (notShownReports.notVerified > 0 || notShownReports.verifiedNoLocation > 0) && (
-            <p className="px-1 text-xs text-slate-500">
+            <p className="px-1 text-xs text-slate-600">
               Not shown on the map:{' '}
               {[
                 notShownReports.notVerified > 0
@@ -366,14 +413,14 @@ function AdminDashboard() {
 
         {/* Hotspots Feed Panel (1 Col) - Perfectly Aligned Height */}
         <div className="lg:col-span-1">
-          <AdminPanel
+          <CivicPanel
             title="Critical Hotspots"
             subtitle={errors.hotspots ? 'Hotspots could not load' : loading && !hasLoaded ? 'Loading hotspots' : `${mapHotspots.length} active hotspot${mapHotspots.length === 1 ? '' : 's'}, most severe first`}
             icon={Flame}
-            iconColor="orange"
+            iconClass="bg-amber-50 text-amber-800"
             className="h-[540px] sm:h-[580px] lg:h-150 flex flex-col"
           >
-            <div className="flex-1 overflow-y-auto space-y-3 pr-1" aria-label="Critical hotspots list, scrollable">
+            <div className="flex-1 divide-y divide-slate-200 overflow-y-auto pr-1" aria-label="Critical hotspots list, scrollable">
               {errors.hotspots ? (
                 <PanelError title="Hotspots could not load" onRetry={loadDashboardData} />
               ) : loading && !hasLoaded ? (
@@ -382,7 +429,7 @@ function AdminDashboard() {
                 <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
                   <Flame className="w-10 h-10 stroke-1 text-slate-300 mb-2" />
                   <p className="text-sm font-semibold text-slate-600">No Active Hotspots</p>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="mt-1 text-xs text-slate-600">
                     No critical heat clusters detected.
                   </p>
                 </div>
@@ -403,37 +450,37 @@ function AdminDashboard() {
                       key={hs.id || hs.clusterId || index}
                       onClick={() => navigate('/admin/heatmap')}
                       aria-label={`View hotspot in ${areaTitle} on the heatmap`}
-                      className="relative block w-full overflow-hidden p-3 pl-3.5 rounded-md border border-slate-200 bg-white text-left hover:bg-slate-50/70 hover:border-slate-300 transition-all duration-200 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                      className={`group relative block min-h-11 w-full cursor-pointer overflow-hidden bg-white p-3 pl-4 text-left transition-colors hover:bg-slate-50 ${FOCUS_RING}`}
                     >
                       {/* Clean left accent stripe */}
                       <div
                         aria-hidden="true"
-                        className="absolute left-0 top-0 bottom-0 w-1 transition-all duration-200 group-hover:w-1.5"
+                        className="absolute bottom-0 left-0 top-0 w-1"
                         style={{ background: stripeColor }}
                       />
 
                       <div className="flex items-start justify-between gap-2 mb-2">
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-900 group-hover:text-green-800 transition-colors break-words" title={areaTitle}>
+                          <p className="break-words text-sm font-bold text-slate-900 group-hover:text-green-800" title={areaTitle}>
                             {areaTitle}
                           </p>
-                          <p className="text-xs text-slate-500 font-medium break-words">
+                          <p className="break-words text-xs text-slate-600">
                             Hotspot{citySubtitle}
                           </p>
                         </div>
                         <PriorityBadge priority={priority} />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-center">
-                        <div className="bg-slate-50 rounded-lg py-1 px-1">
-                          <span className="text-xs text-slate-500 font-medium block">Average temperature</span>
-                          <span className="text-xs font-bold font-mono text-slate-800">
+                      <div className="grid grid-cols-2 divide-x divide-slate-200 border border-slate-200 text-center">
+                        <div className="px-1 py-1.5">
+                          <span className="block text-xs text-slate-600">Average temperature</span>
+                          <span className="font-mono text-sm font-bold text-slate-900">
                             {(hs.avgTemperature ?? hs.avgTemp) != null ? `${hs.avgTemperature ?? hs.avgTemp}°C` : 'N/A'}
                           </span>
                         </div>
-                        <div className="bg-slate-50 rounded-lg py-1 px-1">
-                          <span className="text-xs text-slate-500 font-medium block">Reports</span>
-                          <span className="text-xs font-bold font-mono text-slate-800">
+                        <div className="px-1 py-1.5">
+                          <span className="block text-xs text-slate-600">Reports</span>
+                          <span className="font-mono text-sm font-bold text-slate-900">
                             {hs.reportCount ?? 'Not recorded'}
                           </span>
                         </div>
@@ -445,7 +492,7 @@ function AdminDashboard() {
             </div>
 
             {/* Quick summary footer */}
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-xs text-slate-600">
               <span className="font-medium">
                 {errors.hotspots
                   ? 'Critical count unavailable'
@@ -453,22 +500,22 @@ function AdminDashboard() {
               </span>
               <button
                 onClick={() => navigate('/admin/heatmap')}
-                className="text-green-700 hover:text-green-800 font-semibold inline-flex min-h-10 items-center gap-1 rounded-lg px-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                className={`inline-flex min-h-11 items-center gap-1 px-2 font-semibold text-green-800 underline-offset-4 transition-colors hover:text-green-900 hover:underline ${FOCUS_RING}`}
               >
                 View on Map &rarr;
               </button>
             </div>
-          </AdminPanel>
+          </CivicPanel>
         </div>
       </div>
 
       {/* Row 3: Operational Governance (Outlier Review Queue + ML Enrichment Failures) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <AdminPanel
+            <CivicPanel
               title={`Outlier Review Queue (${unreadNotifications.length} unread)`}
               subtitle="Reports flagged for human review: extreme temperature gaps or failed weather and location details."
               icon={AlertTriangle}
-              iconColor="red"
+              iconClass="bg-red-50 text-red-700"
               action
               actionLabel="View All Reports"
               onAction={() => navigate('/admin/reports')}
@@ -480,23 +527,21 @@ function AdminDashboard() {
               ) : notifications.length === 0 ? (
                 <AllClear title="No reports need human review" message="Flagged outliers will appear here when the automated quality check finds one." />
               ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-slate-200">
                 {notifications.slice(0, 5).map((n) => {
                   const report = n.reportId && typeof n.reportId === 'object' ? n.reportId : {};
                   const isUnread = !n.readAt;
                   return (
                     <div
                       key={n._id}
-                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border transition-all ${
-                        isUnread
-                          ? 'border-red-300 bg-red-50/70 hover:bg-red-50 hover:border-red-400'
-                          : 'border-slate-200 bg-white hover:bg-slate-50 opacity-80'
+                      className={`flex flex-col justify-between gap-3 border-l-4 py-3 pl-3 sm:flex-row sm:items-center ${
+                        isUnread ? 'border-red-600 bg-red-50' : 'border-slate-300 bg-white opacity-80'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 mb-1 flex-wrap">
                           <span
-                            className={`px-2 py-0.5 text-xs font-bold rounded ${
+                            className={`border px-2 py-0.5 text-xs font-bold ${
                               n.type === 'extreme_contradiction'
                                 ? 'bg-red-100 text-red-800 border border-red-200'
                                 : 'bg-amber-100 text-amber-800 border border-amber-200'
@@ -505,11 +550,11 @@ function AdminDashboard() {
                             {n.type === 'extreme_contradiction' ? 'Extreme temperature gap' : 'Report details failed'}
                           </span>
                           {isUnread && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-red-600 text-white">
+                            <span className="inline-flex items-center bg-red-700 px-1.5 py-0.5 text-xs font-bold text-white">
                               Needs review
                             </span>
                           )}
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-slate-600">
                             {formatAdminDate(n.createdAt)}
                           </span>
                         </div>
@@ -526,7 +571,7 @@ function AdminDashboard() {
                           type="button"
                           onClick={() => handleNotificationClick(n)}
                           aria-label={`Review flagged report in ${report.city || 'unknown city'}`}
-                          className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-green-700 text-white hover:bg-green-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                          className={`inline-flex min-h-11 items-center bg-green-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-green-900 ${FOCUS_RING}`}
                         >
                           Review &rarr;
                         </button>
@@ -536,13 +581,13 @@ function AdminDashboard() {
                 })}
               </div>
               )}
-            </AdminPanel>
+            </CivicPanel>
 
-            <AdminPanel
+            <CivicPanel
               title={errors.failures ? 'Report detail failures' : `Report detail failures (${enrichmentFailures.length})`}
               subtitle="Reports where adding weather and location details failed after 3 attempts. They are retried automatically; you can also retry or dismiss now."
               icon={AlertTriangle}
-              iconColor="yellow"
+              iconClass="bg-amber-50 text-amber-800"
             >
               {errors.failures ? (
                 <PanelError title="Report detail failures could not load" onRetry={loadDashboardData} />
@@ -551,11 +596,11 @@ function AdminDashboard() {
               ) : enrichmentFailures.length === 0 ? (
                 <AllClear title="No failed report details" message="Every report has its weather and location details, or is still being processed." />
               ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-slate-200">
                 {enrichmentFailures.map((f) => (
                   <div
                     key={f._id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-md border border-amber-200 bg-amber-50"
+                    className="flex flex-col justify-between gap-3 border-l-4 border-amber-600 bg-amber-50 py-3 pl-3 sm:flex-row sm:items-center"
                   >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-900 break-words">
@@ -571,7 +616,7 @@ function AdminDashboard() {
                         onClick={() => handleFailureRetry(f._id)}
                         disabled={actionLoadingId === f._id}
                         aria-label={`Retry adding details for report in ${f.report?.city || 'unknown city'}`}
-                        className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-700 text-white hover:bg-amber-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                        className={`inline-flex min-h-11 items-center bg-amber-800 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-amber-900 disabled:opacity-50 ${FOCUS_RING}`}
                       >
                         Retry
                       </button>
@@ -580,7 +625,7 @@ function AdminDashboard() {
                         onClick={() => handleFailureDismiss(f._id)}
                         disabled={actionLoadingId === f._id}
                         aria-label={`Dismiss detail failure for report in ${f.report?.city || 'unknown city'}`}
-                        className="inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                        className={`inline-flex min-h-11 items-center border border-slate-400 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 ${FOCUS_RING}`}
                       >
                         Dismiss
                       </button>
@@ -589,15 +634,15 @@ function AdminDashboard() {
                 ))}
               </div>
               )}
-            </AdminPanel>
+            </CivicPanel>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Pending review queue panel */}
-        <AdminPanel
+        <CivicPanel
           title="Pending Review Queue"
           subtitle={stats.pendingReports == null ? 'Pending count could not load' : `${stats.pendingReports} community submission${stats.pendingReports === 1 ? '' : 's'} waiting for the automated quality check`}
           icon={AlertTriangle}
-          iconColor="orange"
+          iconClass="bg-amber-50 text-amber-800"
           action
           actionLabel="View All Reports"
           onAction={() => navigate('/admin/reports')}
@@ -607,15 +652,15 @@ function AdminDashboard() {
           ) : loading && !hasLoaded ? (
             <SkeletonRows count={3} label="Loading pending reports" />
           ) : pendingReports.length === 0 ? (
-            <div className="text-center py-10 bg-slate-50/50 rounded-md border border-dashed border-slate-200">
+            <div className="border border-dashed border-slate-300 bg-slate-50 px-4 py-10 text-center">
               <CheckCircle className="w-10 h-10 text-green-700 mx-auto mb-2" />
               <p className="text-sm text-slate-800 font-bold">Queue is clear</p>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="mt-0.5 text-xs text-slate-600">
                 All community heat reports have been processed.
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-slate-200">
               {pendingReports.map((report) => {
                 const rId = report._id || report.id;
                 const severity = parseSeverityLevel(report.severityLevel ?? report.severity);
@@ -625,11 +670,11 @@ function AdminDashboard() {
                 return (
                   <div
                     key={rId}
-                    className="flex items-center justify-between p-3.5 rounded-md bg-white border border-slate-200/90 hover:border-slate-300 transition-all duration-150 group"
+                    className="group flex items-center justify-between gap-3 bg-white py-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className={`w-9 h-9 rounded-lg shrink-0 flex items-center justify-center font-bold text-xs ${
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center border border-slate-200 text-sm font-bold ${
                           severity == null
                             ? 'bg-slate-100 text-slate-600'
                             : severity >= 5
@@ -642,10 +687,10 @@ function AdminDashboard() {
                         {severity == null ? '?' : `L${severity}`}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-900 break-words" title={area}>
+                        <p className="break-words text-sm font-bold text-slate-900" title={area}>
                           {area}
                         </p>
-                        <p className="text-xs text-slate-500 break-words">
+                        <p className="break-words text-xs text-slate-600">
                           {severityLabel(severity) || 'Severity not recorded'} · Reported by <span className="font-medium text-slate-700">{userName}</span> • {formatAdminDate(report.createdAt || report.timestamp)}
                         </p>
                       </div>
@@ -659,7 +704,7 @@ function AdminDashboard() {
                             state: { search: report.reportRef || rId, highlightReportId: rId },
                           })
                         }
-                        className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                        className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 ${FOCUS_RING}`}
                         title="Inspect Report"
                         aria-label={`Inspect pending report for ${area}`}
                       >
@@ -671,42 +716,42 @@ function AdminDashboard() {
               })}
             </div>
           )}
-        </AdminPanel>
+        </CivicPanel>
 
         {/* User Governance */}
-        <AdminPanel
+        <CivicPanel
           title="User Governance"
           subtitle="Citizen account statistics and directory controls"
           icon={Users}
-          iconColor="green"
+          iconClass="bg-green-50 text-green-800"
         >
           {errors.users ? (
             <div className="mb-6"><PanelError title="User counts could not load" onRetry={loadDashboardData} /></div>
           ) : loading && !hasLoaded ? (
             <div className="mb-6"><SkeletonRows count={2} label="Loading user counts" /></div>
           ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-            <div className="bg-slate-50 rounded-md p-3 border border-slate-200">
-              <p className="text-xl font-bold text-slate-900">{showValue(stats.totalUsers)}</p>
-              <p className="text-xs text-slate-500 font-semibold">
+          <div className="mb-6 grid grid-cols-2 divide-x divide-y border border-slate-300 sm:grid-cols-4 sm:divide-y-0" role="group" aria-label="User counts">
+            <div className="bg-white p-4">
+              <p className="font-serif text-2xl font-bold text-slate-900">{showValue(stats.totalUsers)}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Total Users
               </p>
             </div>
-            <div className="bg-green-50 rounded-md p-3 border border-green-100">
-              <p className="text-xl font-bold text-green-700">{showValue(stats.activeUsers)}</p>
-              <p className="text-xs text-green-700 font-semibold">
+            <div className="bg-white p-4">
+              <p className="font-serif text-2xl font-bold text-green-800">{showValue(stats.activeUsers)}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-green-800">
                 Active
               </p>
             </div>
-            <div className="bg-slate-50 rounded-md p-3 border border-slate-200">
-              <p className="text-xl font-bold text-slate-900">{showValue(stats.adminUsers)}</p>
-              <p className="text-xs text-slate-600 font-semibold">
+            <div className="bg-white p-4">
+              <p className="font-serif text-2xl font-bold text-slate-900">{showValue(stats.adminUsers)}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">
                 Admins
               </p>
             </div>
-            <div className="bg-red-50 rounded-md p-3 border border-red-100">
-              <p className="text-xl font-bold text-red-700">{showValue(stats.suspendedUsers)}</p>
-              <p className="text-xs text-red-700 font-semibold">
+            <div className="bg-white p-4">
+              <p className="font-serif text-2xl font-bold text-red-700">{showValue(stats.suspendedUsers)}</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-red-700">
                 Suspended
               </p>
             </div>
@@ -715,12 +760,12 @@ function AdminDashboard() {
 
           <button
             onClick={() => navigate('/admin/users')}
-            className="w-full flex min-h-11 items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition-colors mt-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className={`mt-auto flex min-h-11 w-full items-center justify-center gap-2 bg-green-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-900 ${FOCUS_RING}`}
           >
-            <UserCheck className="w-3.5 h-3.5" />
+            <UserCheck className="h-4 w-4" aria-hidden="true" />
             <span>Open Users</span>
           </button>
-        </AdminPanel>
+        </CivicPanel>
       </div>
     </div>
   );
