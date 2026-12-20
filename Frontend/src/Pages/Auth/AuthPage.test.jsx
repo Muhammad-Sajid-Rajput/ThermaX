@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, within, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AuthPage from './AuthPage.jsx';
 
@@ -63,7 +63,10 @@ describe('AuthPage civic redesign, no element removed', () => {
     expectFrameAndPanel();
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
     expect(screen.getByText('Sign in to report heat and view hotspots')).toBeInTheDocument();
-    expect(screen.getByText('Please sign in to submit a heat report.')).toBeInTheDocument();
+    const notifications = screen.getByLabelText('Notifications');
+    expect(notifications).toHaveClass('fixed', 'right-4', 'top-4');
+    expect(within(notifications).getByText('Please sign in to submit a heat report.')).toBeInTheDocument();
+    expect(screen.getByRole('main')).not.toHaveTextContent('Please sign in to submit a heat report.');
     const email = screen.getByLabelText('Email address');
     expect(email).toHaveAttribute('type', 'email');
     expect(email).toHaveAttribute('autocomplete', 'email');
@@ -82,8 +85,10 @@ describe('AuthPage civic redesign, no element removed', () => {
     expect(password).toHaveAttribute('type', 'text');
     expect(screen.getByRole('button', { name: 'Hide password' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
-    expect(screen.getByText('Email is required')).toBeInTheDocument();
+    // Inline under the fields, and the first error also as a popup.
+    expect(screen.getAllByText('Email is required')).toHaveLength(2);
     expect(screen.getByText('Password is required')).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Notifications')).getByRole('alert')).toHaveTextContent('Email is required');
     expect(authState.login).not.toHaveBeenCalled();
   });
 
@@ -105,7 +110,7 @@ describe('AuthPage civic redesign, no element removed', () => {
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'A' } });
     fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'not-an-email' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByText('Name must be at least 2 characters')).toBeInTheDocument();
+    expect(screen.getAllByText('Name must be at least 2 characters')).toHaveLength(2);
     expect(screen.getByText('Please enter a valid email')).toBeInTheDocument();
     expect(screen.getByText('Step 1 of 3')).toBeInTheDocument();
 
@@ -159,7 +164,7 @@ describe('AuthPage civic redesign, no element removed', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'weak' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'different' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
-    expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
+    expect(screen.getAllByText('Passwords do not match').length).toBeGreaterThan(0);
     expect(authState.signup).not.toHaveBeenCalled();
     expect(screen.getByText('Step 2 of 3')).toBeInTheDocument();
 
@@ -178,6 +183,10 @@ describe('AuthPage civic redesign, no element removed', () => {
     expect(screen.getByText('Step 3 of 3')).toBeInTheDocument();
     expect(screen.getByText('Verify')).toHaveAttribute('aria-current', 'step');
     expect(screen.getByLabelText('6-Digit Verification Code')).toBeInTheDocument();
+    expect(within(screen.getByLabelText('Notifications')).getByRole('status')).toHaveTextContent(
+      'Account created! Enter the 6-digit verification code sent to your email.'
+    );
+    expect(screen.getByRole('main')).not.toHaveTextContent('Account created!');
     expect(screen.getByRole('button', { name: /Resend code/ })).toBeInTheDocument();
     expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
@@ -197,5 +206,57 @@ describe('AuthPage civic redesign, no element removed', () => {
     expect(screen.getByRole('button', { name: 'Send Recovery Code' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: /Back to Login/ }));
     expect(screen.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeInTheDocument();
+  });
+
+  it('login failure shows as a top-right toast, not an in-form banner, and close dismisses it', async () => {
+    authState.login.mockResolvedValue({ success: false, error: 'Invalid credentials' });
+    renderAuth('/login');
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    const notifications = screen.getByLabelText('Notifications');
+    await waitFor(() =>
+      expect(within(notifications).getByRole('alert')).toHaveTextContent('Invalid credentials')
+    );
+    expect(notifications).toHaveClass('fixed', 'right-4', 'top-4');
+    expect(screen.getByRole('main')).not.toHaveTextContent('Invalid credentials');
+    fireEvent.click(within(notifications).getByRole('button', { name: 'Dismiss notification' }));
+    expect(within(notifications).queryByText('Invalid credentials')).not.toBeInTheDocument();
+  });
+
+  it('waking-server error stays as a toast with a working Retry button', async () => {
+    authState.login
+      .mockResolvedValueOnce({ success: false, error: 'Network Error' })
+      .mockResolvedValueOnce({ success: false, error: 'Invalid credentials' });
+    renderAuth('/login');
+    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'user@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    const notifications = screen.getByLabelText('Notifications');
+    await waitFor(() =>
+      expect(within(notifications).getByRole('alert')).toHaveTextContent(/waking up/)
+    );
+    fireEvent.click(within(notifications).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(within(notifications).getByRole('alert')).toHaveTextContent('Invalid credentials')
+    );
+    expect(within(notifications).queryByText(/waking up/)).not.toBeInTheDocument();
+  });
+
+  it('error toast auto-dismisses after about 6 seconds', () => {
+    vi.useFakeTimers();
+    try {
+      renderAuth('/login');
+      fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+      const notifications = screen.getByLabelText('Notifications');
+      expect(within(notifications).getByText('Email is required')).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(6000);
+      });
+      expect(within(notifications).queryByText('Email is required')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

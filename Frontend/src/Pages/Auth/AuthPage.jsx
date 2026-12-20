@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { forgotPassword, resetPassword } from '../../services/api';
@@ -26,6 +26,7 @@ import {
   RefreshCw,
   ArrowLeft,
   Check,
+  X,
 } from 'lucide-react';
 
 
@@ -87,6 +88,75 @@ const PasswordGuidance = ({ password, idPrefix }) => {
   );
 };
 
+// Notification popups, fixed at the top right corner. Every form-level
+// message (error, success, waking server) is shown here instead of a
+// banner inside the form, so the card height never jumps.
+const TOAST_STYLES = {
+  error: { rule: 'border-l-red-700', iconClass: 'text-red-700', Icon: AlertCircle },
+  success: { rule: 'border-l-green-700', iconClass: 'text-green-700', Icon: CheckCircle2 },
+  info: { rule: 'border-l-amber-600', iconClass: 'text-amber-700', Icon: AlertCircle },
+  waking: { rule: 'border-l-amber-600', iconClass: 'text-amber-700', Icon: RefreshCw },
+};
+
+const AuthToast = ({ toast, onDismiss }) => {
+  const [paused, setPaused] = useState(false);
+  const { rule, iconClass, Icon } = TOAST_STYLES[toast.type] || TOAST_STYLES.info;
+
+  useEffect(() => {
+    if (toast.persistent || paused) return undefined;
+    const timer = setTimeout(() => onDismiss(toast.id), 6000);
+    return () => clearTimeout(timer);
+  }, [toast.id, toast.persistent, paused, onDismiss]);
+
+  return (
+    <div
+      role={toast.type === 'error' || toast.type === 'waking' ? 'alert' : 'status'}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className={`auth-toast pointer-events-auto flex items-start gap-2.5 border border-slate-200 border-l-4 ${rule} bg-white p-3 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.35)]`}
+    >
+      <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${iconClass}`} aria-hidden="true" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold leading-snug text-slate-800">{toast.text}</p>
+        {toast.actionLabel && toast.onAction && (
+          <button
+            type="button"
+            onClick={() => {
+              onDismiss(toast.id);
+              toast.onAction();
+            }}
+            className="mt-1.5 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 underline underline-offset-2 hover:text-green-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer"
+          >
+            {toast.actionLabel}
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={() => onDismiss(toast.id)}
+        aria-label="Dismiss notification"
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer"
+      >
+        <X className="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+};
+
+const AuthToasts = ({ toasts, onDismiss }) => (
+  <div
+    aria-live="polite"
+    aria-label="Notifications"
+    className="pointer-events-none fixed right-4 top-4 z-50 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+  >
+    {toasts.map((toast) => (
+      <AuthToast key={toast.id} toast={toast} onDismiss={onDismiss} />
+    ))}
+  </div>
+);
+
 const AuthPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -111,7 +181,6 @@ const AuthPage = () => {
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [formErrors, setFormErrors] = useState({});
-  const [loginError, setLoginError] = useState(null);
 
   // Email verification (OTP) state
   const [showOtpView, setShowOtpView] = useState(false);
@@ -121,8 +190,6 @@ const AuthPage = () => {
   const [otpCode, setOtpCode] = useState('');
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResendingOtp, setIsResendingOtp] = useState(false);
-  const [otpNotice, setOtpNotice] = useState(null);
-  const [loginSuccessNotice, setLoginSuccessNotice] = useState(null);
   const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
   const [isSubmittingSignup, setIsSubmittingSignup] = useState(false);
 
@@ -134,8 +201,58 @@ const AuthPage = () => {
   const [forgotNewPassword, setForgotNewPassword] = useState('');
   const [showForgotNewPassword, setShowForgotNewPassword] = useState(false);
   const [isForgotLoading, setIsForgotLoading] = useState(false);
-  const [forgotNotice, setForgotNotice] = useState(null);
   const [forgotErrors, setForgotErrors] = useState({});
+
+  // Toast notifications (top right). Messages that used to be banner
+  // divs inside the form all go through notify now.
+  const [toasts, setToasts] = useState([]);
+  const toastsRef = useRef([]);
+  const toastIdRef = useRef(0);
+
+  const dismissToast = useCallback((id) => {
+    toastsRef.current = toastsRef.current.filter((toast) => toast.id !== id);
+    setToasts(toastsRef.current);
+  }, []);
+
+  const notify = useCallback((type, text, options = {}) => {
+    if (!text) return null;
+    const existing = toastsRef.current.find((toast) => toast.text === text);
+    if (existing) return existing.id;
+    const id = ++toastIdRef.current;
+    toastsRef.current = [...toastsRef.current.slice(-3), { id, type, text, ...options }];
+    setToasts(toastsRef.current);
+    return id;
+  }, []);
+
+  // A sleeping server (cold start) surfaces as a timeout or network
+  // error. Name that honestly instead of a raw axios message.
+  const describeRequestError = useCallback((message, fallback) => {
+    const text = String(message || '');
+    if (/network|timeout|timed out|failed to fetch|econnaborted|502|503|504/i.test(text)) {
+      return 'We could not reach the server. It may be waking up after a period of inactivity. Please wait a moment and try again.';
+    }
+    return text || fallback;
+  }, []);
+
+  // Errors are popups too. A waking-server error stays until closed or
+  // retried, with the Retry button inside the toast.
+  const notifyError = useCallback((text, retry, retryLabel) => {
+    const waking = /waking up/i.test(text || '');
+    const options = {};
+    if (retry && (waking || retryLabel)) {
+      options.actionLabel = waking ? 'Retry' : retryLabel;
+      options.onAction = retry;
+    }
+    if (waking) options.persistent = true;
+    return notify(waking ? 'waking' : 'error', text, options);
+  }, [notify]);
+
+  // Field errors stay under their inputs; a blocked submit also shows
+  // the first one as a popup so every error is displayed like this.
+  const notifyFieldErrors = useCallback((errors) => {
+    const first = Object.values(errors).find(Boolean);
+    if (first) notify('error', first);
+  }, [notify]);
 
   const {
     login,
@@ -175,36 +292,74 @@ const AuthPage = () => {
     setActiveTab(isSignupRoute ? 'signup' : 'login');
     setShowOtpView(false);
     setShowForgotView(false);
-    setOtpNotice(null);
-    setForgotNotice(null);
     setForgotErrors({});
     setFormErrors({});
-    setLoginError(null);
     clearError?.();
   }, [location.pathname, isSignupRoute, clearError]);
+
+  // Message handed over from another page (for example, sign in to
+  // submit a report) shows as a popup, once.
+  const shownLocationMessageRef = useRef(null);
+  useEffect(() => {
+    const message = location.state?.message;
+    if (typeof message !== 'string' || !message || activeTab !== 'login') return;
+    if (shownLocationMessageRef.current === message) return;
+    shownLocationMessageRef.current = message;
+    notify('info', message);
+  }, [location.state?.message, activeTab, notify]);
+
+  // Errors raised through the auth context show as popups as well.
+  // The same text from a submit handler is de-duplicated by notify.
+  const shownContextErrorRef = useRef(null);
+  useEffect(() => {
+    if (!error) {
+      shownContextErrorRef.current = null;
+      return;
+    }
+    if (shownContextErrorRef.current === error) return;
+    shownContextErrorRef.current = error;
+    const text = describeRequestError(error, error);
+    if (/verify/i.test(error)) {
+      notify('error', text, {
+        actionLabel: 'Enter verification code',
+        onAction: () => {
+          const emailToVerify = loginData.email || signupData.email;
+          setVerificationEmail(emailToVerify);
+          if (typeof window !== 'undefined' && emailToVerify) {
+            sessionStorage.setItem('thermax_verify_email', emailToVerify);
+          }
+          setShowOtpView(true);
+        },
+      });
+    } else {
+      notifyError(text);
+    }
+  }, [error, loginData.email, signupData.email, notify, notifyError, describeRequestError]);
+
+  // Cold start notice: if sign in takes a while, say the server may be
+  // waking up, as a popup that clears when the attempt finishes.
+  useEffect(() => {
+    if (!isSubmittingLogin) return undefined;
+    let toastId = null;
+    const timer = setTimeout(() => {
+      toastId = notify('waking', 'Contacting the server. This can take a little longer if it is waking up.', {
+        persistent: true,
+      });
+    }, 2500);
+    return () => {
+      clearTimeout(timer);
+      if (toastId) dismissToast(toastId);
+    };
+  }, [isSubmittingLogin, notify, dismissToast]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setShowOtpView(false);
     setShowForgotView(false);
-    setOtpNotice(null);
-    setForgotNotice(null);
-    setLoginSuccessNotice(null);
-    setLoginError(null);
     setFormErrors({});
     setForgotErrors({});
     clearError?.();
     navigate(tab === 'login' ? '/login' : '/signup', { replace: true });
-  };
-
-  // A sleeping server (cold start) surfaces as a timeout or network
-  // error. Name that honestly instead of a raw axios message.
-  const describeRequestError = (message, fallback) => {
-    const text = String(message || '');
-    if (/network|timeout|timed out|failed to fetch|econnaborted|502|503|504/i.test(text)) {
-      return 'We could not reach the server. It may be waking up after a period of inactivity. Please wait a moment and try again.';
-    }
-    return text || fallback;
   };
 
   // Login handlers
@@ -213,12 +368,6 @@ const AuthPage = () => {
     setLoginData(prev => ({ ...prev, [name]: value }));
     if (formErrors[name]) {
       setFormErrors(prev => ({ ...prev, [name]: '' }));
-    }
-    if (loginSuccessNotice) {
-      setLoginSuccessNotice(null);
-    }
-    if (loginError) {
-      setLoginError(null);
     }
   };
 
@@ -233,13 +382,15 @@ const AuthPage = () => {
       errors.password = 'Password is required';
     }
     setFormErrors(errors);
-    return Object.keys(errors).length === 0;
+    return errors;
   };
 
   const submitLogin = async () => {
-    if (!validateLogin()) return;
-    setLoginSuccessNotice(null);
-    setLoginError(null);
+    const errors = validateLogin();
+    if (Object.keys(errors).length > 0) {
+      notifyFieldErrors(errors);
+      return;
+    }
     clearError?.();
     setIsSubmittingLogin(true);
     try {
@@ -262,16 +413,13 @@ const AuthPage = () => {
           sessionStorage.setItem('thermax_verify_email', emailToVerify);
         }
         setShowOtpView(true);
-        setOtpNotice({
-          type: 'info',
-          text: 'Your email is not verified yet. Please enter the 6-digit verification code sent to your email.',
-        });
+        notify('info', 'Your email is not verified yet. Please enter the 6-digit verification code sent to your email.');
       } else {
         // Never return silently: every failure shows a visible error.
-        setLoginError(describeRequestError(result.error, 'Sign in failed. Please try again.'));
+        notifyError(describeRequestError(result.error, 'Sign in failed. Please try again.'), submitLogin, 'Try signing in again');
       }
     } catch (err) {
-      setLoginError(describeRequestError(err?.message, 'Sign in failed. Please try again.'));
+      notifyError(describeRequestError(err?.message, 'Sign in failed. Please try again.'), submitLogin, 'Try signing in again');
     } finally {
       setIsSubmittingLogin(false);
     }
@@ -285,7 +433,6 @@ const AuthPage = () => {
   // Signup handlers
   const handleSignupChange = (e) => {
     const { name, value } = e.target;
-    if (loginError) setLoginError(null);
     setSignupData(prev => ({ ...prev, [name]: value }));
     if (formErrors[name]) {
       setFormErrors(prev => ({ ...prev, [name]: '' }));
@@ -342,6 +489,7 @@ const AuthPage = () => {
     const errors = signupDetailsErrors();
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) {
+      notifyFieldErrors(errors);
       focusSignupField(Object.keys(errors)[0]);
       return;
     }
@@ -365,12 +513,16 @@ const AuthPage = () => {
     } else if (Object.keys(errors).length > 0) {
       focusSignupField(Object.keys(errors)[0]);
     }
-    return Object.keys(errors).length === 0;
+    return errors;
   };
 
   const handleSignupSubmit = async (e) => {
-    e.preventDefault();
-    if (!validateSignup()) return;
+    e?.preventDefault();
+    const errors = validateSignup();
+    if (Object.keys(errors).length > 0) {
+      notifyFieldErrors(errors);
+      return;
+    }
     const { confirmPassword: _confirmPassword, ...data } = signupData;
     setIsSubmittingSignup(true);
     try {
@@ -385,23 +537,20 @@ const AuthPage = () => {
             sessionStorage.setItem('thermax_verify_email', emailToVerify);
           }
           setShowOtpView(true);
-          setOtpNotice({
-            type: 'success',
-            text: result.message || 'Account created! Enter the 6-digit verification code sent to your email.',
-          });
+          notify('success', result.message || 'Account created! Enter the 6-digit verification code sent to your email.');
         }
       } else {
-        setLoginError(describeRequestError(result.error, 'Sign up failed. Please try again.'));
+        notifyError(describeRequestError(result.error, 'Sign up failed. Please try again.'), () => handleSignupSubmit());
       }
     } catch (err) {
-      setLoginError(describeRequestError(err?.message, 'Sign up failed. Please try again.'));
+      notifyError(describeRequestError(err?.message, 'Sign up failed. Please try again.'), () => handleSignupSubmit());
     } finally {
       setIsSubmittingSignup(false);
     }
   };
 
   const handleVerifyOtpSubmit = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     const targetEmail = (
       verificationEmail ||
       loginData.email ||
@@ -411,15 +560,14 @@ const AuthPage = () => {
     ).trim();
 
     if (!targetEmail) {
-      setOtpNotice({ type: 'error', text: 'Please enter your email address to verify.' });
+      notify('error', 'Please enter your email address to verify.');
       return;
     }
     if (!otpCode || otpCode.trim().length !== 6) {
-      setOtpNotice({ type: 'error', text: 'Please enter a valid 6-digit code.' });
+      notify('error', 'Please enter a valid 6-digit code.');
       return;
     }
     setIsVerifyingOtp(true);
-    setOtpNotice(null);
     let result;
     try {
       result = await verifyEmailOtp(targetEmail, otpCode.trim());
@@ -435,10 +583,10 @@ const AuthPage = () => {
       setShowOtpView(false);
       setActiveTab('login');
       setLoginData({ email: targetEmail, password: '' });
-      setLoginSuccessNotice('Email verified successfully! Please enter your password to sign in.');
+      notify('success', 'Email verified successfully! Please enter your password to sign in.');
       navigate('/login', { replace: true });
     } else {
-      setOtpNotice({ type: 'error', text: describeRequestError(result.error, 'Invalid or expired OTP code.') });
+      notifyError(describeRequestError(result.error, 'Invalid or expired OTP code.'), () => handleVerifyOtpSubmit());
     }
   };
 
@@ -452,11 +600,11 @@ const AuthPage = () => {
     ).trim();
 
     if (!targetEmail) {
-      setOtpNotice({ type: 'error', text: 'Please enter your email to resend code.' });
+      notify('error', 'Please enter your email to resend code.');
       return;
     }
     setIsResendingOtp(true);
-    setOtpNotice({ type: 'info', text: 'Resending verification code...' });
+    const resendingToastId = notify('info', 'Resending verification code...');
     let result;
     try {
       result = await resendVerificationOtp(targetEmail);
@@ -464,40 +612,34 @@ const AuthPage = () => {
       result = { success: false, error: describeRequestError(err?.message, 'Failed to resend code.') };
     }
     setIsResendingOtp(false);
+    if (resendingToastId) dismissToast(resendingToastId);
     if (result.success) {
-      setOtpNotice({ type: 'success', text: result.message || 'Verification code resent to your email.' });
+      notify('success', result.message || 'Verification code resent to your email.');
     } else {
-      setOtpNotice({ type: 'error', text: result.error || 'Failed to resend code.' });
+      notifyError(describeRequestError(result.error, 'Failed to resend code.'), handleResendOtp);
     }
   };
 
   const handleForgotSubmitEmail = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     if (!forgotEmail || !/\S+@\S+\.\S+/.test(forgotEmail)) {
-      setForgotNotice({ type: 'error', text: 'Please enter a valid email address.' });
+      notify('error', 'Please enter a valid email address.');
       return;
     }
     setIsForgotLoading(true);
-    setForgotNotice(null);
     try {
       const res = await forgotPassword(forgotEmail);
       setIsForgotLoading(false);
       setForgotStep(2);
-      setForgotNotice({
-        type: 'success',
-        text: res.message || 'Reset code sent! Check your inbox.',
-      });
+      notify('success', res.message || 'Reset code sent! Check your inbox.');
     } catch (err) {
       setIsForgotLoading(false);
-      setForgotNotice({
-        type: 'error',
-        text: describeRequestError(err?.response?.data?.message || err?.message, 'Failed to send reset code.'),
-      });
+      notifyError(describeRequestError(err?.response?.data?.message || err?.message, 'Failed to send reset code.'), () => handleForgotSubmitEmail());
     }
   };
 
   const handleForgotSubmitReset = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     const errors = {};
     if (!forgotOtp || forgotOtp.trim().length !== 6) {
       errors.otp = 'Please enter the 6-digit code.';
@@ -507,9 +649,11 @@ const AuthPage = () => {
       errors.password = passwordError;
     }
     setForgotErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      notifyFieldErrors(errors);
+      return;
+    }
     setIsForgotLoading(true);
-    setForgotNotice(null);
     try {
       const res = await resetPassword(forgotEmail, forgotOtp.trim(), forgotNewPassword);
       setIsForgotLoading(false);
@@ -521,16 +665,10 @@ const AuthPage = () => {
       setActiveTab('login');
       setLoginData({ email: forgotEmail, password: '' });
       // Visible confirmation on the login view it returns to.
-      setLoginSuccessNotice(res.message || 'Password reset successfully. You can now log in with your new password.');
+      notify('success', res.message || 'Password reset successfully. You can now log in with your new password.');
     } catch (err) {
       setIsForgotLoading(false);
-      setForgotNotice({
-        type: 'error',
-        text: describeRequestError(
-          err?.response?.data?.message || err?.message,
-          'Failed to reset password.'
-        ),
-      });
+      notifyError(describeRequestError(err?.response?.data?.message || err?.message, 'Failed to reset password.'), () => handleForgotSubmitReset());
     }
   };
 
@@ -594,6 +732,11 @@ const AuthPage = () => {
           from { opacity: 0; transform: translateX(-14px); }
           to { opacity: 1; transform: translateX(0); }
         }
+        @keyframes authToastIn {
+          from { opacity: 0; transform: translateX(16px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        .auth-toast { animation: authToastIn 0.25s ease both; }
         .auth-view-enter { animation: authViewIn 0.32s ease both; }
         .auth-panel-enter { animation: authPanelIn 0.4s ease both; }
         .auth-panel-enter .auth-feature { animation: authPanelIn 0.4s ease both; }
@@ -610,11 +753,12 @@ const AuthPage = () => {
           .auth-nav, .auth-head, .auth-steps { margin-bottom: 0.5rem; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .auth-view-enter, .auth-panel-enter, .auth-panel-enter .auth-feature {
+          .auth-toast, .auth-view-enter, .auth-panel-enter, .auth-panel-enter .auth-feature {
             animation: none;
           }
         }
       `}</style>
+      <AuthToasts toasts={toasts} onDismiss={dismissToast} />
       <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-5xl flex-1 items-center px-4 py-3 sm:px-6 lg:py-4">
         {/* Floating card, Preparation Mate style: left panel inside the
             card, form on the right. Form stays first in the document so
@@ -689,70 +833,6 @@ const AuthPage = () => {
               </div>
             )}
 
-            {typeof location.state?.message === 'string' &&
-              location.state.message &&
-              !showOtpView &&
-              !showForgotView &&
-              activeTab === 'login' && (
-                <div role="status" className="mb-2.5 flex items-center gap-2.5 border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 p-2.5">
-                  <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" aria-hidden="true" />
-                  <p className="text-sm font-semibold text-amber-800">
-                    {location.state.message}
-                  </p>
-                </div>
-              )}
-
-            {loginSuccessNotice && !showOtpView && !showForgotView && activeTab === 'login' && (
-              <div role="status" className="mb-2.5 flex items-center gap-2.5 border border-green-300 border-l-4 border-l-green-700 bg-green-50 p-2.5">
-                <CheckCircle2 className="h-5 w-5 text-green-700 shrink-0" aria-hidden="true" />
-                <p className="text-sm font-semibold text-green-800">{loginSuccessNotice}</p>
-              </div>
-            )}
-
-            {loginError && !showOtpView && !showForgotView && (
-              <div role="alert" className="mb-2.5 border border-red-300 border-l-4 border-l-red-700 bg-red-50 p-2.5">
-                <div className="flex items-center gap-3">
-                  <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
-                  <p className="text-sm font-semibold text-red-800">{loginError}</p>
-                </div>
-                {activeTab === 'login' && (
-                  <button
-                    type="button"
-                    onClick={submitLogin}
-                    disabled={isSubmittingLogin}
-                    className={`mt-2 ml-8 inline-flex min-h-11 items-center px-3 text-sm font-semibold text-green-800 underline underline-offset-2 hover:text-green-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer ${disabledButtonClass}`}
-                  >
-                    Try signing in again
-                  </button>
-                )}
-              </div>
-            )}
-
-            {error && !loginError && !showOtpView && !showForgotView && (
-              <div role="alert" className="mb-2.5 flex flex-col gap-1.5 border border-red-300 border-l-4 border-l-red-700 bg-red-50 p-2.5">
-                <div className="flex items-center gap-3">
-                  <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
-                  <p className="text-sm font-semibold text-red-800">{error}</p>
-                </div>
-                {/verify/i.test(error) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const emailToVerify = loginData.email || signupData.email;
-                      setVerificationEmail(emailToVerify);
-                      if (typeof window !== 'undefined' && emailToVerify) {
-                        sessionStorage.setItem('thermax_verify_email', emailToVerify);
-                      }
-                      setShowOtpView(true);
-                    }}
-                    className="self-start ml-8 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 underline underline-offset-2 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-                  >
-                    Enter verification code
-                  </button>
-                )}
-              </div>
-            )}
-
           {/* OTP Verification Form */}
           {showOtpView ? (
             <div className="space-y-2.5">
@@ -765,24 +845,6 @@ const AuthPage = () => {
                 </p>
               </div>
 
-              {otpNotice && (
-                <div
-                  role={otpNotice.type === 'error' ? 'alert' : 'status'}
-                  className={`flex items-center gap-2 border border-l-4 p-3 text-sm font-semibold ${
-                  otpNotice.type === 'error'
-                    ? 'border-red-300 border-l-red-700 bg-red-50 text-red-800'
-                    : otpNotice.type === 'success'
-                    ? 'border-green-300 border-l-green-700 bg-green-50 text-green-800'
-                    : 'border-slate-300 border-l-slate-500 bg-slate-50 text-slate-800'
-                }`}>
-                  {otpNotice.type === 'error' ? (
-                    <AlertCircle className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>{otpNotice.text}</span>
-                </div>
-              )}
 
               <form onSubmit={handleVerifyOtpSubmit} className="space-y-2.5">
                 {!verificationEmail && (
@@ -880,25 +942,6 @@ const AuthPage = () => {
                 </p>
               </div>
 
-              {forgotNotice && (
-                <div
-                  role={forgotNotice.type === 'error' ? 'alert' : 'status'}
-                  className={`flex items-center gap-2 border border-l-4 p-3 text-sm font-semibold ${
-                    forgotNotice.type === 'error'
-                      ? 'border-red-300 border-l-red-700 bg-red-50 text-red-800'
-                      : forgotNotice.type === 'success'
-                      ? 'border-green-300 border-l-green-700 bg-green-50 text-green-800'
-                      : 'border-slate-300 border-l-slate-500 bg-slate-50 text-slate-800'
-                  }`}
-                >
-                  {forgotNotice.type === 'error' ? (
-                    <AlertCircle className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>{forgotNotice.text}</span>
-                </div>
-              )}
 
               {forgotStep === 1 ? (
                 <form onSubmit={handleForgotSubmitEmail} className="space-y-2.5">
@@ -1021,7 +1064,7 @@ const AuthPage = () => {
                 {forgotStep === 2 && (
                   <button
                     type="button"
-                    onClick={() => { setForgotStep(1); setForgotNotice(null); }}
+                    onClick={() => { setForgotStep(1); }}
                     className="inline-flex min-h-11 items-center px-2 font-semibold text-green-800 underline-offset-2 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                   >
                     Change email
@@ -1029,7 +1072,7 @@ const AuthPage = () => {
                 )}
                 <button
                   type="button"
-                  onClick={() => { setShowForgotView(false); setForgotStep(1); setForgotNotice(null); }}
+                  onClick={() => { setShowForgotView(false); setForgotStep(1); }}
                   className="inline-flex min-h-11 items-center px-2 font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 gap-1 cursor-pointer ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -1081,7 +1124,6 @@ const AuthPage = () => {
                         onClick={() => {
                           setForgotEmail(loginData.email || '');
                           setForgotStep(1);
-                          setForgotNotice(null);
                           setShowForgotView(true);
                           setShowOtpView(false);
                         }}
@@ -1138,11 +1180,6 @@ const AuthPage = () => {
                       'Sign In'
                     )}
                   </button>
-                  {isSubmittingLogin && (
-                    <p role="status" className="text-sm text-slate-700">
-                      Contacting the server. This can take a little longer if it is waking up.
-                    </p>
-                  )}
                 </form>
               )}
 
