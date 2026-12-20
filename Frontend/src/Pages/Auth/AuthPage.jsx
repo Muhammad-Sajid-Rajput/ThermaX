@@ -123,6 +123,10 @@ const AuthPage = () => {
     confirmPassword: ''
   });
 
+  // Signup runs in three steps: 1 details, 2 password, 3 OTP verify.
+  const [signupStep, setSignupStep] = useState(1);
+  const signupStepHeadingRef = useRef(null);
+
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -308,7 +312,7 @@ const AuthPage = () => {
     }
   };
 
-  const validateSignup = () => {
+  const signupDetailsErrors = () => {
     const errors = {};
     if (!signupData.name) {
       errors.name = 'Name is required';
@@ -320,6 +324,11 @@ const AuthPage = () => {
     } else if (!/\S+@\S+\.\S+/.test(signupData.email)) {
       errors.email = 'Please enter a valid email';
     }
+    return errors;
+  };
+
+  const signupPasswordErrors = () => {
+    const errors = {};
     const passwordError = validatePassword(signupData.password);
     if (passwordError) {
       errors.password = passwordError;
@@ -329,7 +338,53 @@ const AuthPage = () => {
     } else if (signupData.password !== signupData.confirmPassword) {
       errors.confirmPassword = 'Passwords do not match';
     }
+    return errors;
+  };
+
+  const focusSignupField = (field) => {
+    const ids = {
+      name: 'signup-name',
+      email: 'signup-email',
+      password: 'signup-password',
+      confirmPassword: 'signup-confirm',
+    };
+    requestAnimationFrame(() => document.getElementById(ids[field])?.focus());
+  };
+
+  const focusSignupStepHeading = () => {
+    requestAnimationFrame(() => signupStepHeadingRef.current?.focus());
+  };
+
+  // Step 1 Continue: same name and email rules as before, errors near
+  // the fields, focus to the first error or to the step 2 heading.
+  const handleSignupContinue = (e) => {
+    e.preventDefault();
+    const errors = signupDetailsErrors();
     setFormErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      focusSignupField(Object.keys(errors)[0]);
+      return;
+    }
+    setSignupStep(2);
+    focusSignupStepHeading();
+  };
+
+  const handleSignupBack = () => {
+    setFormErrors({});
+    setSignupStep(1);
+    focusSignupStepHeading();
+  };
+
+  const validateSignup = () => {
+    const detailErrors = signupDetailsErrors();
+    const errors = { ...detailErrors, ...signupPasswordErrors() };
+    setFormErrors(errors);
+    if (Object.keys(detailErrors).length > 0) {
+      setSignupStep(1);
+      focusSignupField(Object.keys(detailErrors)[0]);
+    } else if (Object.keys(errors).length > 0) {
+      focusSignupField(Object.keys(errors)[0]);
+    }
     return Object.keys(errors).length === 0;
   };
 
@@ -538,7 +593,8 @@ const AuthPage = () => {
         ? 'Sign in to report heat and view hotspots'
         : 'Create an account to report heat in your neighbourhood';
 
-  const viewKey = showOtpView ? 'otp' : showForgotView ? `forgot-${forgotStep}` : activeTab;
+  const viewKey = showOtpView ? 'otp' : showForgotView ? `forgot-${forgotStep}` : activeTab === 'signup' ? `signup-${signupStep}` : activeTab;
+  const currentSignupStep = showOtpView ? 3 : signupStep;
 
   return (
     <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#f7f8f2]">
@@ -569,26 +625,6 @@ const AuthPage = () => {
           }
         }
       `}</style>
-      {/* Civic header, matching the landing page: white bar, deep green
-          rule, square logo mark. One logo link for every screen size. */}
-      <header className="relative z-10 border-b-4 border-green-900 bg-white">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Link
-            to="/"
-            aria-label="ThermaX home"
-            className="flex min-h-11 select-none items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
-          >
-            <span className="flex h-8 w-8 items-center justify-center bg-green-800" aria-hidden="true">
-              <Flame className="h-4 w-4 text-white" />
-            </span>
-            <span className="text-xl font-bold tracking-tight text-green-900">ThermaX</span>
-          </Link>
-          <p className="hidden text-sm font-medium text-slate-600 sm:block">
-            Heat mapping for Pakistani cities
-          </p>
-        </div>
-      </header>
-
       <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 items-center px-4 py-6 sm:px-6 lg:py-10">
         {/* Floating card, Preparation Mate style: left panel inside the
             card, form on the right. Form stays first in the document so
@@ -629,6 +665,39 @@ const AuthPage = () => {
               </h1>
               <p className="text-sm leading-relaxed text-slate-700">{subheading}</p>
             </div>
+
+            {activeTab === 'signup' && !showForgotView && (
+              <div className="mb-5">
+                <p className="mb-2 text-sm font-semibold text-slate-700">
+                  Step {currentSignupStep} of 3
+                </p>
+                <ol className="flex border border-slate-400" aria-label="Sign up progress">
+                  {['Details', 'Password', 'Verify'].map((label, index) => {
+                    const step = index + 1;
+                    const isCurrent = step === currentSignupStep;
+                    const isDone = step < currentSignupStep;
+                    return (
+                      <li
+                        key={label}
+                        aria-current={isCurrent ? 'step' : undefined}
+                        className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 px-2 text-sm font-semibold ${
+                          index > 0 ? 'border-l border-slate-400' : ''
+                        } ${
+                          isCurrent
+                            ? 'bg-green-900 text-white'
+                            : isDone
+                              ? 'bg-green-50 text-green-900'
+                              : 'bg-white text-slate-600'
+                        }`}
+                      >
+                        {isDone && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                        {label}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
 
             {typeof location.state?.message === 'string' &&
               location.state.message &&
@@ -802,7 +871,7 @@ const AuthPage = () => {
 
                 <button
                   type="button"
-                  onClick={() => setShowOtpView(false)}
+                  onClick={() => { setShowOtpView(false); if (activeTab === 'signup') setSignupStep(2); }}
                   className="inline-flex min-h-11 items-center px-2 font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
@@ -1089,7 +1158,19 @@ const AuthPage = () => {
 
           {/* Signup Form */}
           {activeTab === 'signup' && (
-            <form onSubmit={handleSignupSubmit} className="space-y-3">
+            <form
+              onSubmit={signupStep === 1 ? handleSignupContinue : handleSignupSubmit}
+              className="space-y-3"
+              noValidate
+            >
+              <h2
+                ref={signupStepHeadingRef}
+                tabIndex={-1}
+                className="text-lg font-semibold text-slate-900 outline-none"
+              >
+                {signupStep === 1 ? 'Your details' : 'Choose a password'}
+              </h2>
+              {signupStep === 1 ? (
               <div className="space-y-3">
                 {/* Name Field */}
                 <div>
@@ -1147,6 +1228,9 @@ const AuthPage = () => {
                   )}
                 </div>
 
+              </div>
+              ) : (
+              <div className="space-y-3">
                 {/* Password Field */}
                 <div>
                   <label htmlFor="signup-password" className={labelClass}>
@@ -1222,23 +1306,43 @@ const AuthPage = () => {
                   )}
                 </div>
               </div>
+              )}
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmittingSignup}
-                aria-busy={isSubmittingSignup}
-                className="w-full min-h-11 bg-green-700 px-4 py-3.5 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 cursor-pointer"
-              >
-                {isSubmittingSignup ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    Creating account...
-                  </span>
-                ) : (
-                  'Create Account'
-                )}
-              </button>
+              {signupStep === 1 ? (
+                <button
+                  type="submit"
+                  className="w-full min-h-11 bg-green-700 px-4 py-3.5 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 cursor-pointer"
+                >
+                  Continue
+                </button>
+              ) : (
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={handleSignupBack}
+                    disabled={isSubmittingSignup}
+                    className={`inline-flex min-h-11 items-center justify-center gap-1 border border-slate-400 bg-white px-4 py-3.5 font-semibold text-slate-800 transition-colors hover:bg-green-50 hover:text-green-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer ${disabledButtonClass}`}
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmittingSignup}
+                    aria-busy={isSubmittingSignup}
+                    className="flex-1 min-h-11 bg-green-700 px-4 py-3.5 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 cursor-pointer"
+                  >
+                    {isSubmittingSignup ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        Creating account...
+                      </span>
+                    ) : (
+                      'Create Account'
+                    )}
+                  </button>
+                </div>
+              )}
             </form>
           )}
         </>
@@ -1253,6 +1357,16 @@ const AuthPage = () => {
             kept: headline, paragraph, and all three features. Compact
             section on top on mobile, full left panel on desktop. */}
         <aside className="auth-panel-enter order-1 flex flex-col justify-center bg-[#eef5ec] p-6 sm:p-8 lg:p-10" aria-label="About ThermaX">
+          <Link
+            to="/"
+            aria-label="ThermaX home"
+            className="mb-6 flex min-h-11 select-none items-center gap-2.5 self-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+          >
+            <span className="flex h-8 w-8 items-center justify-center bg-green-800" aria-hidden="true">
+              <Flame className="h-4 w-4 text-white" />
+            </span>
+            <span className="text-xl font-bold tracking-tight text-green-900">ThermaX</span>
+          </Link>
           <p className="mb-3 font-serif text-3xl font-semibold leading-tight text-slate-900 lg:mb-4 lg:text-[2.6rem] lg:leading-[1.12]">
             Know where the heat{' '}
             <span className="text-green-800">hits hardest</span>
@@ -1280,19 +1394,6 @@ const AuthPage = () => {
         </div>
       </div>
 
-      <footer className="relative z-10 border-t border-slate-300 bg-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
-          <span className="flex items-center gap-2 text-sm font-semibold text-green-900">
-            <span className="flex h-6 w-6 items-center justify-center bg-green-800" aria-hidden="true">
-              <Flame className="h-3.5 w-3.5 text-white" />
-            </span>
-            ThermaX
-          </span>
-          <p className="text-sm text-slate-600">
-            Heat mapping for Pakistani cities · {new Date().getFullYear()}
-          </p>
-        </div>
-      </footer>
     </div>
   );
 };
