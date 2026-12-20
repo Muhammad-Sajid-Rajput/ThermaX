@@ -30,18 +30,18 @@ import {
 } from 'lucide-react';
 
 
-const labelClass = 'block text-sm font-semibold text-slate-700 mb-1.5';
+const labelClass = 'block text-sm font-semibold text-slate-900 mb-1.5';
 const eyeButtonClass =
-  'absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer';
+  'absolute right-1 top-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center text-slate-600 transition-colors hover:bg-green-50 hover:text-green-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer';
 const disabledButtonClass =
   'disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed';
 const fieldErrorClass = 'mt-1.5 text-sm text-red-700 font-semibold flex items-center gap-1.5';
 
 const inputClass = (hasError) =>
-  `w-full min-h-11 pl-10 pr-12 py-2.5 rounded-lg border text-base font-medium transition-colors outline-none ${
+  `w-full min-h-12 pl-10 pr-12 py-2.5 border text-base text-slate-900 placeholder:text-slate-500 transition-colors outline-none ${
     hasError
-      ? 'border-red-300 bg-red-50/30 focus:border-red-500 focus-visible:ring-4 focus-visible:ring-red-500/10'
-      : 'border-slate-300 focus:border-green-700 focus-visible:ring-4 focus-visible:ring-green-700/10 bg-white focus:bg-white'
+      ? 'border-red-700 bg-red-50/30 focus:border-red-700 focus-visible:ring-2 focus-visible:ring-red-700'
+      : 'border-slate-400 bg-white focus:border-green-800 focus-visible:ring-2 focus-visible:ring-green-700'
   }`;
 
 // Stated policy, live checklist and strength meter, shared by signup
@@ -67,7 +67,7 @@ const PasswordGuidance = ({ password, idPrefix }) => {
             {check.met ? (
               <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-              <span className="h-4 w-4 shrink-0 rounded-full border border-slate-400" aria-hidden="true" />
+              <span className="h-4 w-4 shrink-0 border border-slate-400" aria-hidden="true" />
             )}
             <span>
               {check.label}
@@ -89,10 +89,10 @@ const PasswordGuidance = ({ password, idPrefix }) => {
             aria-valuemax={5}
             aria-valuenow={strength}
             aria-valuetext={`${strengthLabel}, ${strength} of 5`}
-            className="w-full bg-slate-200 rounded-full h-2 overflow-hidden"
+            className="w-full bg-slate-200 h-2 overflow-hidden"
           >
             <div
-              className={`h-2 rounded-full transition-all duration-300 ${barColor}`}
+              className={`h-2 transition-all duration-300 motion-reduce:transition-none ${barColor}`}
               style={{ width: `${(strength / 5) * 100}%` }}
             />
           </div>
@@ -539,76 +539,40 @@ const AuthPage = () => {
         : 'Create an account to report heat in your neighbourhood';
 
   return (
-    <div className="min-h-dvh w-full flex flex-col lg:flex-row bg-white">
-      {/* Left side: flat, static brand panel */}
-      <div className="hidden lg:flex lg:w-1/2 xl:w-[55%] bg-slate-900">
-        <div className="flex flex-col justify-between gap-10 p-12 xl:p-16 w-full">
+    <div className="flex min-h-dvh w-full flex-col bg-white">
+      {/* Civic header, matching the landing page: white bar, deep green
+          rule, square logo mark. One logo link for every screen size. */}
+      <header className="border-b-4 border-green-900 bg-white">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             to="/"
             aria-label="ThermaX home"
-            className="flex items-center gap-3 self-start rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="flex min-h-11 select-none items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
           >
-            <span className="w-12 h-12 bg-green-700 rounded-md flex items-center justify-center">
-              <Flame className="w-7 h-7 text-white" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center bg-green-800" aria-hidden="true">
+              <Flame className="h-4 w-4 text-white" />
             </span>
-            <span className="text-2xl font-bold text-white">ThermaX</span>
+            <span className="text-xl font-bold tracking-tight text-green-900">ThermaX</span>
           </Link>
-
-          <div className="max-w-md">
-            <p className="text-4xl xl:text-5xl font-bold text-white leading-tight mb-6">
-              Know where the heat{' '}
-              <span className="text-green-400">hits hardest</span>
-            </p>
-            <p className="text-slate-300 text-lg leading-relaxed">
-              Citizen reports, satellite temperature and weather data, turned into a map and a briefing officials can act on.
-            </p>
-          </div>
-
-          <ul className="grid grid-cols-1 gap-4 max-w-sm">
-            {features.map((feature) => (
-              <li
-                key={feature.title}
-                className="flex items-center gap-4 p-4 rounded-md bg-slate-800 border border-slate-700"
-              >
-                <span className="w-12 h-12 shrink-0 rounded-lg bg-slate-700 flex items-center justify-center">
-                  <feature.icon className="w-6 h-6 text-green-400" aria-hidden="true" />
-                </span>
-                <span>
-                  <span className="block text-white font-semibold text-sm">{feature.title}</span>
-                  <span className="block text-slate-300 text-sm">{feature.description}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <p className="hidden text-sm font-medium text-slate-600 sm:block">
+            Heat mapping for Pakistani cities
+          </p>
         </div>
-      </div>
+      </header>
 
-      {/* Right side: authentication form */}
-      <div className="w-full lg:w-1/2 xl:w-[45%] bg-white flex flex-col">
-        <div className="lg:hidden flex items-center justify-center p-4 border-b border-slate-200">
-          <Link
-            to="/"
-            aria-label="ThermaX home"
-            className="flex min-h-11 items-center gap-3 rounded-lg px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-          >
-            <span className="w-10 h-10 bg-green-700 rounded-lg flex items-center justify-center">
-              <Flame className="w-5 h-5 text-white" aria-hidden="true" />
-            </span>
-            <span className="text-xl font-bold text-slate-900">ThermaX</span>
-          </Link>
-        </div>
-
-        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col justify-center px-6 py-8 sm:px-10">
-          <div className="w-full max-w-md mx-auto">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-14 lg:py-12">
+        {/* Form column first, so it stays first on mobile too */}
+        <main id="main-content" tabIndex={-1} className="w-full">
+          <div className="mx-auto w-full max-w-md lg:mx-0">
             {/* Login / Sign up links, close to the form they switch */}
-            <nav aria-label="Account" className="flex justify-center mb-6">
-              <div className="inline-flex p-1 bg-slate-100 rounded-md border border-slate-200">
+            <nav aria-label="Account" className="mb-6">
+              <div className="flex border border-slate-400">
                 <Link
                   to="/login"
                   aria-current={activeTab === 'login' && !showForgotView && !showOtpView ? 'page' : undefined}
                   onClick={(e) => { e.preventDefault(); handleTabChange('login'); }}
-                  className={`flex min-h-11 items-center px-8 rounded-lg text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
-                    activeTab === 'login' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-800'
+                  className={`flex min-h-11 flex-1 items-center justify-center px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-700 ${
+                    activeTab === 'login' ? 'bg-green-900 text-white' : 'bg-white text-slate-700 hover:bg-green-50 hover:text-green-900'
                   }`}
                 >
                   Login
@@ -617,8 +581,8 @@ const AuthPage = () => {
                   to="/signup"
                   aria-current={activeTab === 'signup' && !showForgotView && !showOtpView ? 'page' : undefined}
                   onClick={(e) => { e.preventDefault(); handleTabChange('signup'); }}
-                  className={`flex min-h-11 items-center px-8 rounded-lg text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 ${
-                    activeTab === 'signup' ? 'bg-white text-slate-900' : 'text-slate-600 hover:text-slate-800'
+                  className={`flex min-h-11 flex-1 items-center justify-center border-l border-slate-400 px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-green-700 ${
+                    activeTab === 'signup' ? 'bg-green-900 text-white' : 'bg-white text-slate-700 hover:bg-green-50 hover:text-green-900'
                   }`}
                 >
                   Sign up
@@ -626,11 +590,11 @@ const AuthPage = () => {
               </div>
             </nav>
 
-            <div className="text-center mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-1">
+            <div className="mb-6">
+              <h1 className="mb-1 font-serif text-3xl font-semibold text-slate-900">
                 {heading}
               </h1>
-              <p className="text-slate-600 text-sm font-medium">{subheading}</p>
+              <p className="text-sm leading-relaxed text-slate-700">{subheading}</p>
             </div>
 
             {typeof location.state?.message === 'string' &&
@@ -638,7 +602,7 @@ const AuthPage = () => {
               !showOtpView &&
               !showForgotView &&
               activeTab === 'login' && (
-                <div role="status" className="mb-4 bg-amber-50 border border-amber-200 rounded-md p-3 flex items-center gap-3">
+                <div role="status" className="mb-4 flex items-center gap-3 border border-amber-300 border-l-4 border-l-amber-600 bg-amber-50 p-3">
                   <AlertCircle className="h-5 w-5 text-amber-700 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold text-amber-800">
                     {location.state.message}
@@ -647,14 +611,14 @@ const AuthPage = () => {
               )}
 
             {loginSuccessNotice && !showOtpView && !showForgotView && activeTab === 'login' && (
-              <div role="status" className="mb-4 bg-green-50 border border-green-200 rounded-md p-3 flex items-center gap-3">
+              <div role="status" className="mb-4 flex items-center gap-3 border border-green-300 border-l-4 border-l-green-700 bg-green-50 p-3">
                 <CheckCircle2 className="h-5 w-5 text-green-700 shrink-0" aria-hidden="true" />
                 <p className="text-sm font-semibold text-green-800">{loginSuccessNotice}</p>
               </div>
             )}
 
             {loginError && !showOtpView && !showForgotView && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-md p-3">
+              <div role="alert" className="mb-4 border border-red-300 border-l-4 border-l-red-700 bg-red-50 p-3">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold text-red-800">{loginError}</p>
@@ -664,7 +628,7 @@ const AuthPage = () => {
                     type="button"
                     onClick={submitLogin}
                     disabled={isSubmittingLogin}
-                    className={`mt-2 ml-8 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-green-700 underline hover:text-green-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer ${disabledButtonClass}`}
+                    className={`mt-2 ml-8 inline-flex min-h-11 items-center px-3 text-sm font-semibold text-green-800 underline underline-offset-2 hover:text-green-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 cursor-pointer ${disabledButtonClass}`}
                   >
                     Try signing in again
                   </button>
@@ -673,7 +637,7 @@ const AuthPage = () => {
             )}
 
             {error && !loginError && !showOtpView && !showForgotView && (
-              <div role="alert" className="mb-4 bg-red-50 border border-red-200 rounded-md p-3 flex flex-col gap-2">
+              <div role="alert" className="mb-4 flex flex-col gap-2 border border-red-300 border-l-4 border-l-red-700 bg-red-50 p-3">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-red-700 shrink-0" aria-hidden="true" />
                   <p className="text-sm font-semibold text-red-800">{error}</p>
@@ -689,7 +653,7 @@ const AuthPage = () => {
                       }
                       setShowOtpView(true);
                     }}
-                    className="self-start ml-8 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-bold text-green-700 hover:text-green-800 underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                    className="self-start ml-8 inline-flex min-h-11 items-center px-2 text-sm font-semibold text-green-800 underline underline-offset-2 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                   >
                     Enter verification code
                   </button>
@@ -700,9 +664,9 @@ const AuthPage = () => {
           {/* OTP Verification Form */}
           {showOtpView ? (
             <div className="space-y-4">
-              <div className="text-center pb-1">
-                <div className="mx-auto mb-2 w-fit text-green-700">
-                  <KeyRound className="w-6 h-6" />
+              <div className="pb-1">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center border border-green-800 text-green-800">
+                  <KeyRound className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <p className="text-sm text-slate-600">
                   Code sent to <span className="font-semibold text-slate-800">{verificationEmail || 'your email'}</span>
@@ -712,12 +676,12 @@ const AuthPage = () => {
               {otpNotice && (
                 <div
                   role={otpNotice.type === 'error' ? 'alert' : 'status'}
-                  className={`p-3 rounded-md border text-sm font-semibold flex items-center gap-2 ${
+                  className={`flex items-center gap-2 border border-l-4 p-3 text-sm font-semibold ${
                   otpNotice.type === 'error'
-                    ? 'bg-red-50 text-red-800 border-red-200'
+                    ? 'border-red-300 border-l-red-700 bg-red-50 text-red-800'
                     : otpNotice.type === 'success'
-                    ? 'bg-green-50 text-green-800 border-green-200'
-                    : 'bg-slate-50 text-slate-800 border-slate-300'
+                    ? 'border-green-300 border-l-green-700 bg-green-50 text-green-800'
+                    : 'border-slate-300 border-l-slate-500 bg-slate-50 text-slate-800'
                 }`}>
                   {otpNotice.type === 'error' ? (
                     <AlertCircle className="w-5 h-5 text-red-700 shrink-0" aria-hidden="true" />
@@ -771,7 +735,7 @@ const AuthPage = () => {
                     pattern="[0-9]*"
                     autoComplete="one-time-code"
                     autoFocus
-                    className="w-full min-h-11 text-center tracking-[0.4em] text-2xl font-mono py-2.5 rounded-lg border border-slate-300 focus:border-green-700 focus-visible:ring-4 focus-visible:ring-green-700/10 bg-white outline-none font-bold"
+                    className="w-full min-h-12 border border-slate-400 bg-white py-2.5 text-center font-mono text-2xl font-bold tracking-[0.4em] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-green-800 focus-visible:ring-2 focus-visible:ring-green-700"
                   />
                 </div>
 
@@ -779,7 +743,7 @@ const AuthPage = () => {
                   type="submit"
                   disabled={isVerifyingOtp || otpCode.length !== 6}
                   aria-busy={isVerifyingOtp}
-                  className="w-full min-h-11 bg-green-700 hover:bg-green-800 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-700/30"
+                  className="w-full min-h-11 bg-green-700 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                 >
                   {isVerifyingOtp ? (
                     <span className="flex items-center gap-2">
@@ -797,7 +761,7 @@ const AuthPage = () => {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={isResendingOtp}
-                  className="inline-flex min-h-11 items-center px-2 rounded-lg text-green-700 hover:text-green-800 font-semibold gap-1.5 disabled:text-slate-500 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-green-800 underline-offset-2 transition-colors hover:bg-green-50 hover:text-green-900 gap-1.5 disabled:text-slate-500 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isResendingOtp ? 'animate-spin' : ''}`} />
                   Resend code
@@ -806,7 +770,7 @@ const AuthPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowOtpView(false)}
-                  className="inline-flex min-h-11 items-center px-2 rounded-lg text-slate-600 hover:text-slate-800 font-semibold gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Back to {activeTab === 'signup' ? 'Sign up' : 'Login'}
@@ -815,9 +779,9 @@ const AuthPage = () => {
             </div>
           ) : showForgotView ? (
             <div className="space-y-4">
-              <div className="text-center pb-1">
-                <div className="mx-auto mb-2 w-fit text-amber-700">
-                  <KeyRound className="w-6 h-6" />
+              <div className="pb-1">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center border border-green-800 text-green-800">
+                  <KeyRound className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <p className="text-sm text-slate-600">
                   {forgotStep === 2 ? `Code sent to ${forgotEmail}.` : 'We will email you a 6-digit recovery code.'}
@@ -827,12 +791,12 @@ const AuthPage = () => {
               {forgotNotice && (
                 <div
                   role={forgotNotice.type === 'error' ? 'alert' : 'status'}
-                  className={`p-3 rounded-md border text-sm font-semibold flex items-center gap-2 ${
+                  className={`flex items-center gap-2 border border-l-4 p-3 text-sm font-semibold ${
                     forgotNotice.type === 'error'
-                      ? 'bg-red-50 text-red-800 border-red-200'
+                      ? 'border-red-300 border-l-red-700 bg-red-50 text-red-800'
                       : forgotNotice.type === 'success'
-                      ? 'bg-green-50 text-green-800 border-green-200'
-                      : 'bg-slate-50 text-slate-800 border-slate-300'
+                      ? 'border-green-300 border-l-green-700 bg-green-50 text-green-800'
+                      : 'border-slate-300 border-l-slate-500 bg-slate-50 text-slate-800'
                   }`}
                 >
                   {forgotNotice.type === 'error' ? (
@@ -868,7 +832,7 @@ const AuthPage = () => {
                     type="submit"
                     disabled={isForgotLoading || !forgotEmail}
                     aria-busy={isForgotLoading}
-                    className="w-full min-h-11 bg-green-700 hover:bg-green-800 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-700/30"
+                    className="w-full min-h-11 bg-green-700 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                   >
                     {isForgotLoading ? (
                       <span className="flex items-center gap-2">
@@ -898,7 +862,7 @@ const AuthPage = () => {
                       autoComplete="one-time-code"
                       aria-invalid={!!forgotErrors.otp}
                       aria-describedby={forgotErrors.otp ? 'forgot-otp-error' : undefined}
-                      className="w-full min-h-11 text-center tracking-[0.4em] text-2xl font-mono py-2.5 rounded-lg border border-slate-300 focus:border-green-700 focus-visible:ring-4 focus-visible:ring-green-700/10 bg-white outline-none font-bold"
+                      className="w-full min-h-12 border border-slate-400 bg-white py-2.5 text-center font-mono text-2xl font-bold tracking-[0.4em] text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-green-800 focus-visible:ring-2 focus-visible:ring-green-700"
                     />
                     {forgotErrors.otp && (
                       <p id="forgot-otp-error" className={fieldErrorClass} role="alert">
@@ -947,7 +911,7 @@ const AuthPage = () => {
                     type="submit"
                     disabled={isForgotLoading || forgotOtp.length !== 6 || validatePassword(forgotNewPassword) !== ''}
                     aria-busy={isForgotLoading}
-                    className="w-full min-h-11 bg-green-700 hover:bg-green-800 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer text-base focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-700/30"
+                    className="w-full min-h-11 bg-green-700 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                   >
                     {isForgotLoading ? (
                       <span className="flex items-center gap-2">
@@ -966,7 +930,7 @@ const AuthPage = () => {
                   <button
                     type="button"
                     onClick={() => { setForgotStep(1); setForgotNotice(null); }}
-                    className="inline-flex min-h-11 items-center px-2 rounded-lg text-green-700 hover:text-green-800 font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                    className="inline-flex min-h-11 items-center px-2 font-semibold text-green-800 underline-offset-2 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                   >
                     Change email
                   </button>
@@ -974,7 +938,7 @@ const AuthPage = () => {
                 <button
                   type="button"
                   onClick={() => { setShowForgotView(false); setForgotStep(1); setForgotNotice(null); }}
-                  className="inline-flex min-h-11 items-center px-2 rounded-lg text-slate-600 hover:text-slate-800 font-semibold gap-1 cursor-pointer ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                  className="inline-flex min-h-11 items-center px-2 font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 gap-1 cursor-pointer ml-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   Back to Login
@@ -1002,7 +966,6 @@ const AuthPage = () => {
                         placeholder="you@example.com"
                         autoComplete="email"
                         aria-invalid={!!formErrors.email}
-                      aria-describedby={formErrors.email ? 'signup-email-error' : undefined}
                         aria-describedby={formErrors.email ? 'login-email-error' : undefined}
                         className={inputClass(!!formErrors.email)}
                       />
@@ -1030,7 +993,7 @@ const AuthPage = () => {
                           setShowForgotView(true);
                           setShowOtpView(false);
                         }}
-                        className="inline-flex min-h-11 items-center px-2 -mr-2 rounded-lg text-sm font-bold text-green-700 hover:text-green-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                        className="inline-flex min-h-11 items-center px-2 -mr-2 text-sm font-semibold text-green-800 underline underline-offset-2 transition-colors hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
                       >
                         Forgot password?
                       </button>
@@ -1072,7 +1035,7 @@ const AuthPage = () => {
                     type="submit"
                     disabled={isSubmittingLogin}
                     aria-busy={isSubmittingLogin}
-                    className="w-full min-h-11 bg-green-700 hover:bg-green-800 text-white font-bold py-3.5 px-4 rounded-lg flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-700/30 cursor-pointer"
+                    className="w-full min-h-11 bg-green-700 px-4 py-3.5 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 cursor-pointer"
                   >
                     {isSubmittingLogin ? (
                       <span className="flex items-center gap-2">
@@ -1084,7 +1047,7 @@ const AuthPage = () => {
                     )}
                   </button>
                   {isSubmittingLogin && (
-                    <p role="status" className="text-sm text-slate-600 text-center">
+                    <p role="status" className="text-sm text-slate-700">
                       Contacting the server. This can take a little longer if it is waking up.
                     </p>
                   )}
@@ -1139,6 +1102,7 @@ const AuthPage = () => {
                       placeholder="you@example.com"
                       autoComplete="email"
                       aria-invalid={!!formErrors.email}
+                      aria-describedby={formErrors.email ? 'signup-email-error' : undefined}
                       className={inputClass(!!formErrors.email)}
                     />
                   </div>
@@ -1231,7 +1195,7 @@ const AuthPage = () => {
                 type="submit"
                 disabled={isSubmittingSignup}
                 aria-busy={isSubmittingSignup}
-                className="w-full min-h-11 bg-green-700 hover:bg-green-800 text-white font-bold py-3.5 px-4 rounded-lg flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-green-700/30 cursor-pointer"
+                className="w-full min-h-11 bg-green-700 px-4 py-3.5 font-semibold text-white transition-colors hover:bg-green-800 flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 cursor-pointer"
               >
                 {isSubmittingSignup ? (
                   <span className="flex items-center gap-2">
@@ -1250,7 +1214,50 @@ const AuthPage = () => {
 
           </div>
         </main>
+
+        {/* Former dark marketing panel, restyled plain and light. Every
+            item kept: headline, paragraph, and all three features. It
+            sits beside the form on desktop and below it on mobile. */}
+        <aside className="border border-slate-300 bg-green-50/60 p-6 sm:p-8" aria-label="About ThermaX">
+          <p className="mb-4 font-serif text-3xl font-semibold leading-tight text-slate-900">
+            Know where the heat{' '}
+            <span className="text-green-800">hits hardest</span>
+          </p>
+          <p className="mb-6 max-w-md leading-relaxed text-slate-700">
+            Citizen reports, satellite temperature and weather data, turned into a map and a briefing officials can act on.
+          </p>
+          <ul className="border-t border-slate-300">
+            {features.map((feature) => (
+              <li
+                key={feature.title}
+                className="flex items-start gap-4 border-b border-slate-300 py-4"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-green-800" aria-hidden="true">
+                  <feature.icon className="h-5 w-5 text-white" />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-slate-900">{feature.title}</span>
+                  <span className="block text-sm leading-relaxed text-slate-700">{feature.description}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
+
+      <footer className="border-t border-slate-300 bg-white">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
+          <span className="flex items-center gap-2 text-sm font-semibold text-green-900">
+            <span className="flex h-6 w-6 items-center justify-center bg-green-800" aria-hidden="true">
+              <Flame className="h-3.5 w-3.5 text-white" />
+            </span>
+            ThermaX
+          </span>
+          <p className="text-sm text-slate-600">
+            Heat mapping for Pakistani cities · {new Date().getFullYear()}
+          </p>
+        </div>
+      </footer>
     </div>
   );
 };
