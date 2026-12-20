@@ -58,7 +58,7 @@ const PasswordGuidance = ({ password, idPrefix }) => {
       <p id={`${idPrefix}-hint`} className="text-sm text-slate-600">
         {PASSWORD_POLICY_TEXT}
       </p>
-      <ul className="mt-2 space-y-1" aria-label="Password requirements">
+      <ul className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-2" aria-label="Password requirements">
         {checks.map((check) => (
           <li
             key={check.id}
@@ -538,11 +538,40 @@ const AuthPage = () => {
         ? 'Sign in to report heat and view hotspots'
         : 'Create an account to report heat in your neighbourhood';
 
+  const viewKey = showOtpView ? 'otp' : showForgotView ? `forgot-${forgotStep}` : activeTab;
+
   return (
-    <div className="flex min-h-dvh w-full flex-col bg-white">
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-[#f7f8f2]">
+      {/* Soft pale-green shapes behind the floating card, CSS only,
+          in the style of the Preparation Mate auth pages. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute -left-24 top-24 h-72 w-72 rounded-full bg-green-100/80" />
+        <div className="absolute -right-20 top-1/3 h-80 w-80 rounded-full bg-[#e6efe2]" />
+        <div className="absolute bottom-10 left-1/4 h-48 w-48 rounded-full bg-green-50" />
+      </div>
+      <style>{`
+        @keyframes authViewIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes authPanelIn {
+          from { opacity: 0; transform: translateX(-14px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        .auth-view-enter { animation: authViewIn 0.32s ease both; }
+        .auth-panel-enter { animation: authPanelIn 0.4s ease both; }
+        .auth-panel-enter .auth-feature { animation: authPanelIn 0.4s ease both; }
+        .auth-panel-enter .auth-feature:nth-child(2) { animation-delay: 0.07s; }
+        .auth-panel-enter .auth-feature:nth-child(3) { animation-delay: 0.14s; }
+        @media (prefers-reduced-motion: reduce) {
+          .auth-view-enter, .auth-panel-enter, .auth-panel-enter .auth-feature {
+            animation: none;
+          }
+        }
+      `}</style>
       {/* Civic header, matching the landing page: white bar, deep green
           rule, square logo mark. One logo link for every screen size. */}
-      <header className="border-b-4 border-green-900 bg-white">
+      <header className="relative z-10 border-b-4 border-green-900 bg-white">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link
             to="/"
@@ -560,10 +589,13 @@ const AuthPage = () => {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:gap-14 lg:py-12">
-        {/* Form column first, so it stays first on mobile too */}
-        <main id="main-content" tabIndex={-1} className="w-full">
-          <div className="mx-auto w-full max-w-md lg:mx-0">
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 items-center px-4 py-6 sm:px-6 lg:py-10">
+        {/* Floating card, Preparation Mate style: left panel inside the
+            card, form on the right. Form stays first in the document so
+            keyboard order reaches it first; the panel has no controls. */}
+        <div className="grid w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_18px_50px_-20px_rgba(20,83,45,0.35)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <main id="main-content" tabIndex={-1} className="order-2 flex w-full flex-col justify-center bg-white p-6 sm:p-8 lg:p-10">
+          <div className="mx-auto w-full max-w-md">
             {/* Login / Sign up links, close to the form they switch */}
             <nav aria-label="Account" className="mb-6">
               <div className="flex border border-slate-400">
@@ -590,7 +622,8 @@ const AuthPage = () => {
               </div>
             </nav>
 
-            <div className="mb-6">
+            <div key={viewKey} className="auth-view-enter">
+            <div className="mb-5">
               <h1 className="mb-1 font-serif text-3xl font-semibold text-slate-900">
                 {heading}
               </h1>
@@ -1056,8 +1089,8 @@ const AuthPage = () => {
 
           {/* Signup Form */}
           {activeTab === 'signup' && (
-            <form onSubmit={handleSignupSubmit} className="space-y-4">
-              <div className="space-y-4">
+            <form onSubmit={handleSignupSubmit} className="space-y-3">
+              <div className="space-y-3">
                 {/* Name Field */}
                 <div>
                   <label htmlFor="signup-name" className={labelClass}>
@@ -1212,27 +1245,28 @@ const AuthPage = () => {
       )}
 
 
+            </div>
           </div>
         </main>
 
-        {/* Former dark marketing panel, restyled plain and light. Every
-            item kept: headline, paragraph, and all three features. It
-            sits beside the form on desktop and below it on mobile. */}
-        <aside className="border border-slate-300 bg-green-50/60 p-6 sm:p-8" aria-label="About ThermaX">
-          <p className="mb-4 font-serif text-3xl font-semibold leading-tight text-slate-900">
+        {/* Left side of the card, Preparation Mate style. Every item
+            kept: headline, paragraph, and all three features. Compact
+            section on top on mobile, full left panel on desktop. */}
+        <aside className="auth-panel-enter order-1 flex flex-col justify-center bg-[#eef5ec] p-6 sm:p-8 lg:p-10" aria-label="About ThermaX">
+          <p className="mb-3 font-serif text-3xl font-semibold leading-tight text-slate-900 lg:mb-4 lg:text-[2.6rem] lg:leading-[1.12]">
             Know where the heat{' '}
             <span className="text-green-800">hits hardest</span>
           </p>
-          <p className="mb-6 max-w-md leading-relaxed text-slate-700">
+          <p className="mb-5 max-w-md leading-relaxed text-slate-700 lg:mb-7">
             Citizen reports, satellite temperature and weather data, turned into a map and a briefing officials can act on.
           </p>
-          <ul className="border-t border-slate-300">
+          <ul>
             {features.map((feature) => (
               <li
                 key={feature.title}
-                className="flex items-start gap-4 border-b border-slate-300 py-4"
+                className="auth-feature flex items-start gap-3.5 py-2.5 lg:py-3"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-green-800" aria-hidden="true">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-800" aria-hidden="true">
                   <feature.icon className="h-5 w-5 text-white" />
                 </span>
                 <span>
@@ -1243,9 +1277,10 @@ const AuthPage = () => {
             ))}
           </ul>
         </aside>
+        </div>
       </div>
 
-      <footer className="border-t border-slate-300 bg-white">
+      <footer className="relative z-10 border-t border-slate-300 bg-white">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-6">
           <span className="flex items-center gap-2 text-sm font-semibold text-green-900">
             <span className="flex h-6 w-6 items-center justify-center bg-green-800" aria-hidden="true">
