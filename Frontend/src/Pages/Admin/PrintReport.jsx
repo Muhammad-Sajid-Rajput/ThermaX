@@ -1,5 +1,6 @@
 import { humaniseCategory } from '../../utils/reportLabels.js';
 import { formatAdminDate } from '../../utils/formatDate.js';
+import PrintReportCharts from './PrintReportCharts.jsx';
 
 // Print-only report. On screen this is hidden; in print it replaces the
 // app page so the download reads as a plain report, not a web page.
@@ -133,6 +134,12 @@ export default function PrintReport({
           </ul>
         </section>
       )}
+
+      <PrintReportCharts
+        data={data}
+        formatLocation={formatLocation}
+        plainText={plainText}
+      />
 
       <section>
         <h2>Hotspots</h2>

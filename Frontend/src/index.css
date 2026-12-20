@@ -340,7 +340,7 @@ Unified light theme for both User and Admin
 
   /* Completely suppress non-print chrome, sidebars, headers, floating modals, and toasts */
   aside,
-  header:not(.print-report-header),
+  header:not(.print-report-header):not(.print-report-head),
   nav,
   .no-print,
   [data-hot-toast],
@@ -665,5 +665,41 @@ Unified light theme for both User and Admin
 
   .print-report-notes h2 {
     font-size: 11pt;
+  }
+
+  /* Charts: plain figures that stay in one piece on the page. */
+  .print-report-figure {
+    margin: 0 0 14pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-report-figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-report-figure figcaption {
+    font-size: 10pt;
+    color: #222;
+    margin-top: 4pt;
+  }
+
+  .print-report-reading {
+    font-size: 10.5pt;
+    color: #222;
+    margin: 4pt 0 10pt 0;
+  }
+
+  .print-report-axis-note {
+    font-size: 10pt;
+    color: #444;
+    text-align: center;
+    margin: 0;
   }
 }
