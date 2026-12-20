@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useId, useRef, useState, useMemo } from 'react';
 import L from '../../utils/geo/leafletSetup.js';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Map, Eye, EyeOff, RotateCcw, Maximize, Minimize, Navigation } from 'lucide-react';
@@ -84,6 +84,10 @@ const LeafletMapInner = ({
       // map scrolls the page instead of trapping the reader. The hint
       // pill under the map says how to turn it on.
       scrollWheelZoom: false,
+      // No tile fade or marker zoom animation: those repaints are
+      // what made panning and zooming feel janky.
+      fadeAnimation: false,
+      markerZoomAnimation: false,
       doubleClickZoom: true,
       touchZoom: true,
       boxZoom: true,
@@ -92,6 +96,10 @@ const LeafletMapInner = ({
 
     // OpenStreetMap basemap
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      // Load tiles when movement settles instead of churning
+      // requests and repaints through every zoom frame.
+      updateWhenIdle: true,
+      updateWhenZooming: false,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       maxZoom: 19,
@@ -121,13 +129,19 @@ const LeafletMapInner = ({
     containerEl.addEventListener('mouseleave', disableScrollZoom);
     containerEl.addEventListener('focusout', disableScrollZoom);
 
+    // Invalidate only on a real size change, coalesced to one call
+    // per frame. Invalidating on every observer tick forced tile
+    // redraws during ordinary layout and made the map stutter.
+    let lastSize = { w: 0, h: 0 };
+    let resizeFrame = null;
     const resizeObserver = new ResizeObserver(() => {
-      if (
-        containerRef.current?.offsetWidth > 0 &&
-        containerRef.current?.offsetHeight > 0
-      ) {
-        map.invalidateSize();
-      }
+      const w = containerRef.current?.offsetWidth ?? 0;
+      const h = containerRef.current?.offsetHeight ?? 0;
+      if (w <= 0 || h <= 0) return;
+      if (Math.abs(w - lastSize.w) < 2 && Math.abs(h - lastSize.h) < 2) return;
+      lastSize = { w, h };
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => map.invalidateSize());
     });
     resizeObserver.observe(containerRef.current);
     setMapReady(true);
@@ -136,6 +150,7 @@ const LeafletMapInner = ({
       containerEl.removeEventListener('focusin', enableScrollZoom);
       containerEl.removeEventListener('mouseleave', disableScrollZoom);
       containerEl.removeEventListener('focusout', disableScrollZoom);
+      if (resizeFrame) cancelAnimationFrame(resizeFrame);
       resizeObserver.disconnect();
       if (mapRef.current) {
         mapRef.current.stop();
@@ -310,6 +325,12 @@ const LeafletMapInner = ({
       const clusterGroup = L.markerClusterGroup({
         showCoverageOnHover: false,
         spiderfyOnMaxZoom: true,
+        // Add markers in chunks and skip cluster animation so
+        // zooming does not block on hundreds of marker repaints.
+        chunkedLoading: true,
+        animate: false,
+        animateAddingMarkers: false,
+        removeOutsideVisibleBounds: true,
         iconCreateFunction: (cluster) => {
           const children = cluster.getAllChildMarkers();
           const count = children.length;
@@ -412,11 +433,9 @@ const LeafletMapInner = ({
         Math.abs(map.getZoom() - zoom) < 0.01;
       if (alreadyThere) return;
       map.stop();
-      if (typeof map.flyTo === 'function') {
-        map.flyTo(center, zoom, { duration: 1.0 });
-      } else {
-        map.setView(center, zoom);
-      }
+      // Instant move: a one second flight across Pakistan loaded
+      // tiles for every place in between and felt unsmooth.
+      map.setView(center, zoom, { animate: false });
     }
   }, [center, zoom, resetTrigger, mapReady]);
 
@@ -429,9 +448,12 @@ const LeafletMapInner = ({
       map.scrollWheelZoom.enable();
       onScrollZoomChange?.(true);
     }
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 100);
+    const frame = requestAnimationFrame(() => map.invalidateSize());
+    const settle = setTimeout(() => map.invalidateSize(), 300);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(settle);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFullscreen]);
 
@@ -601,11 +623,18 @@ const MapSection = ({
   }, [zoomOverride, initialZoom]);
 
   const displayTitle = useMemo(() => {
+    if (!stableInitialCenter && isUserLocated) {
+      return `Urban Heat Map: ${cityName || 'Your area'}`;
+    }
     if (title) return title;
     return 'Urban Heat Map: Pakistan (All)';
-  }, [title]);
+  }, [title, stableInitialCenter, isUserLocated, cityName]);
 
+  // Legend is fullscreen only. Shown by default on entering
+  // fullscreen; the toggle choice is remembered for the session, so
+  // re-entering fullscreen keeps the last shown or hidden choice.
   const [showLegend, setShowLegend] = useState(true);
+  const legendId = useId();
   // A layer is on when the page asked for it and either no focus is
   // set or the focus names that layer. In particular the reports
   // layer is on whenever markers were requested with no focus.
@@ -637,6 +666,21 @@ const MapSection = ({
 
   const [resetTrigger, setResetTrigger] = useState(0);
 
+  // When the user's location is known and the page did not ask for a
+  // specific centre, open on their area instead of all Pakistan.
+  // Once per mount, so later location updates never yank the map
+  // away from where the user has panned. Pages that pass an explicit
+  // initial centre (admin, heatmap control) keep that centre.
+  const autoCenteredRef = useRef(false);
+  useEffect(() => {
+    if (autoCenteredRef.current || stableInitialCenter) return;
+    if (!isUserLocated) return;
+    autoCenteredRef.current = true;
+    setCenterOverride([lat, lng]);
+    setZoomOverride(11);
+    setResetTrigger((prev) => prev + 1);
+  }, [isUserLocated, lat, lng, stableInitialCenter]);
+
   const handleLayerToggle = (key, value) => {
     setLayers((prev) => ({ ...prev, [key]: value }));
   };
@@ -663,8 +707,13 @@ const MapSection = ({
   };
 
   const handleResetView = () => {
-    setCenterOverride(stableInitialCenter || PAKISTAN_CENTER);
-    setZoomOverride(initialZoom || PAKISTAN_ZOOM);
+    if (!stableInitialCenter && isUserLocated) {
+      setCenterOverride([lat, lng]);
+      setZoomOverride(11);
+    } else {
+      setCenterOverride(stableInitialCenter || PAKISTAN_CENTER);
+      setZoomOverride(initialZoom || PAKISTAN_ZOOM);
+    }
     setResetTrigger((prev) => prev + 1);
   };
 
@@ -694,7 +743,7 @@ const MapSection = ({
   return (
     <Card
       ref={mapCardRef}
-      className={`flex flex-col overflow-hidden h-full ${isFullscreen ? 'fixed inset-0 z-50 rounded-none bg-white' : ''}`}
+      className={`flex flex-col overflow-hidden h-full ${isFullscreen ? 'fixed inset-0 z-50 h-dvh w-screen max-h-none rounded-none bg-white' : ''}`}
     >
       {/* Header */}
       <CardHeader className="pb-3 shrink-0">
@@ -718,13 +767,15 @@ const MapSection = ({
               <Navigation aria-hidden="true" className={`w-4 h-4 ${isUserLocated ? 'text-green-700 fill-green-700' : 'text-slate-500'}`} />
               {isUserLocated ? cityName || 'My Location' : 'Locate Me'}
             </button>
-            {!hideControls && (
+            {isFullscreen && (
               <button
                 type="button"
                 aria-pressed={showLegend}
+                aria-expanded={showLegend}
+                aria-controls={legendId}
                 aria-label={showLegend ? 'Hide map legend' : 'Show map legend'}
                 onClick={() => setShowLegend((v) => !v)}
-                className="flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                className="flex items-center gap-1.5 min-h-11 px-3 rounded-lg text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
               >
                 {showLegend ? (
                   <EyeOff className="w-4 h-4" aria-hidden="true" />
@@ -778,21 +829,25 @@ const MapSection = ({
           </div>
         )}
 
-        {/* Legend: one entry per layer that is switched on */}
-        {(showLegend || hideControls) && (
+      </CardHeader>
+
+      {/* Map */}
+      <CardContent className={`p-0 flex-1 min-h-0 overflow-hidden relative ${isFullscreen ? 'rounded-none' : 'rounded-b-xl'}`}>
+        {/* Legend: fullscreen only, one entry per layer switched on.
+            Overlay panel, scrollable when tall, toggle in the header
+            above stays visible for the whole fullscreen session. */}
+        {isFullscreen && showLegend && (
           <div
+            id={legendId}
+            role="region"
             aria-label="Map legend"
-            className={`flex flex-col gap-y-2 ${hideControls ? 'mt-1' : 'mt-2 pt-2.5 border-t border-slate-100'}`}
+            className="absolute left-3 top-3 z-[600] flex max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-1.5rem))] flex-col gap-y-2 overflow-y-auto rounded-lg border border-slate-300 bg-white/95 p-3 shadow"
           >
             {layers.reports && <SeverityLegend />}
             {layers.hotspots && <HotspotLegend />}
             {layers.heat && <HeatGradient />}
           </div>
         )}
-      </CardHeader>
-
-      {/* Map */}
-      <CardContent className="p-0 flex-1 min-h-0 overflow-hidden rounded-b-xl relative">
         {!scrollZoomOn && !isFullscreen && (
           <p
             aria-hidden="true"

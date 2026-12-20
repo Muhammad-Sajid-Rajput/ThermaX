@@ -49,7 +49,7 @@ const LoadingSkeleton = () => (
       ))}
     </div>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <SkeletonPulse className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh]" />
+      <SkeletonPulse className="lg:col-span-2 h-[560px] sm:h-[600px] lg:h-[640px]" />
       <div className="space-y-4">
         <SkeletonPulse className="h-64" />
         <SkeletonPulse className="h-64" />
@@ -212,7 +212,7 @@ const SaaSDashboard = () => {
               {/* Map + Recommendations */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Map */}
-                <div className="lg:col-span-2 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden [&>div]:rounded-none [&>div]:border-slate-300">
+                <div className="lg:col-span-2 h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col overflow-hidden [&>div]:rounded-none [&>div]:border-slate-300">
                   <MapSection
                     heatmap={heatmap}
                     reports={reports}
@@ -222,7 +222,7 @@ const SaaSDashboard = () => {
                   />
                 </div>
                 {/* Hotspot breakdown */}
-                <div className="lg:col-span-1 h-[540px] sm:h-[580px] lg:h-[75vh] flex flex-col overflow-hidden">
+                <div className="lg:col-span-1 h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col overflow-hidden">
                   <div className="bg-white border border-slate-300 p-5 space-y-4 h-full flex flex-col min-h-0">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-1">
