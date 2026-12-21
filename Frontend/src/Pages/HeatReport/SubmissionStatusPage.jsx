@@ -12,29 +12,31 @@ const SubmissionStatusPage = () => {
 
   if (!state) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-        <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
-          <div className="w-16 h-16 bg-slate-100 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-6">
+      <div className="flex flex-col items-center justify-center min-h-[70vh] py-8">
+        <div className="w-full max-w-md border border-slate-300 border-t-4 border-t-green-800 bg-white p-6 text-center sm:p-8">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-slate-100 text-slate-700" aria-hidden="true">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">
+          <h1 className="mb-2 font-serif text-3xl font-bold text-slate-900">
             No submission data
           </h1>
-          <p className="text-slate-600 mb-8">
+          <p className="mb-8 text-sm leading-relaxed text-slate-600 sm:text-base">
             This page is shown right after a report is submitted. If you came
             here directly, there is nothing to display. Submit a report or
             check your reports to see their status.
           </p>
           <div className="space-y-3">
             <button
+              type="button"
               onClick={() => navigate('/report')}
-              className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-md transition-colors"
+              className="min-h-11 w-full bg-green-800 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
             >
               Submit a Report
             </button>
             <button
+              type="button"
               onClick={() => navigate('/my-reports')}
-              className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-md transition-colors border border-slate-200"
+              className="min-h-11 w-full border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
             >
               <Home className="w-4 h-4 inline mr-2" /> My Reports
             </button>
@@ -56,41 +58,41 @@ const SubmissionStatusPage = () => {
     }
   };
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
+    <div className="flex flex-col items-center justify-center min-h-[70vh] py-8">
+      <div className="w-full max-w-md border border-slate-300 border-t-4 border-t-green-800 bg-white p-6 text-center sm:p-8">
         {state.status === 'valid' ? (
-          <div className="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto mb-6">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-green-100 text-green-800" aria-hidden="true">
             <CheckCircle className="w-8 h-8" />
           </div>
         ) : (
-          <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-amber-100 text-amber-800" aria-hidden="true">
             <AlertTriangle className="w-8 h-8" />
           </div>
         )}
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">
+        <h1 className="mb-2 font-serif text-3xl font-bold text-slate-900">
           {state.status === 'valid'
             ? 'Report Submitted Successfully'
             : state.status === 'flagged'
               ? 'Report Flagged for Review'
               : 'Report Submitted'}
         </h1>
-        <p className="text-slate-600 mb-8">
+        <p className="mb-8 text-sm leading-relaxed text-slate-600 sm:text-base">
           {state.status === 'valid'
             ? 'Your heat vulnerability report has been received and queued for quality checks.'
             : state.status === 'flagged'
               ? 'Your submission was flagged for manual review before it appears on public maps.'
               : 'Your heat vulnerability report has been received.'}
         </p>
-        <div className="bg-slate-50 p-4 rounded-md text-left mb-8 space-y-3">
-          <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-            <span className="text-sm text-slate-500">Submission ID</span>
-            <span className="font-mono text-sm font-semibold text-slate-900 flex items-center gap-2">
+        <div className="mb-8 space-y-3 border border-slate-200 bg-slate-50 p-4 text-left">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-3 border-b border-slate-200">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Submission ID</span>
+            <span className="flex min-w-0 items-center gap-2 break-all font-mono text-sm font-semibold text-slate-900">
               {state.id || 'Not recorded'}
               {state.id && (
                 <button
                   type="button"
                   onClick={copyId}
-                  className="min-h-10 min-w-10 flex items-center justify-center hover:bg-slate-200 rounded-lg text-slate-600 hover:text-slate-800 transition-colors"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-slate-700 transition-colors hover:bg-green-100 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                   title="Copy submission ID"
                   aria-label="Copy submission ID"
                 >
@@ -99,15 +101,15 @@ const SubmissionStatusPage = () => {
               )}
             </span>
           </div>
-          <div className="flex justify-between items-center pb-3 border-b border-slate-200">
-            <span className="text-sm text-slate-500">Status</span>
-            <span className="text-sm font-semibold px-2 py-1 bg-white rounded-md border border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-3 border-b border-slate-200">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Status</span>
+            <span className="border border-slate-300 bg-white px-2.5 py-1 text-sm font-semibold text-slate-800">
               {state.status === 'valid' ? 'Received' : statusLabel(state.status)}
             </span>
           </div>
-          <div className="flex justify-between items-center">
-            <span className="text-sm text-slate-500">Timestamp</span>
-            <span className="text-sm font-medium text-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Timestamp</span>
+            <span className="text-sm font-semibold text-slate-900">
               {hasValidTimestamp
                 ? formatTimestamp(state.timestamp)
                 : 'Not recorded'}
@@ -116,14 +118,16 @@ const SubmissionStatusPage = () => {
         </div>
         <div className="space-y-3">
           <button
+            type="button"
             onClick={() => navigate('/dashboard')}
-            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-md transition-colors flex items-center justify-center gap-2"
+            className="flex min-h-11 w-full items-center justify-center gap-2 bg-green-800 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
           >
             <Map className="w-4 h-4" /> View Map Dashboard
           </button>
           <button
+            type="button"
             onClick={() => navigate('/my-reports')}
-            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-md transition-colors flex items-center justify-center gap-2 border border-slate-200"
+            className="flex min-h-11 w-full items-center justify-center gap-2 border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
           >
             <Home className="w-4 h-4" /> View My Reports
           </button>
