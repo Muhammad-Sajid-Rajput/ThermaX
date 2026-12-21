@@ -486,7 +486,7 @@ function ProfilePage() {
                               {temp != null && Number.isFinite(Number(temp)) && (
                                 <span className="flex items-center gap-0.5 text-orange-700 font-medium shrink-0">
                                   <Thermometer className="w-3 h-3" />
-                                  {temp}\u00b0C
+                                  {temp}°C
                                 </span>
                               )}
                               <span className="shrink-0">
