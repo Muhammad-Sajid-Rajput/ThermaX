@@ -1,6 +1,15 @@
 import { verifyAccessToken, extractTokenFromHeader } from '../utils/jwt.js';
 import { User, ROLES } from '../models/User.js';
 
+// Access tokens minted before the last password change are dead, even if
+// they have not expired yet. iatMs is exact; legacy tokens fall back to
+// the second-resolution iat.
+export function tokenPredatesPasswordChange(decoded, user) {
+  if (!user?.passwordChangedAt) return false;
+  const issuedAtMs = decoded?.iatMs ?? (decoded?.iat ? decoded.iat * 1000 : 0);
+  return issuedAtMs < new Date(user.passwordChangedAt).getTime();
+}
+
 /**
  * Authentication Middleware
  * Verifies JWT access token from Authorization header or cookie
@@ -52,6 +61,13 @@ export const authenticate = async (req, res, next) => {
       });
     }
 
+    if (tokenPredatesPasswordChange(decoded, user)) {
+      return res.status(401).json({
+        error: 'Authentication failed',
+        message: 'Password was changed. Please log in again.',
+      });
+    }
+
     req.user = user;
     req.token = token;
     next();
@@ -83,7 +99,7 @@ export const optionalAuth = async (req, res, next) => {
       // Defense in depth, mirroring `authenticate`: a token minted before
       // Phase 1 (or by any other path) for an unverified account must not
       // become an attached session, even on public routes.
-      if (user && user.isActive !== false && user.isEmailVerified) {
+      if (user && user.isActive !== false && user.isEmailVerified && !tokenPredatesPasswordChange(decoded, user)) {
         req.user = user;
         req.token = token;
       }

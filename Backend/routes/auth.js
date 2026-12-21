@@ -11,6 +11,9 @@ import { validate, schemas } from '../middleware/validation.js';
 import { authLimiter } from '../middleware/rateLimiters.js';
 import { authenticate, optionalAuth } from '../middleware/auth.js';
 import { sendVerificationEmail, sendPasswordResetEmail } from '../services/emailService.js';
+import { isProductionLike } from '../config/env.js';
+import { tokenPredatesPasswordChange } from '../middleware/auth.js';
+import crypto from 'crypto';
 
 const router = express.Router();
 
@@ -25,15 +28,23 @@ const router = express.Router();
  * ────────────────────────────────────────────────────────────────────────────
  */
 
-const COOKIE_OPTIONS = {
-  httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-};
+// Evaluated per request. Unset NODE_ENV is production-like (fail closed):
+// secure + SameSite=strict. Note the frontend/backend are cross-site
+// (Vercel/Render), so this cookie is not the session carrier there; the
+// localStorage refresh token is, an accepted documented risk.
+function cookieOptions() {
+  const prodLike = isProductionLike();
+  return {
+    httpOnly: true,
+    secure: prodLike,
+    sameSite: prodLike ? 'strict' : 'lax',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  };
+}
 
 
-const OTP_SELECT = '+emailOtp +emailOtpExpiry +emailOtpAttempts +emailOtpSentAt';
+const OTP_SELECT =
+  '+emailOtp +emailOtpExpiry +emailOtpAttempts +emailOtpSentAt +emailOtpPurpose +emailOtpTotalAttempts +emailOtpWindowStartedAt';
 const OTP_COOLDOWN_MS = 60 * 1000;
 const EMAIL_SEND_FAILED =
   'We could not send the verification email. Please try again.';
@@ -63,30 +74,49 @@ function sendCooldown(res, retryAfterSeconds) {
 //                                             code (if any) is restored and
 //                                             stays valid, so no one is left
 //                                             with a dead code and no email.
-async function issueOtp(user, sendEmail) {
+async function issueOtp(user, sendEmail, purpose = 'verification') {
   const retryAfterSeconds = otpCooldownSeconds(user);
   if (retryAfterSeconds > 0) return { status: 'cooldown', retryAfterSeconds };
+  // Total attempt budget: resending never refills it inside the window.
+  const windowStart = user.emailOtpWindowStartedAt
+    ? new Date(user.emailOtpWindowStartedAt).getTime()
+    : 0;
+  if (
+    (user.emailOtpTotalAttempts || 0) >= 15 &&
+    windowStart &&
+    Date.now() - windowStart < 60 * 60 * 1000
+  ) {
+    return { status: 'locked' };
+  }
 
   const previous = {
     emailOtp: user.emailOtp,
     emailOtpExpiry: user.emailOtpExpiry,
     emailOtpAttempts: user.emailOtpAttempts,
     emailOtpSentAt: user.emailOtpSentAt,
+    emailOtpPurpose: user.emailOtpPurpose,
+    emailOtpTotalAttempts: user.emailOtpTotalAttempts,
+    emailOtpWindowStartedAt: user.emailOtpWindowStartedAt,
   };
-  const otp = await user.generateOtp();
+  const otp = await user.generateOtp(purpose);
   await user.save();
   try {
     await sendEmail(user.email, user.name, otp);
     return { status: 'sent' };
   } catch (error) {
     console.error('[OTP Email Error]:', error.message);
-    user.emailOtp = previous.emailOtp;
-    user.emailOtpExpiry = previous.emailOtpExpiry;
-    user.emailOtpAttempts = previous.emailOtpAttempts;
-    user.emailOtpSentAt = previous.emailOtpSentAt;
+    Object.assign(user, previous);
     await user.save();
     return { status: 'send-failed', error };
   }
+}
+
+function sendOtpLocked(res) {
+  return res.status(429).json({
+    error: 'Too many incorrect attempts',
+    code: 'OTP_LOCKED',
+    message: 'Too many incorrect attempts. Please try again later.',
+  });
 }
 
 function sendEmailFailure(res) {
@@ -97,7 +127,7 @@ function sendEmailFailure(res) {
   });
 }
 
-async function createAndAttachRefreshToken(user, req, res) {
+async function createAndAttachRefreshToken(user, req, res, familyId) {
   const rawRefreshToken = generateRefreshTokenString();
   const tokenHash = hashToken(rawRefreshToken);
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -108,9 +138,10 @@ async function createAndAttachRefreshToken(user, req, res) {
     tokenHash,
     deviceInfo,
     expiresAt,
+    familyId: familyId || crypto.randomUUID(),
   });
 
-  res.cookie('refreshToken', rawRefreshToken, COOKIE_OPTIONS);
+  res.cookie('refreshToken', rawRefreshToken, cookieOptions());
   return rawRefreshToken;
 }
 
@@ -136,6 +167,7 @@ router.post(
         // credentials and never issue tokens (account-takeover fix).
         const issued = await issueOtp(existingUser, sendVerificationEmail);
         if (issued.status === 'cooldown') return sendCooldown(res, issued.retryAfterSeconds);
+        if (issued.status === 'locked') return sendOtpLocked(res);
         if (issued.status === 'send-failed') return sendEmailFailure(res);
         return res.status(200).json({
           message: 'Account already registered. Verification code resent to email.',
@@ -154,6 +186,7 @@ router.post(
 
       await user.save();
       const issued = await issueOtp(user, sendVerificationEmail);
+      if (issued.status === 'locked') return sendOtpLocked(res);
       if (issued.status === 'send-failed') {
         // Account exists but no code was delivered. Say so honestly; the
         // user can retry signup or resend, neither is blocked by cooldown
@@ -175,10 +208,10 @@ router.post(
         },
       });
     } catch (error) {
-      console.error('Signup error:', error);
+      console.error('Signup error:', error.message);
       res.status(500).json({
         error: 'Registration failed',
-        message: error.message || 'Internal server error',
+        message: 'Internal server error',
       });
     }
   }
@@ -239,10 +272,10 @@ router.post(
         },
       });
     } catch (error) {
-      console.error('Login error:', error);
+      console.error('Login error:', error.message);
       res.status(500).json({
         error: 'Login failed',
-        message: error.message || 'Internal server error',
+        message: 'Internal server error',
       });
     }
   }
@@ -253,7 +286,7 @@ router.post('/refresh', authLimiter, async (req, res) => {
   try {
     const rawToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
-    if (!rawToken) {
+    if (!rawToken || typeof rawToken !== 'string') {
       return res.status(401).json({
         error: 'Refresh failed',
         message: 'No refresh token provided',
@@ -261,43 +294,79 @@ router.post('/refresh', authLimiter, async (req, res) => {
     }
 
     const tokenHash = hashToken(rawToken);
+    const now = new Date();
 
     let storedTokenDoc = await RefreshToken.findOneAndUpdate(
       {
         tokenHash,
         revoked: false,
-        expiresAt: { $gt: new Date() },
+        expiresAt: { $gt: now },
       },
-      { $set: { revoked: true } }
+      { $set: { revoked: true, revokedReason: 'rotation', revokedAt: now } }
     ).populate('user');
 
     if (!storedTokenDoc) {
-      // Grace period for concurrent requests: if rotated within last 60 seconds, grant fresh access token
-      const recentlyRevoked = await RefreshToken.findOne({
+      const revokedDoc = await RefreshToken.findOne({
         tokenHash,
         revoked: true,
-        updatedAt: { $gt: new Date(Date.now() - 60 * 1000) },
-        expiresAt: { $gt: new Date() },
+        expiresAt: { $gt: now },
       }).populate('user');
 
-      if (recentlyRevoked && recentlyRevoked.user && recentlyRevoked.user.isActive) {
-        if (!recentlyRevoked.user.isEmailVerified) {
-          return res.status(403).json({
-            error: 'Email not verified',
-            code: 'EMAIL_NOT_VERIFIED',
-            message: 'Please verify your email address before refreshing your session.',
+      // One-time grace for a concurrent refresh that raced the rotation:
+      // only for rotation revocations, only within 60 seconds, and the
+      // grace claim itself is atomic so it can be spent exactly once.
+      // Logout revocations (and legacy rows with no reason) get no grace.
+      if (
+        revokedDoc &&
+        revokedDoc.revokedReason === 'rotation' &&
+        revokedDoc.revokedAt &&
+        revokedDoc.revokedAt.getTime() > Date.now() - 60 * 1000 &&
+        !revokedDoc.graceUsedAt &&
+        revokedDoc.user &&
+        revokedDoc.user.isActive
+      ) {
+        const claimed = await RefreshToken.findOneAndUpdate(
+          { _id: revokedDoc._id, graceUsedAt: { $exists: false } },
+          { $set: { graceUsedAt: now } }
+        );
+        if (claimed) {
+          if (!revokedDoc.user.isEmailVerified) {
+            return res.status(403).json({
+              error: 'Email not verified',
+              code: 'EMAIL_NOT_VERIFIED',
+              message: 'Please verify your email address before refreshing your session.',
+            });
+          }
+          const user = revokedDoc.user;
+          const newAccessToken = generateAccessToken(user._id, user.role);
+          return res.json({
+            message: 'Token rotated successfully',
+            accessToken: newAccessToken,
           });
         }
-        const user = recentlyRevoked.user;
-        const newAccessToken = generateAccessToken(user._id, user.role);
-        return res.json({
-          message: 'Token rotated successfully',
-          accessToken: newAccessToken,
-        });
       }
+
+      // Reuse of a rotated token after its one grace (or after the grace
+      // window) is treated as token theft: revoke the whole family, and
+      // every other live token for the user, then refuse.
+      if (revokedDoc && revokedDoc.revokedReason === 'rotation' && revokedDoc.user) {
+        await RefreshToken.updateMany(
+          { user: revokedDoc.user._id, revoked: false },
+          { $set: { revoked: true, revokedReason: 'reuse', revokedAt: now } }
+        );
+        await RefreshToken.updateOne(
+          { _id: revokedDoc._id },
+          { $set: { revokedReason: 'reuse' } }
+        );
+      }
+
+      return res.status(401).json({
+        error: 'Refresh failed',
+        message: 'Invalid or revoked refresh token',
+      });
     }
 
-    if (!storedTokenDoc || !storedTokenDoc.user || !storedTokenDoc.user.isActive) {
+    if (!storedTokenDoc.user || !storedTokenDoc.user.isActive) {
       return res.status(401).json({
         error: 'Refresh failed',
         message: 'Invalid or revoked refresh token',
@@ -316,7 +385,12 @@ router.post('/refresh', authLimiter, async (req, res) => {
 
     const user = storedTokenDoc.user;
     const newAccessToken = generateAccessToken(user._id, user.role);
-    const newRefreshToken = await createAndAttachRefreshToken(user, req, res);
+    const newRefreshToken = await createAndAttachRefreshToken(
+      user,
+      req,
+      res,
+      storedTokenDoc.familyId
+    );
 
     res.json({
       message: 'Token rotated successfully',
@@ -324,10 +398,10 @@ router.post('/refresh', authLimiter, async (req, res) => {
       refreshToken: newRefreshToken,
     });
   } catch (error) {
-    console.error('Refresh token error:', error);
+    console.error('Refresh token error:', error.message);
     res.status(500).json({
       error: 'Refresh failed',
-      message: 'Internal server error during token refresh',
+      message: 'Internal server error',
     });
   }
 });
@@ -337,15 +411,20 @@ router.post('/logout', optionalAuth, async (req, res) => {
   try {
     const rawToken = req.cookies?.refreshToken || req.body?.refreshToken;
 
-    if (rawToken) {
+    if (rawToken && typeof rawToken === 'string') {
       const tokenHash = hashToken(rawToken);
-      await RefreshToken.updateOne({ tokenHash }, { revoked: true });
+      // Logout revocation gets no refresh grace, even if this token had
+      // just been rotated by a concurrent request.
+      await RefreshToken.updateOne(
+        { tokenHash, revokedReason: { $ne: 'reuse' } },
+        { $set: { revoked: true, revokedReason: 'logout', revokedAt: new Date() } }
+      );
     }
 
-    res.clearCookie('refreshToken', COOKIE_OPTIONS);
+    res.clearCookie('refreshToken', cookieOptions());
     res.json({ message: 'Logged out successfully' });
   } catch (error) {
-    res.status(500).json({ error: 'Logout failed', message: error.message });
+    res.status(500).json({ error: 'Logout failed', message: 'Internal server error' });
   }
 });
 
@@ -374,6 +453,10 @@ router.get('/verify', authLimiter, async (req, res) => {
       });
     }
 
+    if (tokenPredatesPasswordChange(decoded, user)) {
+      return res.status(401).json({ error: 'Verification failed', message: 'Password was changed. Please log in again.' });
+    }
+
     res.json({
       message: 'Token is valid',
       user: {
@@ -397,8 +480,11 @@ router.post('/verify-email', authLimiter, validate(schemas.verifyEmail), async (
     if (!user) {
       return res.status(404).json({ error: 'User not found.' });
     }
+    if (!user.isActive) {
+      return res.status(401).json({ error: 'Account is deactivated.' });
+    }
 
-    const result = await user.verifyOtp(code.trim());
+    const result = await user.verifyOtp(code.trim(), 'verification');
     if (!result.valid) {
       return res.status(400).json({
         error: result.locked
@@ -429,7 +515,7 @@ router.post('/verify-email', authLimiter, validate(schemas.verifyEmail), async (
       },
     });
   } catch (error) {
-    res.status(500).json({ error: 'Verification failed', message: error.message });
+    res.status(500).json({ error: 'Verification failed', message: 'Internal server error' });
   }
 });
 
@@ -449,13 +535,14 @@ router.post('/forgot-password', authLimiter, validate(schemas.forgotPassword), a
     // responses reveal the account exists, unlike the generic response
     // above. Accepted so users are never stranded waiting for an email
     // that was never sent.
-    const issued = await issueOtp(user, sendPasswordResetEmail);
+    const issued = await issueOtp(user, sendPasswordResetEmail, 'password_reset');
     if (issued.status === 'cooldown') return sendCooldown(res, issued.retryAfterSeconds);
+        if (issued.status === 'locked') return sendOtpLocked(res);
     if (issued.status === 'send-failed') return sendEmailFailure(res);
 
     res.json({ message: 'If an account exists, a 6-digit password reset code has been sent.' });
   } catch (error) {
-    res.status(500).json({ error: 'Forgot password failed', message: error.message });
+    res.status(500).json({ error: 'Forgot password failed', message: 'Internal server error' });
   }
 });
 
@@ -468,8 +555,11 @@ router.post('/reset-password', authLimiter, validate(schemas.resetPassword), asy
     if (!user) {
       return res.status(404).json({ error: 'User not found.' });
     }
+    if (!user.isActive) {
+      return res.status(401).json({ error: 'Account is deactivated.' });
+    }
 
-    const result = await user.verifyOtp(code.trim());
+    const result = await user.verifyOtp(code.trim(), 'password_reset');
     if (!result.valid) {
       return res.status(400).json({
         error: result.locked
@@ -489,7 +579,7 @@ router.post('/reset-password', authLimiter, validate(schemas.resetPassword), asy
 
     res.json({ message: 'Password reset successfully. You can now log in with your new password.' });
   } catch (error) {
-    res.status(500).json({ error: 'Reset password failed', message: error.message });
+    res.status(500).json({ error: 'Reset password failed', message: 'Internal server error' });
   }
 });
 
@@ -503,17 +593,16 @@ router.post('/resend-otp', authLimiter, validate(schemas.resendOtp), async (req,
       return res.status(404).json({ error: 'User not found.' });
     }
 
-    const sendEmail =
-      type === 'reset' || type === 'password_reset'
-        ? sendPasswordResetEmail
-        : sendVerificationEmail;
-    const issued = await issueOtp(user, sendEmail);
+    const isReset = type === 'reset' || type === 'password_reset';
+    const sendEmail = isReset ? sendPasswordResetEmail : sendVerificationEmail;
+    const issued = await issueOtp(user, sendEmail, isReset ? 'password_reset' : 'verification');
     if (issued.status === 'cooldown') return sendCooldown(res, issued.retryAfterSeconds);
+        if (issued.status === 'locked') return sendOtpLocked(res);
     if (issued.status === 'send-failed') return sendEmailFailure(res);
 
     res.json({ message: 'Verification code resent successfully.' });
   } catch (error) {
-    res.status(500).json({ error: 'Resend OTP failed', message: error.message });
+    res.status(500).json({ error: 'Resend OTP failed', message: 'Internal server error' });
   }
 });
 

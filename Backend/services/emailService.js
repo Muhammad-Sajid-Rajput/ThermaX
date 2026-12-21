@@ -1,11 +1,16 @@
 import { Resend } from 'resend';
 
-const apiKey = process.env.RESEND_API_KEY;
-const isDummyKey = !apiKey || apiKey.includes('your_resend_api_key');
+import { isProductionLike, isExplicitDevOrTest } from '../config/env.js';
 
-// Use dummy key if missing to prevent initialization crash
-const resend = new Resend(isDummyKey ? 're_1234567890' : apiKey);
-const FROM_ADDRESS = process.env.RESEND_FROM || 'ThermaX <noreply@muhammadsajid.dev>';
+// Read at call time: dotenv loads before this module in app.js, but tests
+// and tooling may set the key after import.
+function emailApiKey() {
+  const key = process.env.RESEND_API_KEY;
+  return !key || key.includes('your_resend_api_key') ? null : key;
+}
+function fromAddress() {
+  return process.env.RESEND_FROM || 'ThermaX <noreply@muhammadsajid.dev>';
+}
 
 const esc = (str) =>
   String(str || '')
@@ -59,16 +64,18 @@ function renderOtpEmail({ title, displayName, messageText, otp }) {
 }
 
 function assertEmailConfigured() {
-  // In production a missing or dummy key must fail loudly. Returning a
-  // fake success here is what made "code sent" claims silent failures.
-  if (isDummyKey && process.env.NODE_ENV === 'production') {
+  // Production-like (including unset NODE_ENV): a missing or dummy key
+  // must fail loudly. Returning a fake success here is what made
+  // "code sent" claims silent failures. Only explicit development/test
+  // may use the preview path.
+  if (!emailApiKey() && isProductionLike()) {
     throw new Error('Email service is not configured (RESEND_API_KEY missing).');
   }
 }
 
 export async function sendVerificationEmail(to, name, otp) {
   assertEmailConfigured();
-  if (isDummyKey) {
+  if (!emailApiKey()) {
     // Never log OTP codes, even in development.
     console.log(`📧 [DEV PREVIEW] Verification email to ${to} (code sent, not logged)`);
     return { id: 'dev-preview-id' };
@@ -82,8 +89,8 @@ export async function sendVerificationEmail(to, name, otp) {
       otp
     });
 
-    const { data, error } = await resend.emails.send({
-      from: FROM_ADDRESS,
+    const { data, error } = await new Resend(emailApiKey()).emails.send({
+      from: fromAddress(),
       to,
       subject: 'Verify your ThermaX account',
       html
@@ -94,9 +101,11 @@ export async function sendVerificationEmail(to, name, otp) {
     return data;
   } catch (err) {
     console.error('[Resend Email Error]:', err.message);
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`\n🔑 [DEV FALLBACK OTP] Verification code for ${to}: ${otp}\n(Note: Resend test domain onboarding@resend.dev only delivers to account owner muhammadsajidrajput20@gmail.com)\n`);
-      return { id: 'dev-fallback', otp };
+    if (isExplicitDevOrTest()) {
+      // Dev-only fallback (e.g. Resend test domain). The code itself is
+      // never logged or returned, in any environment.
+      console.log('[DEV FALLBACK] Email provider rejected the send; code not logged.');
+      return { id: 'dev-fallback' };
     }
     throw err;
   }
@@ -104,7 +113,7 @@ export async function sendVerificationEmail(to, name, otp) {
 
 export async function sendPasswordResetEmail(to, name, otp) {
   assertEmailConfigured();
-  if (isDummyKey) {
+  if (!emailApiKey()) {
     // Never log OTP codes in production; in dev preview, note it
     console.log(`📧 [DEV PREVIEW] Password reset email to ${to} (code sent, not logged)`);
     return { id: 'dev-preview-id' };
@@ -118,8 +127,8 @@ export async function sendPasswordResetEmail(to, name, otp) {
       otp
     });
 
-    const { data, error } = await resend.emails.send({
-      from: FROM_ADDRESS,
+    const { data, error } = await new Resend(emailApiKey()).emails.send({
+      from: fromAddress(),
       to,
       subject: 'Reset your ThermaX password',
       html
@@ -130,9 +139,11 @@ export async function sendPasswordResetEmail(to, name, otp) {
     return data;
   } catch (err) {
     console.error('[Resend Email Error]:', err.message);
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`\n🔑 [DEV FALLBACK OTP] Password reset code for ${to}: ${otp}\n(Note: Resend test domain onboarding@resend.dev only delivers to account owner muhammadsajidrajput20@gmail.com)\n`);
-      return { id: 'dev-fallback', otp };
+    if (isExplicitDevOrTest()) {
+      // Dev-only fallback (e.g. Resend test domain). The code itself is
+      // never logged or returned, in any environment.
+      console.log('[DEV FALLBACK] Email provider rejected the send; code not logged.');
+      return { id: 'dev-fallback' };
     }
     throw err;
   }

@@ -18,6 +18,9 @@ export const generateAccessToken = (userId, role) => {
       userId,
       role,
       iat: Math.floor(Date.now() / 1000),
+      // Millisecond issue time so passwordChangedAt checks are exact
+      // even for a token minted in the same second as a password reset.
+      iatMs: Date.now(),
     },
     JWT_SECRET(),
     {
@@ -46,7 +49,7 @@ export const hashToken = (token) => {
  */
 export const verifyAccessToken = (token) => {
   try {
-    return jwt.verify(token, JWT_SECRET());
+    return jwt.verify(token, JWT_SECRET(), { algorithms: ['HS256'] });
   } catch (error) {
     throw new Error('Invalid or expired access token');
   }
