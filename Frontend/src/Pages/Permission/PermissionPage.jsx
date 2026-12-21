@@ -47,30 +47,30 @@ const PermissionPage = () => {
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
-      <div className="max-w-md w-full bg-white rounded-md border border-slate-200 p-8 text-center">
-        <div className="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto mb-6">
+      <div className="w-full max-w-md border border-slate-300 border-t-4 border-t-green-800 bg-white p-6 text-center sm:p-8">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-green-100 text-green-800" aria-hidden="true">
           <MapPin className="w-8 h-8" />
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-4">
+        <h1 className="mb-4 font-serif text-3xl font-bold text-slate-900">
           Enable Location Access
         </h1>
-        <p className="text-slate-600 mb-6">
+        <p className="mb-6 text-sm leading-relaxed text-slate-600 sm:text-base">
           ThermaX maps reported urban heat across Pakistan. Your location
           lets us attach your report to the right neighbourhood and show
           you the heat risk near you. Public maps use snapped,
           grid-anonymised coordinates, not your exact position.
         </p>
-        <ul className="text-left text-sm text-slate-600 space-y-3 mb-8 bg-slate-50 p-4 rounded-md">
+        <ul className="mb-8 space-y-3 border border-slate-200 bg-slate-50 p-4 text-left text-sm leading-relaxed text-slate-700">
           <li className="flex items-start gap-2">
-            <Thermometer className="w-4 h-4 mt-0.5 text-orange-500 shrink-0" />
+            <Thermometer className="w-4 h-4 mt-0.5 text-amber-700 shrink-0" aria-hidden="true" />
             <span>Place your heat report on the map</span>
           </li>
           <li className="flex items-start gap-2">
-            <MapPin className="w-4 h-4 mt-0.5 text-green-700 shrink-0" />
+            <MapPin className="w-4 h-4 mt-0.5 text-green-800 shrink-0" aria-hidden="true" />
             <span>Show hotspots and advisories near you</span>
           </li>
           <li className="flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 mt-0.5 text-green-700 shrink-0" />
+            <ShieldCheck className="w-4 h-4 mt-0.5 text-green-800 shrink-0" aria-hidden="true" />
             <span>
               Your reports appear publicly with snapped, coarsened
               coordinates only. No name, identity, or precise trail is ever
@@ -82,23 +82,24 @@ const PermissionPage = () => {
         </ul>
         <div className="space-y-3">
           <button
+            type="button"
             onClick={handleGrant}
             disabled={requesting}
-            className="w-full py-3 px-4 bg-green-700 hover:bg-green-800 text-white font-medium rounded-md transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="flex min-h-11 w-full items-center justify-center gap-2 bg-green-800 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {requesting ? (
               <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />
                 Requesting…
               </>
             ) : (
               <>
-                Grant location access <ArrowRight className="w-4 h-4" />
+                Grant location access <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </>
             )}
           </button>
           {showHint && (
-            <p role="status" className="text-sm text-slate-600">
+            <p role="status" className="border border-slate-200 bg-slate-50 p-3 text-left text-sm leading-relaxed text-slate-700">
               Still waiting. Check for a location prompt from your browser,
               usually near the address bar, and choose Allow. If no prompt
               appears, location may be blocked for this site in your
@@ -106,10 +107,11 @@ const PermissionPage = () => {
             </p>
           )}
           <button
+            type="button"
             onClick={() => navigate('/')}
-            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-md transition-colors flex items-center justify-center gap-2 border border-slate-200"
+            className="flex min-h-11 w-full items-center justify-center gap-2 border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
           >
-            <Home className="w-4 h-4" /> Return Home
+            <Home className="w-4 h-4" aria-hidden="true" /> Return Home
           </button>
         </div>
       </div>

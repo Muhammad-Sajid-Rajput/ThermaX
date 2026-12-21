@@ -63,6 +63,23 @@ describe('PermissionPage', () => {
     });
   });
 
+  it('keeps every element in the civic square panel with 44px focusable actions', () => {
+    const q = renderPermissionRoute();
+    const heading = q.getByRole('heading', { level: 1, name: 'Enable Location Access' });
+    expect(heading.className).toContain('font-serif');
+    expect(q.getByText(/maps reported urban heat across Pakistan/i)).toBeTruthy();
+    expect(q.getByText('Place your heat report on the map')).toBeTruthy();
+    expect(q.getByText('Show hotspots and advisories near you')).toBeTruthy();
+    const panel = heading.parentElement;
+    expect(panel.className).toContain('border-t-green-800');
+    expect(panel.className).not.toContain('rounded');
+    for (const name of [/grant location access/i, /return home/i]) {
+      const button = q.getByRole('button', { name });
+      expect(button.className).toContain('min-h-11');
+      expect(button.className).toContain('focus-visible:ring-2');
+    }
+  });
+
   it('return-home CTA navigates home', () => {
     const q = renderPermissionRoute();
     fireEvent.click(q.getByRole('button', { name: /return home/i }));
