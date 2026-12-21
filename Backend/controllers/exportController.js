@@ -1,4 +1,5 @@
 import fs from 'fs';
+import crypto from 'crypto';
 import path from 'path';
 import GeneratedReport from '../models/GeneratedReport.js';
 import { aggregateReportData } from '../services/reportAggregationService.js';
@@ -27,7 +28,16 @@ export function slugifyCity(city) {
 
 export async function getExportHistory(req, res) {
   try {
-    const history = await GeneratedReport.find().sort({ createdAt: -1 });
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const cappedLimit = Number.isInteger(parsedLimit)
+      ? Math.min(Math.max(parsedLimit, 1), 100)
+      : 50;
+    const parsedPage = parseInt(req.query.page, 10);
+    const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const history = await GeneratedReport.find()
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * cappedLimit)
+      .limit(cappedLimit);
     res.json({ history, count: history.length });
   } catch (error) {
     // A DB failure is an unavailable data source, not an empty history:
@@ -39,7 +49,7 @@ export async function getExportHistory(req, res) {
 export async function generateExport(req, res) {
   const { city, format = 'html', fromDate, toDate } = req.body || {};
 
-  if (typeof city !== 'string' || !city.trim()) {
+  if (typeof city !== 'string' || !city.trim() || city.length > 100) {
     return res.status(400).json({ error: 'Invalid city', message: 'A non-empty city string is required.' });
   }
 
@@ -89,7 +99,9 @@ export async function generateExport(req, res) {
       toDate,
     });
 
-    const ref = `EXP-${Date.now().toString().slice(-6)}`;
+    // Unguessable reference: timestamp-derived names could be enumerated
+    // if a download URL ever leaked.
+    const ref = `EXP-${crypto.randomBytes(9).toString('hex').toUpperCase()}`;
     const filename = `${ref}_${citySlug}.html`;
     filePath = path.join(EXPORT_DIR, filename);
 

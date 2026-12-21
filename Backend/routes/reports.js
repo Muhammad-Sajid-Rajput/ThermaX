@@ -6,9 +6,23 @@ import {
 } from '../middleware/auth.js';
 import multer from 'multer';
 import * as reportController from '../controllers/reportController.js';
+import { reportSubmitLimiter } from '../middleware/rateLimiters.js';
 
 const router = express.Router();
-const parseMultipartFields = multer().none();
+// Text fields only, tightly bounded: no files, few fields, small values.
+const parseMultipartFields = (req, res, next) => {
+  multer({
+    limits: { files: 0, fields: 10, fieldSize: 16 * 1024, fieldNameSize: 100, parts: 12 },
+  }).none()(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({
+        error: 'Validation failed',
+        message: 'Report form fields are too large or malformed.',
+      });
+    }
+    return next();
+  });
+};
 
 // ─── PUBLIC / USER ROUTES ──────────────────────────────────────────────────
 // Get all heat reports (public read — no auth required)
@@ -18,6 +32,7 @@ router.get('/', optionalAuth, reportController.getReports);
 router.post(
   '/',
   authenticate,
+  reportSubmitLimiter,
   parseMultipartFields,
   reportController.submitReport
 );

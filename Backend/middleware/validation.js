@@ -5,6 +5,7 @@ import zxcvbn from 'zxcvbn';
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&^#()[\]{}_\-+=~|:<>,./]).{8,}$/;
 
 export const passwordSchema = Joi.string()
+  .max(128)
   .pattern(PASSWORD_REGEX)
   .required()
   .custom((value, helpers) => {
@@ -36,8 +37,8 @@ export const schemas = {
       'string.empty': 'Email is required',
     }),
     password: passwordSchema,
-    phone: Joi.string().trim().optional(),
-    organization: Joi.string().trim().optional(),
+    phone: Joi.string().trim().max(20).optional(),
+    organization: Joi.string().trim().max(120).optional(),
   }),
 
   // User login validation
@@ -46,7 +47,7 @@ export const schemas = {
       'string.email': 'Please enter a valid email address',
       'string.empty': 'Email is required',
     }),
-    password: Joi.string().required().messages({
+    password: Joi.string().max(128).required().messages({
       'string.empty': 'Password is required',
     }),
   }),

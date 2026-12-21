@@ -99,13 +99,19 @@ router.get('/', optionalAuth, async (req, res) => {
     // current runId first, then read exactly those runs. A run that is
     // still being inserted (pointer not yet flipped) is invisible here.
     const cityParam = req.query.city;
+    if (cityParam !== undefined && typeof cityParam !== 'string') {
+      return res.status(400).json({ error: 'city must be a string', hotspots: [] });
+    }
     let runSelectors;
     if (typeof cityParam === 'string' && cityParam.trim()) {
       const trimmed = cityParam.trim();
       // Alias-fold the query (Jamshoro/Kotri → Hyderabad, etc.) so the
       // advisory/hotspot lookup finds the canonical city's published run
       // instead of answering empty for a known suburb.
-      const matchedCity = CITY_ALIASES[trimmed.toLowerCase()] || trimmed;
+      const matchedCity =
+        (Object.hasOwn(CITY_ALIASES, trimmed.toLowerCase())
+          ? CITY_ALIASES[trimmed.toLowerCase()]
+          : null) || trimmed;
       const pub = await HotspotPublication.findOne({
         city: { $regex: `^${escapeRegex(matchedCity)}$`, $options: 'i' },
       });

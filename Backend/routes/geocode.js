@@ -1,6 +1,8 @@
 import express from 'express';
+import { geocodeLimiter } from '../middleware/rateLimiters.js';
 
 const router = express.Router();
+router.use(geocodeLimiter);
 
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 const MAX_CACHE_ENTRIES = 1000;
@@ -103,7 +105,13 @@ router.get('/reverse', async (req, res) => {
  * Server-side Nominatim forward-geocoding proxy scoped to Pakistan (countrycodes=pk).
  */
 router.get('/search', async (req, res) => {
+  if (req.query.q !== undefined && typeof req.query.q !== 'string') {
+    return res.status(400).json({ error: 'q must be a string' });
+  }
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (q.length > 100) {
+    return res.status(400).json({ error: 'q must be at most 100 characters' });
+  }
   if (q.length < 2) {
     return res.json([]);
   }

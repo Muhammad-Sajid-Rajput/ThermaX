@@ -193,7 +193,8 @@ export const CITY_ALIASES = {
 
 export function resolveCityAlias(name) {
   if (!name || typeof name !== 'string') return null;
-  return CITY_ALIASES[name.trim().toLowerCase()] || null;
+  const key = name.trim().toLowerCase();
+  return Object.hasOwn(CITY_ALIASES, key) ? CITY_ALIASES[key] : null;
 }
 
 /**

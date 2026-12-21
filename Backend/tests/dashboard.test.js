@@ -211,7 +211,7 @@ describe('export history — DB failure is 503, not a fake empty list', () => {
     const dbErr = new Error('connection timed out');
     dbErr.name = 'MongooseError';
     vi.spyOn(GeneratedReport, 'find').mockReturnValueOnce({
-      sort: () => Promise.reject(dbErr),
+      sort: () => ({ skip: () => ({ limit: () => Promise.reject(dbErr) }) }),
     });
 
     const res = await request(app)

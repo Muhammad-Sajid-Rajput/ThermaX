@@ -72,7 +72,7 @@ describe('GET /reports — reporter PII is admin-only', () => {
   it('public callers get no populated reporter; admins do', async () => {
     const admin = await makeUser(ROLES.ADMIN, 'piiadmin');
     const citizen = await makeUser(ROLES.USER, 'piicitizen');
-    const created = await makeReport(citizen.user._id, { city: 'PiiCity' });
+    const created = await makeReport(citizen.user._id, { city: 'PiiCity', status: 'verified' });
     const id = String(created._id);
 
     const pub = await request(app).get('/api/v1/reports');
@@ -125,7 +125,7 @@ describe('/heatmap — no invented severity', () => {
     expect(res.status).toBe(200);
     const missing = res.body.heatmap.filter((p) => p.lat === 24.87);
     expect(missing).toHaveLength(0);
-    const present = res.body.heatmap.find((p) => p.lat === 24.861);
+    const present = res.body.heatmap.find((p) => p.lat === 24.86);
     expect(present.intensity).toBe(1); // 5/5, real severity only
     await withSev.deleteOne();
     await noSev.deleteOne();
@@ -144,9 +144,9 @@ describe('/heatmap — no invented severity', () => {
       status: 'verified',
     });
     const flagged = await makeReport(citizen.user._id, {
-      latitude: 24.86333,
-      longitude: 67.00444,
-      snappedLocation: { lat: 24.863, lng: 67.004 },
+      latitude: 24.87333,
+      longitude: 67.01444,
+      snappedLocation: { lat: 24.873, lng: 67.014 },
       severityLevel: 5,
       city: 'HeatCity2',
       status: 'flagged',
@@ -159,9 +159,9 @@ describe('/heatmap — no invented severity', () => {
     expect(raw).not.toContain(String(exactLat));
     expect(raw).not.toContain(String(exactLng));
     // Snapped point of the real report is plotted…
-    expect(res.body.heatmap.find((p) => p.lat === 24.862 && p.lng === 67.003)).toBeDefined();
+    expect(res.body.heatmap.find((p) => p.lat === 24.86 && p.lng === 67)).toBeDefined();
     // …but flagged rows are not.
-    expect(res.body.heatmap.find((p) => p.lat === 24.863)).toBeUndefined();
+    expect(res.body.heatmap.find((p) => p.lat === 24.87)).toBeUndefined();
     await real.deleteOne();
     await flagged.deleteOne();
   });

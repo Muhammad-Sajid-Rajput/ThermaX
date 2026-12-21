@@ -48,7 +48,8 @@ describe('public report privacy DTO (pre-Phase-6 review)', () => {
     expect(dto.userId).toBeUndefined();
     expect(dto.deviceId).toBeUndefined();
     // …but the anonymized pin and public fields survive.
-    expect(dto.location).toEqual({ lat: 24.861, lng: 67.001 });
+    expect(dto.location).toEqual({ lat: 24.86, lng: 67 });
+    expect(dto.description).toBeUndefined();
     expect(dto.city).toBe('Karachi');
     expect(dto.severity).toBe(4);
     expect(dto.area).toBe('Gulshan-e-Iqbal');

@@ -393,9 +393,9 @@ function parseQuery({ city, province, area, days } = {}) {
   }
 
   let provConfig = null;
-  if (rawProv && PROVINCES_CONFIG[rawProv.toLowerCase()]) {
+  if (rawProv && Object.hasOwn(PROVINCES_CONFIG, rawProv.toLowerCase())) {
     provConfig = PROVINCES_CONFIG[rawProv.toLowerCase()];
-  } else if (!rawProv && rawCity && PROVINCES_CONFIG[rawCity.toLowerCase()]) {
+  } else if (!rawProv && rawCity && Object.hasOwn(PROVINCES_CONFIG, rawCity.toLowerCase())) {
     provConfig = PROVINCES_CONFIG[rawCity.toLowerCase()];
   }
 
@@ -427,7 +427,7 @@ function parseQuery({ city, province, area, days } = {}) {
     cityDef = cities.find((c) => c.name.toLowerCase() === resolvedCityName.toLowerCase());
   } else {
     resolvedCityName = rawCity;
-    if (resolvedCityName && PROVINCE_TO_CITY[resolvedCityName.toLowerCase()]) {
+    if (resolvedCityName && Object.hasOwn(PROVINCE_TO_CITY, resolvedCityName.toLowerCase())) {
       resolvedCityName = PROVINCE_TO_CITY[resolvedCityName.toLowerCase()];
     }
     cityDef = resolvedCityName ? cities.find((c) => c.name.toLowerCase() === resolvedCityName.toLowerCase()) : null;
@@ -1450,7 +1450,7 @@ export async function buildInsights(query = {}, { now = new Date() } = {}) {
     scope: {
       briefRef,
       city: isProvinceQuery ? (areaTerm || provinceConfig.name) : city,
-      province: isProvinceQuery ? provinceConfig.name : (CITY_TO_PROVINCE[city] || city),
+      province: isProvinceQuery ? provinceConfig.name : ((Object.hasOwn(CITY_TO_PROVINCE, city) ? CITY_TO_PROVINCE[city] : null) || city),
       area: areaTerm,
       days,
       from: from.toISOString(),

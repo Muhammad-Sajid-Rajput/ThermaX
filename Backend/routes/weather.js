@@ -26,6 +26,17 @@ router.get(
   '/current',
   optionalAuth,
   validateQuery(schemas.weatherCurrent),
+  // Reading weather is public; persisting a snapshot (save=true) writes
+  // to the database and requires a signed-in user.
+  (req, res, next) => {
+    if (req.validatedQuery?.save && !req.user) {
+      return res.status(401).json({
+        error: 'Authentication required',
+        message: 'Sign in to save weather snapshots.',
+      });
+    }
+    return next();
+  },
   weatherController.getCurrent
 );
 

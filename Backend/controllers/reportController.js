@@ -10,6 +10,7 @@ import { triggerReportEnrichment } from '../services/mlServiceClient.js';
 import { snapToGrid } from '../services/anonymizationService.js';
 import { assertTransition } from '../utils/reportLifecycle.js';
 import { logAuditEvent } from '../middleware/auditLogger.js';
+import crypto from 'crypto';
 
 
 const VALID_CATEGORIES = Object.values(REPORT_CATEGORIES);
@@ -75,24 +76,33 @@ function parseObservedAt(raw) {
 // Statuses a non-admin may ever see on the public listing. Moderation
 // internals (flagged / rejected) are admin-only; a public `?status=`
 // value outside this list is rejected instead of honored.
-const PUBLIC_REPORT_STATUSES = ['pending', 'verified'];
+const PUBLIC_REPORT_STATUSES = ['verified'];
 
 export const getReports = async (req, res) => {
   try {
     const { status, severity, limit, area } = req.query;
+    for (const [name, value] of Object.entries({ status, severity, area })) {
+      if (value !== undefined && typeof value !== 'string') {
+        return res.status(400).json({ error: `${name} must be a string` });
+      }
+    }
+    if (area && area.length > 120) {
+      return res.status(400).json({ error: 'area filter is too long' });
+    }
     const isAdmin = req.user && String(req.user.role).toLowerCase() === ROLES.ADMIN;
     const filter = {};
-    if (status && status !== 'all') {
-      const wanted = status.toLowerCase();
-      if (!isAdmin && !PUBLIC_REPORT_STATUSES.includes(wanted)) {
+    if (isAdmin) {
+      if (status && status !== 'all') filter.status = status.toLowerCase();
+    } else {
+      // Public listing is verified-only: pending reports are unmoderated
+      // citizen submissions and must not be browsable before review.
+      if (status && status !== 'all' && status.toLowerCase() !== 'verified') {
         return res.status(400).json({
           error: 'Invalid status filter',
-          message: `Public report listing supports only: ${PUBLIC_REPORT_STATUSES.join(', ')}.`,
+          message: 'Public report listing supports only: verified.',
         });
       }
-      filter.status = wanted;
-    } else if (!isAdmin) {
-      filter.status = { $in: PUBLIC_REPORT_STATUSES };
+      filter.status = 'verified';
     }
     if (severity && severity !== 'all') {
       const parsedSeverity = parseInt(severity, 10);
@@ -133,16 +143,20 @@ export const getReports = async (req, res) => {
 
     const reports = await query;
 
-    // Privacy: the public endpoint returns a safe DTO. Exact GPS coordinates
+    // Privacy: the public endpoint returns a safe DTO with no free-text
+    // description. Exact GPS coordinates
     // (latitude/longitude + the `coordinates` virtual) and reporter identity
     // never leave the server for non-admins — map pins use the snapped
     // (grid-anonymized) location instead. Admins keep the full documents.
     const payload = isAdmin
       ? reports
       : reports.map((r) => {
-          const snapped = (r.snappedLocation?.lat != null && r.snappedLocation?.lng != null)
-            ? r.snappedLocation
-            : (r.latitude != null && r.longitude != null ? snapToGrid(r.latitude, r.longitude) : null);
+          // Coarse 0.01 degree grid (~1.1 km) for the public DTO, even
+          // though a finer snapped location is stored.
+          const snapped =
+            r.latitude != null && r.longitude != null
+              ? snapToGrid(r.latitude, r.longitude, 0.01)
+              : null;
           return {
             id: r._id,
             city: r.city,
@@ -150,7 +164,6 @@ export const getReports = async (req, res) => {
             severity: r.severityLevel,
             category: r.category,
             status: r.status,
-            description: r.description,
             causes: r.causes,
             observedAt: r.observedAt,
             source: r.source,
@@ -197,10 +210,33 @@ export const submitReport = async (req, res) => {
     let data = req.body;
 
     if (req.body.reportData) {
+      if (typeof req.body.reportData !== 'string' || req.body.reportData.length > 16 * 1024) {
+        return res.status(400).json({ error: 'Validation failed', message: 'Invalid reportData JSON.' });
+      }
       try {
         data = JSON.parse(req.body.reportData);
       } catch (e) {
         return res.status(400).json({ error: 'Validation failed', message: 'Invalid reportData JSON.' });
+      }
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      return res.status(400).json({ error: 'Validation failed', message: 'Report data must be an object.' });
+    }
+    // Prototype-pollution keys are never legitimate report fields.
+    const hasPollutedKey = (obj) =>
+      obj &&
+      typeof obj === 'object' &&
+      Object.keys(obj).some((k) => ['__proto__', 'constructor', 'prototype'].includes(k));
+    if (hasPollutedKey(data) || hasPollutedKey(data.location)) {
+      return res.status(400).json({ error: 'Validation failed', message: 'Invalid report fields.' });
+    }
+    for (const [field, max] of [['description', 1000], ['areaName', 120], ['city', 100]]) {
+      const value = data[field];
+      if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > max)) {
+        return res.status(400).json({
+          error: 'Validation failed',
+          message: `${field} must be a string of at most ${max} characters.`,
+        });
       }
     }
 
@@ -210,13 +246,18 @@ export const submitReport = async (req, res) => {
 
     // Location is required: a heat report without coordinates is meaningless,
     // and defaulting to a city center would fabricate data.
+    if (location !== undefined && location !== null && (typeof location !== 'object' || Array.isArray(location))) {
+      return res.status(400).json({ error: 'Validation failed', message: 'Report location must be an object.' });
+    }
     const lat = location?.lat ?? data.lat ?? data.latitude;
     const lng = location?.lng ?? data.lng ?? data.longitude;
+    const isNumericInput = (v) =>
+      typeof v === 'number' || (typeof v === 'string' && v.trim() !== '');
     const latNum = Number(lat);
     const lngNum = Number(lng);
     if (
-      lat == null ||
-      lng == null ||
+      !isNumericInput(lat) ||
+      !isNumericInput(lng) ||
       Number.isNaN(latNum) ||
       Number.isNaN(lngNum) ||
       latNum < -90 ||
@@ -231,7 +272,7 @@ export const submitReport = async (req, res) => {
     }
 
     // Severity is required (1-5): never assume a default on the citizen's behalf.
-    const severityNum = Number(severity ?? severityLevel);
+    const severityNum = isNumericInput(severity ?? severityLevel) ? Number(severity ?? severityLevel) : NaN;
     if (!Number.isInteger(severityNum) || severityNum < 1 || severityNum > 5) {
       return res.status(400).json({
         error: 'Validation failed',
@@ -240,7 +281,7 @@ export const submitReport = async (req, res) => {
     }
 
     // Temperature is optional. When absent it stays null — never a fake 38.0.
-    const tempNum = temperature == null ? null : Number(temperature);
+    const tempNum = temperature == null ? null : isNumericInput(temperature) ? Number(temperature) : NaN;
     if (tempNum != null && (Number.isNaN(tempNum) || tempNum < -50 || tempNum > 70)) {
       return res.status(400).json({
         error: 'Validation failed',
@@ -249,7 +290,7 @@ export const submitReport = async (req, res) => {
     }
 
     // Category comes from a closed enum — never store free text.
-    const categoryValue = category || REPORT_CATEGORIES.URBAN_HEAT_ISLAND;
+    const categoryValue = category === undefined || category === null ? REPORT_CATEGORIES.URBAN_HEAT_ISLAND : category;
     if (!VALID_CATEGORIES.includes(categoryValue)) {
       return res.status(400).json({
         error: 'Validation failed',
@@ -290,7 +331,7 @@ export const submitReport = async (req, res) => {
       longitude: lngNum,
       location: { lat: latNum, lng: lngNum },
       snappedLocation: snappedCoords,
-      areaName: areaName || geofence.areaName,
+      areaName: (areaName || geofence.areaName || '').slice(0, 120),
       district: geofence.district,
       city,
       severityLevel: severityNum,
@@ -303,7 +344,7 @@ export const submitReport = async (req, res) => {
       observedAt: observedAtDate,
       source: 'Citizen',
       status: 'pending',
-      reportRef: `HTX-${Date.now().toString().slice(-6)}`,
+      reportRef: `HTX-${crypto.randomBytes(6).toString('hex').toUpperCase()}`,
     };
 
     const newReport = new Report(reportData);
@@ -358,9 +399,16 @@ export const submitReport = async (req, res) => {
 export const getMyReports = async (req, res) => {
   try {
     const userId = req.user._id;
-    const reports = await Report.find({ $or: [{ user: userId }, { userId }] }).sort({
-      createdAt: -1,
-    });
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const cappedLimit = Number.isInteger(parsedLimit)
+      ? Math.min(Math.max(parsedLimit, 1), 500)
+      : 500;
+    const parsedPage = parseInt(req.query.page, 10);
+    const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const reports = await Report.find({ $or: [{ user: userId }, { userId }] })
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * cappedLimit)
+      .limit(cappedLimit);
     res.json({ reports, user: req.user });
   } catch (error) {
     console.error('getMyReports DB error:', error.message);
@@ -394,7 +442,10 @@ export const getReportById = async (req, res) => {
 export const updateReportStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status } = req.body || {};
+    if (typeof status !== 'string') {
+      return res.status(400).json({ error: 'Invalid status', message: 'status must be a string.' });
+    }
 
     const report = await Report.findById(id);
     if (!report) return res.status(404).json({ error: 'Report not found' });

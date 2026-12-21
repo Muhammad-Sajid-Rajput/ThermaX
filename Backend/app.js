@@ -1,10 +1,10 @@
+// Load .env before any module that reads process.env at import time
+// (rate limiters, email service, route cookie options).
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import dotenv from 'dotenv';
-import path from 'path';
-import { fileURLToPath } from 'url';
 
 import { authRoutes } from './routes/auth.js';
 import { userRoutes } from './routes/users.js';
@@ -19,13 +19,10 @@ import { insightsRoutes } from './routes/insights.js';
 import geocodeRoutes from './routes/geocode.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 
-dotenv.config();
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 const app = express();
-const NODE_ENV = process.env.NODE_ENV || 'development';
+// Unset NODE_ENV is production-like (fail closed), not development.
+const NODE_ENV = process.env.NODE_ENV || 'production';
 
 // Trust the first proxy (nginx / load balancer) so rate limiting and
 // secure cookies see the real client IP.
@@ -54,7 +51,6 @@ const allowedFrontendOrigins = rawFrontendOrigins
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 const localOriginPattern = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
-const vercelPattern = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.vercel\.app$/i;
 
 app.use(
   cors({
@@ -64,9 +60,11 @@ app.use(
         return;
       }
       const normalized = origin.trim().replace(/\/+$/, '');
+      // Exact configured origins only. A wildcard *.vercel.app rule would
+      // trust every deployment anyone creates on that platform with
+      // credentialed CORS. Localhost is explicit-development only.
       if (
         allowedFrontendOrigins.includes(normalized) ||
-        vercelPattern.test(normalized) ||
         (NODE_ENV === 'development' && localOriginPattern.test(normalized))
       ) {
         callback(null, true);
@@ -80,9 +78,10 @@ app.use(
 
 // Middleware
 app.use(cookieParser());
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+// No public static mount for uploads: export files are served only by
+// the admin-only download route, never by guessing a URL.
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb', parameterLimit: 100 }));
 app.use('/api/', apiLimiter);
 
 // ─── API Router Mounts (Supports both /api/v1/ and legacy /api/) ───────────

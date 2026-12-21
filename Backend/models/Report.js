@@ -35,10 +35,11 @@ const reportSchema = new Schema(
       default: 'pending',
       index: true,
     },
-    areaName: String,
-    district: String,
+    areaName: { type: String, maxlength: 120 },
+    district: { type: String, maxlength: 120 },
     city: {
       type: String,
+      maxlength: 100,
       index: true,
     },
     category: {
@@ -46,11 +47,11 @@ const reportSchema = new Schema(
       enum: Object.values(REPORT_CATEGORIES),
       default: REPORT_CATEGORIES.URBAN_HEAT_ISLAND,
     },
-    description: String,
+    description: { type: String, maxlength: 1000 },
     // Citizen-supplied context the frontend collects (Phase 3: persisted,
     // previously dropped on the floor).
     causes: {
-      type: [String],
+      type: [{ type: String, maxlength: 80 }],
       default: [],
     },
     observedAt: {
