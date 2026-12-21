@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { AdminPanel, KPICard, PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
+import { PanelError, SkeletonCards, SkeletonRows } from '../../components/admin';
 import { toast } from 'react-hot-toast';
 import {
   BarChart3,
@@ -14,6 +14,33 @@ import {
 import { fetchAdminStats, fetchReports, fetchUsers, fetchHotspots } from '../../services/api';
 import { severityColor, severityLabel, parseSeverityLevel } from '../../utils/reportLabels.js';
 import { barWidthPct } from '../../utils/chartHelpers.js';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
+
+// Civic panel for this page only, matching AdminDashboard,
+// ReportManagement and HeatmapControl. The shared AdminPanel and
+// KPICard stay untouched.
+function CivicPanel({ title, subtitle, icon: Icon, iconClass = 'bg-green-50 text-green-800', children }) {
+  return (
+    <section className="flex min-w-0 flex-col border border-slate-300 bg-white">
+      <div className="border-b border-slate-200 px-4 py-3.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <div className={`shrink-0 border border-slate-200 p-2 ${iconClass}`}>
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-serif text-lg font-bold leading-tight text-slate-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 break-words text-xs text-slate-600 sm:text-sm">{subtitle}</p>}
+          </div>
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-5">{children}</div>
+    </section>
+  );
+}
 
 export default function Analytics() {
   const [loading, setLoading] = useState(true);
@@ -164,97 +191,117 @@ export default function Analytics() {
         {loading ? 'Loading analytics.' : Object.keys(errors).length > 0 ? 'Some analytics data could not load.' : 'Analytics loaded.'}
       </p>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <BarChart3 className="w-6 h-6 text-green-700" />
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Analytics</h1>
+      <div className="flex flex-col gap-4 border-b-2 border-green-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="shrink-0 border border-slate-200 bg-green-50 p-2 text-green-800">
+            <BarChart3 className="h-6 w-6" aria-hidden="true" />
           </div>
-          <p className="text-sm text-slate-500">
-            Aggregated report and moderation data
-          </p>
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-widest text-green-800">Administration</p>
+            <h1 className="mt-1 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Analytics</h1>
+            <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
+              Aggregated report and moderation data
+            </p>
+          </div>
         </div>
 
         <button
+          type="button"
           onClick={loadAnalytics}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          className={`inline-flex min-h-11 items-center gap-2 self-start border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 sm:self-auto ${FOCUS_RING}`}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin text-green-800' : ''}`} aria-hidden="true" />
           <span>Refresh Metrics</span>
         </button>
       </div>
 
-      {/* KPI cards */}
+      {/* KPI totals */}
       {loading && !hasLoaded ? (
         <SkeletonCards count={4} label="Loading analytics totals" />
       ) : (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <KPICard
-          title="Total Submissions"
-          value={showValue(stats.totalReports)}
-          change={
-            stats.approvedReports == null
-              ? 'Verified count could not load'
-              : statsBasis === 'sample'
-                ? `${showValue(stats.approvedReports)} verified in the newest-100 sample`
-                : `${showValue(stats.approvedReports)} verified in system`
-          }
-          icon={FileText}
-          color="green"
-        />
-        <KPICard
-          title="Average Severity"
-          value={errors.reports ? 'Unavailable' : avgSeverity == null ? 'Not recorded' : `${avgSeverity} / 5`}
-          change={`Mean of ${severitySample.withSeverity} of ${severitySample.sampleSize} sampled reports with severity recorded, all statuses (newest 100)`}
-          icon={Flame}
-          color="orange"
-        />
-        <KPICard
-          title="Active Hotspots"
-          value={showValue(stats.activeHotspots)}
-          change={stats.criticalHotspots == null ? 'Critical count could not load' : `${stats.criticalHotspots} critical by severity, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`}
-          icon={AlertTriangle}
-          color="red"
-        />
-        <KPICard
-          title="Registered Citizens"
-          value={showValue(stats.totalUsers)}
-          change={stats.activeUsers == null ? 'Active count could not load' : `${stats.activeUsers} active accounts`}
-          icon={Users}
-          color="blue"
-        />
-      </div>
+        <div
+          className="grid grid-cols-1 divide-y divide-slate-200 border border-slate-300 bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0"
+          role="group"
+          aria-label="Analytics totals"
+        >
+          {[
+            {
+              title: 'Total Submissions',
+              value: showValue(stats.totalReports),
+              note:
+                stats.approvedReports == null
+                  ? 'Verified count could not load'
+                  : statsBasis === 'sample'
+                    ? `${showValue(stats.approvedReports)} verified in the newest-100 sample`
+                    : `${showValue(stats.approvedReports)} verified in system`,
+              icon: FileText,
+              iconClass: 'text-green-800',
+            },
+            {
+              title: 'Average Severity',
+              value: errors.reports ? 'Unavailable' : avgSeverity == null ? 'Not recorded' : `${avgSeverity} / 5`,
+              note: `Mean of ${severitySample.withSeverity} of ${severitySample.sampleSize} sampled reports with severity recorded, all statuses (newest 100)`,
+              icon: Flame,
+              iconClass: 'text-amber-800',
+            },
+            {
+              title: 'Active Hotspots',
+              value: showValue(stats.activeHotspots),
+              note: stats.criticalHotspots == null ? 'Critical count could not load' : `${stats.criticalHotspots} critical by severity, ${stats.criticalRiskTierHotspots ?? 'not recorded'} critical by Thermal Vulnerability Index (TVI)`,
+              icon: AlertTriangle,
+              iconClass: 'text-red-700',
+            },
+            {
+              title: 'Registered Citizens',
+              value: showValue(stats.totalUsers),
+              note: stats.activeUsers == null ? 'Active count could not load' : `${stats.activeUsers} active accounts`,
+              icon: Users,
+              iconClass: 'text-green-800',
+            },
+          ].map(({ title, value, note, icon: Icon, iconClass }) => (
+            <div key={title} className="min-w-0 bg-white p-4 sm:p-5">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <Icon className={`h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
+                {title}
+              </p>
+              <p className="mt-1 break-words font-serif text-3xl font-bold text-slate-900">{value}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{note}</p>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* Analytics Breakdown Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Severity Distribution */}
-        <AdminPanel
+        <CivicPanel
           title="Severity Level Distribution"
           subtitle={`Counts sum to ${severitySample.withSeverity}, the reports with severity recorded. Percentages use that as the denominator.`}
           icon={Flame}
-          iconColor="orange"
+          iconClass="bg-amber-50 text-amber-800"
         >
           {errors.reports ? (
             <PanelError title="Severity data could not load" onRetry={loadAnalytics} />
           ) : loading && !hasLoaded ? (
             <SkeletonRows count={5} label="Loading severity distribution" />
           ) : severitySample.withSeverity === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">No sampled report has a recorded severity yet. {sampleNote}</p>
+            <p className="border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600">
+              No sampled report has a recorded severity yet. {sampleNote}
+            </p>
           ) : (
           <>
-          <div className="space-y-3.5 py-1">
+          <div className="space-y-4 py-1">
             {severityDistribution.map((item) => (
-              <div key={item.label} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">{item.label}</span>
-                  <span className="font-mono text-slate-500">
+              <div key={item.label} className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-sm">
+                  <span className="font-semibold text-slate-800">{item.label}</span>
+                  <span className="font-mono text-slate-600">
                     {item.count} reports ({item.pct}%)
                   </span>
                 </div>
                 <div
-                  className="h-2 w-full bg-slate-100 rounded-full overflow-hidden"
+                  className="h-2.5 w-full overflow-hidden border border-slate-200 bg-slate-100"
                   role="progressbar"
                   aria-label={`${item.label}: ${item.count} reports, ${item.pct} percent`}
                   aria-valuemin={0}
@@ -262,7 +309,7 @@ export default function Analytics() {
                   aria-valuenow={item.pct}
                 >
                   <div
-                    className="h-full rounded-full transition-all duration-500"
+                    className="h-full transition-all duration-500"
                     style={{
                       width: `${barWidthPct(item.pct)}%`,
                       backgroundColor: item.color,
@@ -272,21 +319,20 @@ export default function Analytics() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-4 border-t border-slate-200 pt-3 text-xs leading-relaxed text-slate-600">
             {sampleNote} {severitySample.sampleSize - severitySample.withSeverity} sampled report
             {severitySample.sampleSize - severitySample.withSeverity === 1 ? ' has' : 's have'} no severity recorded and
             {severitySample.sampleSize - severitySample.withSeverity === 1 ? ' is' : ' are'} excluded from the percentages.
           </p>
           </>
           )}
-        </AdminPanel>
+        </CivicPanel>
 
         {/* Moderation Status Pipeline */}
-        <AdminPanel
+        <CivicPanel
           title="Moderation Pipeline Health"
           subtitle={statsBasis === 'sample' ? 'Status counts from the newest-100 report sample, because system totals could not load' : 'Status breakdown of all community reports in the system'}
           icon={CheckCircle}
-          iconColor="green"
         >
           {stats.totalReports == null ? (
             <PanelError title="Moderation counts could not load" onRetry={loadAnalytics} />
@@ -294,29 +340,29 @@ export default function Analytics() {
             <SkeletonRows count={3} label="Loading moderation pipeline" />
           ) : (
           <>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
-            <div className="p-3 sm:p-3.5 rounded-md bg-amber-50 border border-amber-100 text-center">
-              <p className="text-xl font-bold text-amber-700">{showValue(stats.pendingReports)}</p>
-              <p className="text-xs font-semibold text-amber-800 mt-0.5">
+          <div className="mb-5 grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="min-w-0 border border-amber-200 bg-amber-50 p-3 text-center sm:p-3.5">
+              <p className="break-words font-serif text-2xl font-bold text-amber-800">{showValue(stats.pendingReports)}</p>
+              <p className="mt-0.5 text-xs font-semibold text-amber-900">
                 Pending
               </p>
             </div>
-            <div className="p-3 sm:p-3.5 rounded-md bg-green-50 border border-green-100 text-center">
-              <p className="text-xl font-bold text-green-700">{showValue(stats.approvedReports)}</p>
-              <p className="text-xs font-semibold text-green-800 mt-0.5">
+            <div className="min-w-0 border border-green-200 bg-green-50 p-3 text-center sm:p-3.5">
+              <p className="break-words font-serif text-2xl font-bold text-green-800">{showValue(stats.approvedReports)}</p>
+              <p className="mt-0.5 text-xs font-semibold text-green-900">
                 Verified
               </p>
             </div>
-            <div className="p-3 sm:p-3.5 rounded-md bg-red-50 border border-red-100 text-center">
-              <p className="text-xl font-bold text-red-700">{showValue(stats.rejectedReports)}</p>
-              <p className="text-xs font-semibold text-red-800 mt-0.5">
+            <div className="min-w-0 border border-red-200 bg-red-50 p-3 text-center sm:p-3.5">
+              <p className="break-words font-serif text-2xl font-bold text-red-700">{showValue(stats.rejectedReports)}</p>
+              <p className="mt-0.5 text-xs font-semibold text-red-800">
                 Rejected
               </p>
             </div>
           </div>
 
-          <div className="p-4 rounded-md bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="space-y-2.5 border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
               <span>Verified share of {statsBasis === 'sample' ? 'sampled reports' : 'all reports'} ({stats.approvedReports ?? 0} of {stats.totalReports ?? 0}):</span>
               <span className="font-bold text-slate-900">
                 {stats.totalReports > 0 && stats.approvedReports != null
@@ -325,7 +371,7 @@ export default function Analytics() {
                 {stats.totalReports > 0 ? '%' : ''}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
               <span>Rejected share ({stats.rejectedReports ?? 0} of {stats.totalReports ?? 0}):</span>
               <span className="font-bold text-slate-900">
                 {stats.totalReports > 0 && stats.rejectedReports != null
@@ -334,55 +380,54 @@ export default function Analytics() {
                 {stats.totalReports > 0 ? '%' : ''}
               </span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
               <span>Waiting for review:</span>
-              <span className="font-bold text-amber-700">{showValue(stats.pendingReports)} reports</span>
+              <span className="font-bold text-amber-800">{showValue(stats.pendingReports)} reports</span>
             </div>
           </div>
           </>
           )}
-        </AdminPanel>
+        </CivicPanel>
       </div>
 
       {/* Top Reported Geographic Areas */}
-      <AdminPanel
+      <CivicPanel
         title="Top Reported Geographic Areas"
         subtitle={`Areas with the most reports in the sample. Equal counts share a rank and are listed alphabetically. ${sampleNote}`}
         icon={MapPin}
-        iconColor="blue"
       >
         {errors.reports ? (
           <PanelError title="Area data could not load" onRetry={loadAnalytics} />
         ) : loading && !hasLoaded ? (
           <SkeletonRows count={3} label="Loading top areas" />
         ) : topAreas.length === 0 ? (
-          <p className="text-xs text-slate-500 py-6 text-center">
+          <p className="border border-dashed border-slate-300 px-4 py-12 text-center text-sm text-slate-600">
             No reports in the sample yet, so there are no areas to rank.
           </p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <ol className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
             {topAreas.map(({ area, city, count, rank }) => (
-              <div
+              <li
                 key={`${area}-${city}`}
-                className="flex items-center justify-between p-3.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 transition-colors"
+                className="flex min-w-0 items-center justify-between gap-3 border border-slate-300 bg-white p-3.5 transition-colors hover:bg-slate-50"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center border border-green-200 bg-green-50 text-xs font-bold text-green-900">
                     {rank}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-xs font-bold text-slate-800 break-words" title={area}>{area}</span>
-                    <span className="block text-xs text-slate-500 break-words" title={city}>{city}</span>
+                    <span className="block break-words text-sm font-bold text-slate-900" title={area}>{area}</span>
+                    <span className="block break-words text-xs text-slate-600" title={city}>{city}</span>
                   </span>
-                </div>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-green-50 text-green-700 border border-green-200 shrink-0">
+                </span>
+                <span className="shrink-0 border border-green-200 bg-green-50 px-2 py-1 text-xs font-semibold text-green-800">
                   {count} report{count === 1 ? '' : 's'}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
-      </AdminPanel>
+      </CivicPanel>
     </div>
   );
 }
