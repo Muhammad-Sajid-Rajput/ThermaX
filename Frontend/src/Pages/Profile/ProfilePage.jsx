@@ -152,7 +152,7 @@ function ProfilePage() {
     const icons = { verified: CheckCircle, flagged: Flag, rejected: XCircle, pending: Clock };
     const Icon = icons[key] || Clock;
     return (
-      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[key] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold border ${styles[key] || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
         <Icon className="w-3.5 h-3.5" />
         {statusLabel(status)}
       </span>
@@ -178,48 +178,50 @@ function ProfilePage() {
     );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="border-b border-slate-200 px-1 pb-3">
+      <div className="border-b-2 border-green-800 pb-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">My Profile</h1>
-            <p className="text-sm text-slate-500">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-widest text-green-800">Your account</p>
+            <h1 className="mt-1 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">My Profile</h1>
+            <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
               Your account details and the reports you have submitted
             </p>
           </div>
           <button
+            type="button"
             onClick={() => navigate('/dashboard')}
-            className="flex items-center gap-2 self-start rounded-md border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 sm:self-auto cursor-pointer"
+            className="flex min-h-11 items-center gap-2 self-start border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-green-50 hover:text-green-900 sm:self-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
           >
-            <ArrowLeft className="w-4 h-4 text-slate-500" />
+            <ArrowLeft className="w-4 h-4 text-slate-600" aria-hidden="true" />
             Back to Dashboard
           </button>
         </div>
       </div>
 
-      <div className="px-1">
+      <div>
         <div className="grid items-start gap-4 lg:grid-cols-[330px_minmax(0,1fr)]">
           {/* Profile Identity Card */}
           <div>
-            <Panel padding="none" className="flex w-full flex-col gap-4 rounded-md border border-slate-200 bg-white p-5">
+            <Panel padding="none" className="flex w-full flex-col gap-4 rounded-none! border-slate-300 bg-white p-5">
               <div>
                 <div className="flex flex-col items-center text-center pb-4 border-b border-slate-100">
-                  <div className="relative mb-3 flex h-20 w-20 items-center justify-center rounded-md bg-green-700 text-3xl font-semibold text-white">
+                  <div className="relative mb-3 flex h-20 w-20 items-center justify-center bg-green-800 font-serif text-3xl font-bold text-white" aria-hidden="true">
                     {profileUser?.name?.charAt(0)?.toUpperCase() || '?'}
                   </div>
                   <h2 className="text-lg font-bold text-slate-900 leading-tight">
                     {profileUser?.name || 'Name not recorded'}
                   </h2>
-                  <p className="mt-1 text-xs text-slate-500 break-all px-2 max-w-full font-mono" title={profileUser?.email}>
+                  <p className="mt-1 text-xs text-slate-600 break-all px-2 max-w-full font-mono" title={profileUser?.email}>
                     {profileUser?.email}
                   </p>
                   <div className="mt-2.5 flex items-center gap-1.5 flex-wrap justify-center">
-                    <span className={`inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold ${roleInfo.className}`}>
+                    <span className={`inline-flex items-center px-3 py-0.5 text-xs font-semibold ${roleInfo.className}`}>
                       {roleInfo.label}
                     </span>
                     {profileUser?.isEmailVerified && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-700 border border-green-200">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold bg-green-50 text-green-700 border border-green-200">
                         <CheckCircle2 className="w-3.5 h-3.5 text-green-700" />
                         Verified
                       </span>
@@ -230,13 +232,13 @@ function ProfilePage() {
                 {/* Profile Details List */}
                 <div className="mt-4 space-y-2.5">
                   {/* Member Since */}
-                  <div className="flex items-start gap-3 rounded-md bg-slate-50 p-2.5 border border-slate-100">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 mt-0.5">
+                  <div className="flex items-start gap-3 bg-slate-50 p-3 border border-slate-200">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-green-50 text-green-800 mt-0.5">
                       <Calendar className="w-4 h-4" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-slate-500">Member Since</p>
-                      <p className="text-xs font-semibold text-slate-800 mt-0.5">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Member Since</p>
+                      <p className="text-sm font-semibold text-slate-800 mt-0.5 break-words">
                         {profileUser?.createdAt &&
                         !Number.isNaN(new Date(profileUser.createdAt).getTime())
                           ? formatAdminDate(profileUser.createdAt)
@@ -247,26 +249,26 @@ function ProfilePage() {
 
                   {/* Phone (if available) */}
                   {profileUser?.phone && (
-                    <div className="flex items-start gap-3 rounded-md bg-slate-50 p-2.5 border border-slate-100">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 mt-0.5">
+                    <div className="flex items-start gap-3 bg-slate-50 p-3 border border-slate-200">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-green-50 text-green-800 mt-0.5">
                         <Phone className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-slate-500">Phone</p>
-                        <p className="text-xs font-semibold text-slate-800 mt-0.5">{profileUser.phone}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Phone</p>
+                        <p className="text-sm font-semibold text-slate-800 mt-0.5 break-words">{profileUser.phone}</p>
                       </div>
                     </div>
                   )}
 
                   {/* Organization (if available) */}
                   {profileUser?.organization && (
-                    <div className="flex items-start gap-3 rounded-md bg-slate-50 p-2.5 border border-slate-100">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 mt-0.5">
+                    <div className="flex items-start gap-3 bg-slate-50 p-3 border border-slate-200">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-green-50 text-green-800 mt-0.5">
                         <Building2 className="w-4 h-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-slate-500">Organization</p>
-                        <p className="text-xs font-semibold text-slate-800 mt-0.5">{profileUser.organization}</p>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Organization</p>
+                        <p className="text-sm font-semibold text-slate-800 mt-0.5 break-words">{profileUser.organization}</p>
                       </div>
                     </div>
                   )}
@@ -278,7 +280,7 @@ function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(true)}
-                  className="w-full min-h-11 flex items-center justify-center gap-2 rounded-lg bg-red-50 text-red-700 border border-red-200 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-red-700 hover:text-white hover:border-red-700 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+                  className="w-full min-h-11 flex items-center justify-center gap-2 bg-red-50 text-red-700 border border-red-200 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-red-700 hover:text-white hover:border-red-700 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
                 >
                   <Trash2 className="w-4 h-4 text-red-700 group-hover:text-white transition-colors" />
                   Delete Account
@@ -298,40 +300,40 @@ function ProfilePage() {
             </div>
 
             {loadError && !loading && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="status">
+              <div className="flex flex-wrap items-center justify-between gap-3 border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
                 <span>Your report statistics could not be loaded. This does not mean you have no reports.</span>
-                <button type="button" onClick={loadUserReports} className="min-h-10 rounded-lg border border-red-300 bg-white px-3 py-1.5 font-semibold text-red-800">
+                <button type="button" onClick={loadUserReports} className="min-h-11 border border-red-300 bg-white px-4 py-2 font-semibold text-red-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2">
                   Try again
                 </button>
               </div>
             )}
             <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
               {/* Total Reports */}
-              <div className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="border border-slate-300 bg-white p-4 min-w-0">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-slate-600">Total</p>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Total</p>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-slate-100 text-slate-700">
                     <FileText className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900">
+                  <p className="font-serif text-3xl font-bold text-slate-900">
                     {statValue(stats.totalReports)}
                   </p>
-                  <span className="text-xs text-slate-500">Submitted</span>
+                  <span className="text-xs text-slate-600">Submitted</span>
                 </div>
               </div>
 
               {/* Verified */}
-              <div className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="border border-slate-300 bg-white p-4 min-w-0">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-green-700">Verified</p>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-100/70 text-green-700">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-green-800">Verified</p>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-green-100 text-green-800">
                     <CheckCircle className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900">
+                  <p className="font-serif text-3xl font-bold text-slate-900">
                     {statValue(stats.verifiedReports)}
                   </p>
                   <span className="text-xs text-slate-600">On public maps</span>
@@ -339,15 +341,15 @@ function ProfilePage() {
               </div>
 
               {/* Pending */}
-              <div className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="border border-slate-300 bg-white p-4 min-w-0">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-amber-600">Pending</p>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100/70 text-amber-600">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Pending</p>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-amber-100 text-amber-800">
                     <Clock className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900">
+                  <p className="font-serif text-3xl font-bold text-slate-900">
                     {statValue(stats.pendingReports)}
                   </p>
                   <span className="text-xs text-slate-600">Awaiting checks</span>
@@ -355,15 +357,15 @@ function ProfilePage() {
               </div>
 
               {/* Flagged / Rejected */}
-              <div className="rounded-md border border-slate-200 bg-white p-4">
+              <div className="border border-slate-300 bg-white p-4 min-w-0">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-red-600">Flagged or rejected</p>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-100/70 text-red-600">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-red-700">Flagged or rejected</p>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-red-100 text-red-700">
                     <AlertTriangle className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900">
+                  <p className="font-serif text-3xl font-bold text-slate-900">
                     {statValue(stats.flaggedOrRejected)}
                   </p>
                   <span className="text-xs text-slate-600">Combined</span>
@@ -371,15 +373,15 @@ function ProfilePage() {
               </div>
 
               {/* Average Severity */}
-              <div className="rounded-md border border-slate-200 bg-white p-4 col-span-2 lg:col-span-1">
+              <div className="border border-slate-300 bg-white p-4 min-w-0 col-span-2 lg:col-span-1">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-orange-600">Avg Severity</p>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100/70 text-orange-600">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-orange-800">Avg Severity</p>
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-orange-100 text-orange-800">
                     <Thermometer className="h-4 w-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-2xl font-bold text-slate-900">
+                  <p className="font-serif text-3xl font-bold text-slate-900">
                     {statValue(stats.avgSeverity)}
                   </p>
                   <span className="text-xs text-slate-600">{!loading && !loadError && stats.avgSeverity !== 'Not recorded' ? '/ 5.0' : ''}</span>
@@ -388,16 +390,17 @@ function ProfilePage() {
             </div>
 
             {/* Real Recent Activity Feed */}
-            <Panel padding="none" className="flex flex-col rounded-md border border-slate-200 bg-white p-5">
+            <Panel padding="none" className="flex flex-col rounded-none! border-slate-300 bg-white p-4 sm:p-5">
               <div className="mb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Recent Report Activity</h3>
-                  <p className="text-xs text-slate-500">Reports recorded under your account</p>
+                  <h3 className="font-serif text-xl font-bold text-slate-900">Recent Report Activity</h3>
+                  <p className="text-sm text-slate-600">Reports recorded under your account</p>
                 </div>
                 {reports.length > 0 && (
                   <button
+                    type="button"
                     onClick={() => navigate('/my-reports')}
-                    className="flex items-center gap-1.5 text-xs font-semibold text-green-700 hover:text-green-800 transition-colors cursor-pointer"
+                    className="flex min-h-11 shrink-0 items-center gap-1.5 px-2 text-sm font-semibold text-green-800 hover:text-green-900 hover:underline transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                   >
                     View All ({reports.length})
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -407,29 +410,29 @@ function ProfilePage() {
 
               <div className="space-y-2.5">
                 {loading ? (
-                  <div className="py-8 text-center text-sm text-slate-500">
+                  <div className="py-8 text-center text-sm text-slate-600" role="status">
                     <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-green-700 border-t-transparent mb-2" />
                     <p>Loading your reports...</p>
                   </div>
                 ) : loadError ? (
                   <div className="py-10 text-center text-slate-600">
                     <p className="text-sm font-semibold text-slate-800">Report activity could not be loaded</p>
-                    <button type="button" onClick={loadUserReports} className="mt-3 min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800">
+                    <button type="button" onClick={loadUserReports} className="mt-3 min-h-11 border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2">
                       Try again
                     </button>
                   </div>
                 ) : reports.length === 0 ? (
-                  <div className="py-10 text-center text-slate-500 flex flex-col items-center">
-                    <div className="h-12 w-12 rounded-md bg-slate-100 flex items-center justify-center text-slate-500 mb-3">
+                  <div className="py-10 text-center text-slate-600 flex flex-col items-center">
+                    <div className="h-12 w-12 bg-green-50 flex items-center justify-center text-green-800 mb-3">
                       <FileText className="h-6 w-6" />
                     </div>
                     <p className="text-sm font-semibold text-slate-800">No reports submitted yet</p>
-                    <p className="text-xs text-slate-500 mt-0.5 max-w-sm">
+                    <p className="text-sm text-slate-600 mt-1 max-w-sm">
                       Your reports help identify heat hotspots in your neighbourhood.
                     </p>
                     <Link
                       to="/report"
-                      className="mt-4 inline-flex items-center gap-2 rounded-md bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800 transition-colors"
+                      className="mt-4 inline-flex min-h-11 items-center gap-2 bg-green-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                     >
                       <Flame className="w-3.5 h-3.5" />
                       Submit First Report
@@ -452,10 +455,10 @@ function ProfilePage() {
                         type="button"
                         key={r._id || r.id}
                         onClick={() => navigate('/my-reports')}
-                        className="group flex w-full flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-md border border-slate-200/90 bg-slate-50/60 hover:bg-green-50/40 hover:border-green-200 p-3.5 text-left transition-all cursor-pointer"
+                        className="group flex min-h-11 w-full min-w-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-300 bg-white hover:bg-green-50 hover:border-green-700 p-3.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
                       >
                         <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
-                          <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border font-mono font-bold text-xs ${getSeverityBadge(sev)}`} title={sevText || 'Severity not recorded'}>
+                          <div className={`flex h-10 w-10 shrink-0 items-center justify-center border font-mono font-bold text-xs ${getSeverityBadge(sev)}`} title={sevText || 'Severity not recorded'}>
                             {sevText ? `${sev}/5` : 'N/A'}
                           </div>
                           <div className="min-w-0 flex-1">
@@ -469,14 +472,14 @@ function ProfilePage() {
                                 {category || 'Category not recorded'}
                               </span>
                               {isSyntheticReport(r) && (
-                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300">
+                                <span className="text-[11px] font-bold px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-300">
                                   {SYNTHETIC_LABEL}
                                 </span>
                               )}
                             </div>
                             <div className="flex items-center gap-3 mt-1 text-xs text-slate-600 flex-wrap">
-                              <span className="flex items-center gap-1 truncate" title={area}>
-                                <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+                              <span className="flex min-w-0 items-center gap-1 break-words" title={area}>
+                                <MapPin className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
                                 {area}
                               </span>
                               <span>{sevText || 'Severity not recorded'}</span>
@@ -495,7 +498,7 @@ function ProfilePage() {
 
                         <div className="flex items-center gap-2.5 justify-between sm:justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                           {renderStatusBadge(r.status)}
-                          <ExternalLink className="w-3.5 h-3.5 text-slate-500 group-hover:text-green-800 transition-colors" />
+                          <ExternalLink className="w-3.5 h-3.5 text-slate-600 group-hover:text-green-800 transition-colors" aria-hidden="true" />
                         </div>
                       </button>
                     );
