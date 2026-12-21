@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { KPICard, StatusBadge, PanelError } from '../../components/admin';
+import { StatusBadge, PanelError } from '../../components/admin';
 import { toast } from 'react-hot-toast';
 import {
   Users,
@@ -23,6 +23,12 @@ import {
 import { formatAdminDate, formatAdminDateTime } from '../../utils/formatDate.js';
 import { useAuth } from '../../context/AuthContext';
 import Modal, { ConfirmDialog } from '../../components/ui/Modal';
+
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
+
+const FIELD_CLASS =
+  'min-h-11 w-full border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-green-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-700';
 
 function UserManagement() {
   const { user: currentUser } = useAuth();
@@ -303,15 +309,15 @@ function UserManagement() {
   const getRoleBadge = (role) => {
     if (role === 'ADMIN') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200">
-          <Shield className="w-3 h-3 text-slate-600" />
+        <span className="inline-flex items-center gap-1 border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-bold text-green-900">
+          <Shield className="w-3 h-3 text-green-800" aria-hidden="true" />
           Admin
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">
-        <UserCheck className="w-3 h-3 text-slate-500" />
+      <span className="inline-flex items-center gap-1 border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
+        <UserCheck className="w-3 h-3 text-slate-600" aria-hidden="true" />
         User
       </span>
     );
@@ -325,13 +331,11 @@ function UserManagement() {
         {loading ? 'Loading users.' : loadError ? 'Users could not load.' : 'Users loaded.'}
       </p>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col gap-4 border-b-2 border-green-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Users className="w-6 h-6 text-green-700" />
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900">Users</h1>
-          </div>
-          <p className="text-sm text-slate-500">
+          <p className="text-xs font-bold uppercase tracking-widest text-green-800">Administration</p>
+          <h1 className="mt-1 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">Users</h1>
+          <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
             User accounts, access roles, and suspension controls
           </p>
         </div>
@@ -339,26 +343,40 @@ function UserManagement() {
         <button
           onClick={loadUsers}
           disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition-colors text-xs font-semibold disabled:opacity-50 self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          className={`inline-flex min-h-11 items-center gap-2 border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 self-start sm:self-auto ${FOCUS_RING}`}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-green-700' : ''}`} aria-hidden="true" />
           <span>Refresh Users</span>
         </button>
       </div>
 
       {/* Real Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <KPICard title="Total Users" value={showStat(stats.total)} icon={Users} color="blue" />
-        <KPICard title="Active Accounts" value={showStat(stats.active)} icon={UserCheck} color="green" />
-        <KPICard title="Administrators" value={showStat(stats.admins)} icon={Shield} color="blue" />
-        <KPICard title="Suspended" value={showStat(stats.suspended)} icon={UserX} color="red" />
+      <div
+        className="grid grid-cols-2 gap-px border border-slate-300 bg-slate-300 md:grid-cols-4"
+        role="group"
+        aria-label="User totals"
+      >
+        {[
+          { title: 'Total Users', value: showStat(stats.total), icon: Users, iconClass: 'text-slate-700' },
+          { title: 'Active Accounts', value: showStat(stats.active), icon: UserCheck, iconClass: 'text-green-800' },
+          { title: 'Administrators', value: showStat(stats.admins), icon: Shield, iconClass: 'text-green-800' },
+          { title: 'Suspended', value: showStat(stats.suspended), icon: UserX, iconClass: 'text-red-700' },
+        ].map(({ title, value, icon: Icon, iconClass }) => (
+          <div key={title} className="bg-white p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <Icon className={`h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
+              {title}
+            </p>
+            <p className="mt-1 font-serif text-3xl font-bold text-slate-900">{value}</p>
+          </div>
+        ))}
       </div>
 
       {/* Filters & Bulk Actions: controls fill the card width */}
-      <div className="flex flex-wrap items-end justify-between gap-4 p-4 bg-white rounded-md border border-slate-200">
+      <div className="flex flex-wrap items-end justify-between gap-4 border border-slate-300 bg-white p-4 sm:p-5">
         <div className="grid w-full flex-1 gap-3 sm:grid-cols-3 xl:grid-cols-[minmax(240px,1fr)_minmax(160px,auto)_minmax(160px,auto)]">
           <div className="flex flex-col gap-1">
-            <label htmlFor="user-search" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="user-search" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Search users
             </label>
             <div className="relative">
@@ -371,13 +389,13 @@ function UserManagement() {
                 onChange={(e) =>
                   setFilters((prev) => ({ ...prev, search: e.target.value }))
                 }
-                className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 pl-9 pr-4 py-2 text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700 transition-colors"
+                className={`${FIELD_CLASS} pl-9 pr-4 placeholder-slate-500`}
               />
             </div>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="user-role-filter" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="user-role-filter" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Role
             </label>
             <select
@@ -386,7 +404,7 @@ function UserManagement() {
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, role: e.target.value }))
               }
-              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`${FIELD_CLASS} font-medium text-slate-700`}
             >
               <option value="all">All Roles</option>
               <option value="USER">Citizens</option>
@@ -395,7 +413,7 @@ function UserManagement() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label htmlFor="user-status-filter" className="text-xs font-semibold text-slate-600">
+            <label htmlFor="user-status-filter" className="text-xs font-semibold uppercase tracking-wide text-slate-600">
               Status
             </label>
             <select
@@ -404,7 +422,7 @@ function UserManagement() {
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, status: e.target.value }))
               }
-              className="min-h-10 w-full rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:border-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`${FIELD_CLASS} font-medium text-slate-700`}
             >
               <option value="all">All Status</option>
               <option value="active">Active Only</option>
@@ -416,23 +434,23 @@ function UserManagement() {
         {/* Bulk Actions */}
         {selectedUsers.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-sm font-medium text-slate-600">
               {selectedUsers.length} selected
             </span>
             <button
               onClick={() => requestBulkAction(true)}
               disabled={actionInProgress}
-              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-50 text-green-700 border border-green-200 text-xs font-semibold hover:bg-green-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 items-center gap-1.5 border border-green-200 bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-800 transition-colors hover:bg-green-100 disabled:opacity-50 ${FOCUS_RING}`}
             >
-              <UserCheck className="w-3.5 h-3.5" />
+              <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Activate</span>
             </button>
             <button
               onClick={() => requestBulkAction(false)}
               disabled={actionInProgress}
-              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-semibold hover:bg-red-100 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 items-center gap-1.5 border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 ${FOCUS_RING}`}
             >
-              <UserX className="w-3.5 h-3.5" />
+              <UserX className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Suspend</span>
             </button>
           </div>
@@ -444,7 +462,7 @@ function UserManagement() {
       )}
 
       {/* Users Table */}
-      <div className="bg-white rounded-md border border-slate-200 overflow-hidden">
+      <div className="overflow-hidden border border-slate-300 bg-white">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left">
             <caption className="sr-only">
@@ -459,8 +477,9 @@ function UserManagement() {
               <col className="w-40" />
             </colgroup>
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-600 text-xs font-semibold">
-                <th scope="col" className="py-3 px-4">
+              <tr className="border-b-2 border-green-800 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <th scope="col" className="px-2 py-1">
+                  <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                   <input
                     type="checkbox"
                     checked={
@@ -469,8 +488,9 @@ function UserManagement() {
                     }
                     onChange={toggleAllSelection}
                     aria-label="Select all user accounts on this page for bulk action"
-                    className="h-5 w-5 rounded border-slate-400 text-green-700 focus-visible:ring-green-700 cursor-pointer"
+                    className="h-5 w-5 cursor-pointer border-slate-400 text-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
                   />
+                  </label>
                 </th>
                 <th scope="col" className="py-3 px-4">User</th>
                 <th scope="col" className="hidden py-3 px-4 md:table-cell">Role</th>
@@ -484,7 +504,7 @@ function UserManagement() {
                 [...Array(5)].map((_, i) => (
                   <tr key={i} className="animate-pulse">
                     <td colSpan={6} className="py-4 px-4">
-                      <div className="h-6 bg-slate-100 rounded"></div>
+                      <div className="h-6 bg-slate-100"></div>
                     </td>
                   </tr>
                 ))
@@ -497,7 +517,7 @@ function UserManagement() {
               ) : currentPageItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-500">
-                    <Users className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                    <Users className="w-10 h-10 mx-auto mb-2 text-slate-400" aria-hidden="true" />
                     <p className="font-semibold text-slate-600 text-sm">No users match your filters</p>
                     <p className="text-xs text-slate-500 mt-0.5">
                       Users loaded successfully. Try resetting your search or role filters.
@@ -509,23 +529,25 @@ function UserManagement() {
                   return (
                     <tr
                       key={u.id}
-                      className="hover:bg-slate-50/80 transition-colors group"
+                      className="group transition-colors hover:bg-green-50/60"
                     >
-                      <td className="py-3.5 px-4">
+                      <td className="px-2 py-1">
+                        <label className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                         <input
                           type="checkbox"
                           checked={selectedUsers.includes(u.id)}
                           onChange={() => toggleUserSelection(u.id)}
                           aria-label={`Select account for ${u.name} for bulk action`}
-                          className="h-5 w-5 rounded border-slate-400 text-green-700 focus-visible:ring-green-700 cursor-pointer"
+                          className="h-5 w-5 cursor-pointer border-slate-400 text-green-700 focus-visible:ring-2 focus-visible:ring-green-700"
                         />
+                        </label>
                       </td>
 
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
                           <div
                             aria-hidden="true"
-                            className="w-9 h-9 rounded-full bg-green-700 text-white font-bold flex items-center justify-center text-xs shrink-0"
+                            className="flex h-9 w-9 shrink-0 items-center justify-center border border-green-200 bg-green-50 text-xs font-bold text-green-900"
                           >
                             {(u.name || 'U')
                               .trim()
@@ -535,7 +557,7 @@ function UserManagement() {
                               .join('') || 'U'}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900 break-words" title={u.name}>
+                            <p className="text-sm font-bold text-slate-900 break-words" title={u.name}>
                               {u.name}
                             </p>
                             <p className="text-xs text-slate-600 break-all" title={u.email}>
@@ -558,12 +580,12 @@ function UserManagement() {
                         {formatAdminDate(u.joinDate)}
                       </td>
 
-                      <td className="sticky right-0 bg-white py-3.5 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-slate-50">
+                      <td className="sticky right-0 bg-white py-3.5 px-4 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.25)] group-hover:bg-green-50">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setShowDetailModal(u)}
-                            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                            className={`inline-flex min-h-11 items-center gap-1.5 border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors ${FOCUS_RING}`}
                             title="View Account Details"
                             aria-label={`View account details for ${u.name}`}
                           >
@@ -576,7 +598,7 @@ function UserManagement() {
                               type="button"
                               onClick={() => requestUserStatusToggle(u, false)}
                               disabled={actionInProgress}
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                              className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 ${FOCUS_RING}`}
                               title={`Suspend account for ${u.name}`}
                               aria-label={`Suspend account for ${u.name}`}
                             >
@@ -587,7 +609,7 @@ function UserManagement() {
                               type="button"
                               onClick={() => requestUserStatusToggle(u, true)}
                               disabled={actionInProgress}
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                              className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-green-200 bg-green-50 text-green-800 transition-colors hover:bg-green-100 disabled:opacity-50 ${FOCUS_RING}`}
                               title={`Activate account for ${u.name}`}
                               aria-label={`Activate account for ${u.name}`}
                             >
@@ -605,8 +627,8 @@ function UserManagement() {
         </div>
 
         {/* Pagination */}
-        <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 border-t border-slate-200 bg-slate-50/50">
-          <p className="text-xs text-slate-500 font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-300 bg-slate-50 p-3.5">
+          <p className="text-sm font-medium text-slate-600">
             Showing {filteredUsers.length === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1} to{' '}
             {Math.min(currentPage * itemsPerPage, filteredUsers.length)} of {filteredUsers.length} users
           </p>
@@ -617,7 +639,7 @@ function UserManagement() {
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
               aria-label="Previous page of users"
-              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
             >
               <ChevronLeft className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -629,7 +651,7 @@ function UserManagement() {
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
               aria-label="Next page of users"
-              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
             >
               <ChevronRight className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -653,7 +675,7 @@ function UserManagement() {
                 type="button"
                 data-autofocus
                 onClick={() => setShowDetailModal(null)}
-                className="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+                className={`inline-flex min-h-11 items-center justify-center border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 ${FOCUS_RING}`}
               >
                 Close
               </button>
@@ -661,13 +683,13 @@ function UserManagement() {
           }
         >
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-md bg-slate-50 border border-slate-100">
+            <div className="flex items-center justify-between border border-slate-300 bg-slate-50 p-3">
               <div>
-                <p className="text-xs text-slate-500 font-semibold">Role</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Role</p>
                 <div className="mt-1">{getRoleBadge(showDetailModal.role)}</div>
               </div>
               <div className="text-right">
-                <p className="text-xs text-slate-500 font-semibold">Status</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Status</p>
                 <div className="mt-1">
                   <StatusBadge
                     status={showDetailModal.status}
@@ -679,15 +701,15 @@ function UserManagement() {
 
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100">
-                <span className="text-slate-500 shrink-0">Account reference:</span>
+                <span className="shrink-0 text-slate-600">Account reference:</span>
                 <span className="min-w-0 font-mono text-slate-700 break-all text-right">{showDetailModal.id}</span>
               </div>
               <div className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-100">
-                <span className="shrink-0 text-slate-500">Registered:</span>
+                <span className="shrink-0 text-slate-600">Registered:</span>
                 <span className="min-w-0 break-words text-right text-slate-700">{formatAdminDateTime(showDetailModal.joinDate)}</span>
               </div>
               <div className="flex items-start justify-between gap-3 py-1.5">
-                <span className="shrink-0 text-slate-500">Account status:</span>
+                <span className="shrink-0 text-slate-600">Account status:</span>
                 <span
                   className={`min-w-0 break-words text-right font-semibold ${
                     showDetailModal.status === 'active'
@@ -702,7 +724,7 @@ function UserManagement() {
 
             {/* Governance Actions */}
             <div className="pt-3 border-t border-slate-100 space-y-2">
-              <p className="text-xs font-bold text-slate-700 mb-2">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-700">
                 Governance Controls
               </p>
 
@@ -710,18 +732,18 @@ function UserManagement() {
                 <button
                   onClick={() => requestUserRoleChange(showDetailModal, 'USER')}
                   disabled={actionInProgress}
-                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold hover:bg-amber-100 transition-colors disabled:opacity-50"
+                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 border border-amber-300 bg-amber-50 px-3 py-2.5 font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-50 ${FOCUS_RING}`}
                 >
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-800" aria-hidden="true" />
                   <span>Demote to Citizen User</span>
                 </button>
               ) : (
                 <button
                   onClick={() => requestUserRoleChange(showDetailModal, 'ADMIN')}
                   disabled={actionInProgress}
-                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 font-semibold hover:bg-slate-100 transition-colors disabled:opacity-50"
+                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 border border-slate-300 bg-white px-3 py-2.5 font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 ${FOCUS_RING}`}
                 >
-                  <Shield className="w-3.5 h-3.5 text-slate-600" />
+                  <Shield className="w-3.5 h-3.5 text-slate-600" aria-hidden="true" />
                   <span>Promote to Administrator</span>
                 </button>
               )}
@@ -730,18 +752,18 @@ function UserManagement() {
                 <button
                   onClick={() => requestUserStatusToggle(showDetailModal, false)}
                   disabled={actionInProgress}
-                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-lg bg-red-50 text-red-700 border border-red-200 font-semibold hover:bg-red-100 transition-colors disabled:opacity-50"
+                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 border border-red-200 bg-red-50 px-3 py-2.5 font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:opacity-50 ${FOCUS_RING}`}
                 >
-                  <Ban className="w-3.5 h-3.5" />
+                  <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Suspend Account</span>
                 </button>
               ) : (
                 <button
                   onClick={() => requestUserStatusToggle(showDetailModal, true)}
                   disabled={actionInProgress}
-                  className="w-full flex items-center justify-center gap-1.5 min-h-11 px-3 py-2.5 rounded-lg bg-green-700 text-white font-semibold hover:bg-green-800 transition-colors disabled:opacity-50"
+                  className={`flex min-h-11 w-full items-center justify-center gap-1.5 border border-green-800 bg-green-800 px-3 py-2.5 font-semibold text-white transition-colors hover:bg-green-900 disabled:opacity-50 ${FOCUS_RING}`}
                 >
-                  <CheckCircle className="w-3.5 h-3.5" />
+                  <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Re-activate Account</span>
                 </button>
               )}
