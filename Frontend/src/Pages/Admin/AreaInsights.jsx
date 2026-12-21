@@ -422,7 +422,7 @@ export default function AreaInsights() {
       setData(res);
       setDataStale(false);
     } catch (err) {
-      console.error('Failed to load area report:', err);
+      console.error('Failed to load area report:', err?.response?.status ?? 'network error');
       const msg =
         err?.response?.data?.message ||
         (err?.response?.status === 503

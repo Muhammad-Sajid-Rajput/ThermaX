@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { safeRedirectPath } from '../../utils/safeRedirect';
 import { forgotPassword, resetPassword } from '../../services/api';
 import {
   PASSWORD_POLICY_TEXT,
@@ -273,9 +274,11 @@ const AuthPage = () => {
     user,
   } = useAuth();
 
-  const from = typeof location.state?.from === 'string'
-    ? location.state.from
-    : location.state?.from?.pathname || '/dashboard';
+  const from = safeRedirectPath(
+    typeof location.state?.from === 'string'
+      ? location.state.from
+      : location.state?.from?.pathname
+  );
 
   // If already authenticated, redirect to destination or dashboard
   useEffect(() => {

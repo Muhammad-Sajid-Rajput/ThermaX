@@ -244,7 +244,7 @@ function AdminDashboard() {
         );
       }
     } catch (err) {
-      console.error('Failed to mark notification read:', err);
+      console.error('Failed to mark notification read:', err?.response?.status ?? 'network error');
     }
     const report = notif.reportId && typeof notif.reportId === 'object' ? notif.reportId : null;
     const reportRef = report?.reportRef || notif.reportId;

@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { safeRedirectPath } from '../../utils/safeRedirect';
 
 function ProtectedRoute({
   children,
@@ -23,7 +24,7 @@ function ProtectedRoute({
   if (!isAuthenticated) {
     return (
       <Navigate
-        to={redirectTo}
+        to={safeRedirectPath(redirectTo, '/login')}
         state={{
           from: location.pathname,
           message: 'Please sign in to continue to that page.',
@@ -42,7 +43,7 @@ function ProtectedRoute({
     effectiveRoles &&
     !effectiveRoles.map((r) => String(r).toUpperCase()).includes(currentRole)
   ) {
-    return <Navigate to={unauthorizedTo} replace />;
+    return <Navigate to={safeRedirectPath(unauthorizedTo, '/unauthorized')} replace />;
   }
   // All checks passed, render the protected content
   return children;

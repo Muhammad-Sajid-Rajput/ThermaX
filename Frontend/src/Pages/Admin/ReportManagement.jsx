@@ -115,7 +115,7 @@ function ReportManagement() {
       setHasLoaded(true);
       await refreshStats();
     } catch (err) {
-      console.error('Failed to load reports:', err);
+      console.error('Failed to load reports:', err?.response?.status ?? 'network error');
       toast.error('Reports could not load. The table shows a retry instead of an empty queue.');
       setLoadError(true);
       setHasLoaded(true);

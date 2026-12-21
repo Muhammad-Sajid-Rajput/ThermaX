@@ -526,7 +526,7 @@ export async function detectAreaName(latitude, longitude) {
         return resolved;
       }
     } catch (err) {
-      console.warn('Reverse geocoding error:', err);
+      console.warn('Reverse geocoding error:', err?.response?.status ?? 'network error');
     }
 
     // No fabricated fallback: if reverse-geocoding fails we return null and the
@@ -592,7 +592,7 @@ export async function searchNominatimLocations(query, { signal } = {}) {
     });
   } catch (err) {
     if (err?.name === 'AbortError') return [];
-    console.warn('Nominatim forward search error:', err);
+    console.warn('Nominatim forward search error:', err?.response?.status ?? 'network error');
     return [];
   }
 }

@@ -75,7 +75,7 @@ function UserManagement() {
       // `users`, calling applyFilters here directly would capture a stale
       // closure over `filters` (exhaustive-deps).
     } catch (err) {
-      console.error('Failed to load users:', err);
+      console.error('Failed to load users:', err?.response?.status ?? 'network error');
       toast.error('Users could not load. The table shows a retry instead of an empty directory.');
       setLoadError(true);
       setHasLoaded(true);

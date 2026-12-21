@@ -16,7 +16,7 @@ class ErrorBoundary extends React.Component {
     return { hasError: true };
   }
 
-  componentDidCatch(error, errorInfo) {
+  componentDidCatch(error) {
     // Stale chunk after a deploy: reload once for the new hashes and
     // show a calm updating note instead of the error card. The guard
     // inside recoverFromChunkError stops a reload loop; if it declines,
@@ -25,7 +25,7 @@ class ErrorBoundary extends React.Component {
       this.setState({ recovering: true });
       return;
     }
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    console.error('ErrorBoundary caught an error:', error?.name || 'Error');
   }
 
   handleReload = () => {
