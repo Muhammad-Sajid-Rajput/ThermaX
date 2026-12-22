@@ -19,7 +19,7 @@ const SectionHeading = ({
   const body = description ?? subtitle;
   return (
     <div className={className} {...props}>
-      {eyebrow && <p className="text-xs font-semibold text-green-700">{eyebrow}</p>}
+      {eyebrow && <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">{eyebrow}</p>}
       <h2 className={titleClasses}>{title}</h2>
       {body && <p className="text-gray-600 mt-1 text-sm">{body}</p>}
     </div>

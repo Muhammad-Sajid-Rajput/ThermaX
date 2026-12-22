@@ -28,10 +28,10 @@ export const formatHeatmapPoints = (points) => {
  * Standard configuration for leaflet.heat
  */
 export const HEATMAP_CONFIG = {
-  radius: 16,
-  blur: 12,
-  maxZoom: 10,
-  minOpacity: 0.25,
+  radius: 28,
+  blur: 24,
+  maxZoom: 7,
+  minOpacity: 0.22,
   gradient: {
     0.2: '#2a9d8f', // Soft Low
     0.4: '#eab308', // Soft Moderate
@@ -58,15 +58,3 @@ if (
   HTMLCanvasElement.prototype._thermaxPatched = true;
 }
 
-
-/**
- * Radius in screen pixels must shrink at country zoom. A fixed
- * 28px radius with 24px blur covered neighbouring countries and
- * the sea at Pakistan zoom; scale it with zoom instead.
- */
-export const heatOptionsForZoom = (zoom) => {
-  const z = Number.isFinite(zoom) ? zoom : 6;
-  if (z <= 6) return { ...HEATMAP_CONFIG, radius: 12, blur: 8 };
-  if (z <= 9) return { ...HEATMAP_CONFIG, radius: 18, blur: 12 };
-  return { ...HEATMAP_CONFIG, radius: 26, blur: 18 };
-};

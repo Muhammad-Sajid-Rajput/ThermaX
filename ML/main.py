@@ -16,11 +16,8 @@ from contextlib import asynccontextmanager
 from typing import List, Optional
 
 from config import (
-    CITY_NAMES,
     ENV_NAME,
-    ML_ALLOW_OPEN,
     ML_MAX_BODY_BYTES,
-    ML_MIN_KEY_LENGTH,
     ML_RATE_LIMIT_PER_MINUTE,
     ML_SERVICE_KEY,
     PIPELINE_INTERVAL_MINUTES,
@@ -29,19 +26,17 @@ from config import (
 from services.gee_service import gee_service
 from services.clustering_service import run_dbscan_clustering
 from services.fusion_service import calculate_fusion_score
-from worker import QueueFull, dispatch_enrichment, dispatch_clustering, dispatch_pipeline_tick
+from worker import dispatch_enrichment, dispatch_clustering, dispatch_pipeline_tick
 
 try:
     fastapi_mod = importlib.import_module("fastapi")
     pydantic_mod = importlib.import_module("pydantic")
     FastAPI = fastapi_mod.FastAPI
     BackgroundTasks = fastapi_mod.BackgroundTasks
-    Depends = fastapi_mod.Depends
     Request = fastapi_mod.Request
     HTTPException = fastapi_mod.exceptions.HTTPException
     JSONResponse = fastapi_mod.responses.JSONResponse
     BaseModel = pydantic_mod.BaseModel
-    Field = pydantic_mod.Field
 except Exception:
     FastAPI = None
 
@@ -74,23 +69,15 @@ if FastAPI:
         # Fail fast before doing any work: production must never boot with
         # open ML endpoints. Controlled test/development behavior (open
         # endpoints) is preserved.
-        if ML_SERVICE_KEY and len(ML_SERVICE_KEY) < ML_MIN_KEY_LENGTH:
-            raise RuntimeError(
-                f"FATAL: ML_SERVICE_KEY is shorter than {ML_MIN_KEY_LENGTH} "
-                "characters — refusing to boot with a weak service key."
-            )
         if ML_SERVICE_KEY:
             print("[ML] Service-key auth enabled on /enrich, /cluster, /fuse.")
-        elif ML_ALLOW_OPEN:
-            print("[ML] WARNING: ML_ALLOW_OPEN=true and no ML_SERVICE_KEY — endpoints are open.")
-        else:
-            # Fail closed in every environment: open endpoints require the
-            # explicit ML_ALLOW_OPEN=true opt-in (local development only).
+        elif ENV_NAME == "production":
             raise RuntimeError(
-                "FATAL: ML_SERVICE_KEY is not set — refusing to boot with "
-                "open ML endpoints. Set ML_SERVICE_KEY, or ML_ALLOW_OPEN=true "
-                "for local development only."
+                "FATAL: ML_SERVICE_KEY is not set in production — "
+                "refusing to boot with open ML endpoints."
             )
+        else:
+            print("[ML] WARNING: ML_SERVICE_KEY is not set — endpoints are open.")
         # The real scheduler: a boring, working APScheduler tick.
         # First tick 60s after boot (lets the service settle), then every
         # PIPELINE_INTERVAL_MINUTES. Imported lazily like everything else.
@@ -118,14 +105,10 @@ if FastAPI:
         if scheduler is not None:
             scheduler.shutdown(wait=False)
 
-    _is_production = ENV_NAME == "production"
     app = FastAPI(
         title="ThermaX ML Microservice API",
         version="1.0.0",
         lifespan=lifespan,
-        docs_url=None if _is_production else "/docs",
-        redoc_url=None if _is_production else "/redoc",
-        openapi_url=None if _is_production else "/openapi.json",
     )
 
     # ── body-size guard: 413 before the app ever parses a huge payload ──
@@ -135,22 +118,13 @@ if FastAPI:
             declared = request.headers.get("content-length")
             if declared is not None:
                 try:
-                    declared_length = int(declared)
+                    if int(declared) > ML_MAX_BODY_BYTES:
+                        return JSONResponse(
+                            status_code=413,
+                            content={"error": "Payload too large"},
+                        )
                 except ValueError:
-                    return JSONResponse(
-                        status_code=400,
-                        content={"error": "Invalid Content-Length"},
-                    )
-                if declared_length < 0:
-                    return JSONResponse(
-                        status_code=400,
-                        content={"error": "Invalid Content-Length"},
-                    )
-                if declared_length > ML_MAX_BODY_BYTES:
-                    return JSONResponse(
-                        status_code=413,
-                        content={"error": "Payload too large"},
-                    )
+                    pass
             else:
                 # Chunked / unknown length: count while reading.
                 total = 0
@@ -189,9 +163,8 @@ if FastAPI:
     def _require_service_key(request: Request):
         """Shared-secret auth for backend→ML calls.
 
-        Boot refuses to start without a key unless ML_ALLOW_OPEN=true was
-        set explicitly, so a missing key here means that opt-in. /health
-        is public.
+        Enforced only when ML_SERVICE_KEY is configured; local dev without
+        the key stays open (startup logs a warning). /health is public.
         """
         if not ML_SERVICE_KEY:
             return
@@ -200,58 +173,48 @@ if FastAPI:
             raise HTTPException(status_code=401, detail="Invalid service key")
 
     class ReportPoint(BaseModel):
-        id: str = Field(min_length=1, max_length=64)
-        lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
-        lng: float = Field(ge=-180, le=180, allow_inf_nan=False)
-        temp: Optional[float] = Field(default=None, ge=-50, le=70, allow_inf_nan=False)
+        id: str
+        lat: float
+        lng: float
+        temp: Optional[float] = None
 
     class ClusterRequest(BaseModel):
-        reports: List[ReportPoint] = Field(max_length=2000)
+        reports: List[ReportPoint]
 
     class FusionRequest(BaseModel):
-        severityLevel: float = Field(allow_inf_nan=False)
-        heatIndexC: Optional[float] = Field(default=None, allow_inf_nan=False)
-        satelliteLSTC: Optional[float] = Field(default=None, allow_inf_nan=False)
+        severityLevel: float
+        heatIndexC: Optional[float] = None
+        satelliteLSTC: Optional[float] = None
 
     @app.get("/health")
     def health_check():
         return {"status": "OK", "service": "ThermaX ML Microservice", "version": "1.0.0", "geeAvailable": gee_service.gee_available}
 
-    @app.post("/enrich/report/{report_id}", dependencies=[Depends(_require_service_key)])
-    def enrich_report(report_id: str):
-        if not report_id or len(report_id) > 64:
-            raise HTTPException(status_code=400, detail="Invalid report id")
-        try:
-            dispatch_enrichment(report_id)
-        except QueueFull:
-            raise HTTPException(status_code=503, detail="ML queue is full; try again later")
+    @app.post("/enrich/report/{report_id}")
+    def enrich_report(report_id: str, background_tasks: BackgroundTasks, request: Request):
+        _require_service_key(request)
+        background_tasks.add_task(dispatch_enrichment, report_id)
         return {"message": f"Enrichment pipeline task queued for report {report_id}", "reportId": report_id, "status": "QUEUED"}
 
-    @app.post("/cluster", dependencies=[Depends(_require_service_key)])
-    def execute_clustering(req: ClusterRequest):
+    @app.post("/cluster")
+    def execute_clustering(req: ClusterRequest, request: Request):
+        _require_service_key(request)
         points = [p.model_dump() if hasattr(p, "model_dump") else p.dict() for p in req.reports]
         clusters = run_dbscan_clustering(points)  # computed once, reused
         return {"totalPoints": len(points), "clusterCount": len(clusters), "clusters": clusters}
 
-    @app.post("/cluster/run", dependencies=[Depends(_require_service_key)])
-    def run_scheduled_clustering(city: Optional[str] = None):
-        try:
-            if city:
-                canonical = next(
-                    (name for name in CITY_NAMES if name.lower() == city.strip().lower()),
-                    None,
-                )
-                if canonical is None:
-                    raise HTTPException(status_code=400, detail="Unknown city")
-                dispatch_clustering(canonical)
-                return {"message": f"Clustering task queued for {canonical}", "status": "QUEUED"}
-            dispatch_pipeline_tick()
-        except QueueFull:
-            raise HTTPException(status_code=503, detail="ML queue is full; try again later")
+    @app.post("/cluster/run")
+    def run_scheduled_clustering(request: Request, background_tasks: BackgroundTasks, city: Optional[str] = None):
+        _require_service_key(request)
+        if city:
+            background_tasks.add_task(dispatch_clustering, city)
+            return {"message": f"Clustering task queued for {city}", "status": "QUEUED"}
+        dispatch_pipeline_tick()
         return {"message": "Full pipeline tick queued (all cities)", "status": "QUEUED"}
 
-    @app.post("/fuse", dependencies=[Depends(_require_service_key)])
-    def execute_fusion(req: FusionRequest):
+    @app.post("/fuse")
+    def execute_fusion(req: FusionRequest, request: Request):
+        _require_service_key(request)
         try:
             return calculate_fusion_score(req.severityLevel, req.heatIndexC, req.satelliteLSTC)
         except ValueError as exc:

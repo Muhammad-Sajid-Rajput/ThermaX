@@ -1,8 +1,7 @@
+import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle, AlertTriangle, Copy, Map, Home } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { statusLabel } from '../../utils/reportLabels.js';
-import { formatTimestamp } from '../../services/api.js';
 const SubmissionStatusPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -12,31 +11,29 @@ const SubmissionStatusPage = () => {
 
   if (!state) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[70vh] py-8">
-        <div className="w-full max-w-md border border-slate-300 border-t-4 border-t-green-800 bg-white p-6 text-center sm:p-8">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-slate-100 text-slate-700" aria-hidden="true">
+      <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+          <div className="w-16 h-16 bg-slate-100 text-slate-500 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-8 h-8" />
           </div>
-          <h1 className="mb-2 font-serif text-3xl font-bold text-slate-900">
+          <h2 className="text-2xl font-bold text-slate-900 mb-2">
             No submission data
-          </h1>
-          <p className="mb-8 text-sm leading-relaxed text-slate-600 sm:text-base">
+          </h2>
+          <p className="text-slate-600 mb-8">
             This page is shown right after a report is submitted. If you came
             here directly, there is nothing to display. Submit a report or
             check your reports to see their status.
           </p>
           <div className="space-y-3">
             <button
-              type="button"
               onClick={() => navigate('/report')}
-              className="min-h-11 w-full bg-green-800 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+              className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-medium rounded-xl transition-colors"
             >
               Submit a Report
             </button>
             <button
-              type="button"
               onClick={() => navigate('/my-reports')}
-              className="min-h-11 w-full border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+              className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition-colors border border-slate-200"
             >
               <Home className="w-4 h-4 inline mr-2" /> My Reports
             </button>
@@ -45,91 +42,73 @@ const SubmissionStatusPage = () => {
       </div>
     );
   }
-  const submittedAt = state.timestamp ? new Date(state.timestamp) : null;
-  const hasValidTimestamp =
-    submittedAt && !Number.isNaN(submittedAt.getTime());
-  const copyId = async () => {
-    if (!state.id) return;
-    try {
-      await navigator.clipboard.writeText(String(state.id));
-      toast.success('Copied submission ID to clipboard');
-    } catch {
-      toast.error('Could not copy the submission ID. Please copy it manually.');
-    }
-  };
   return (
-    <div className="flex flex-col items-center justify-center min-h-[70vh] py-8">
-      <div className="w-full max-w-md border border-slate-300 border-t-4 border-t-green-800 bg-white p-6 text-center sm:p-8">
+    <div className="flex flex-col items-center justify-center min-h-[70vh] py-8 px-4">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
         {state.status === 'valid' ? (
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-green-100 text-green-800" aria-hidden="true">
+          <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-8 h-8" />
           </div>
         ) : (
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center bg-amber-100 text-amber-800" aria-hidden="true">
+          <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertTriangle className="w-8 h-8" />
           </div>
         )}
-        <h1 className="mb-2 font-serif text-3xl font-bold text-slate-900">
+        <h2 className="text-2xl font-bold text-slate-900 mb-2">
           {state.status === 'valid'
             ? 'Report Submitted Successfully'
-            : state.status === 'flagged'
-              ? 'Report Flagged for Review'
-              : 'Report Submitted'}
-        </h1>
-        <p className="mb-8 text-sm leading-relaxed text-slate-600 sm:text-base">
+            : 'Report Under Review'}
+        </h2>
+        <p className="text-slate-600 mb-8">
           {state.status === 'valid'
             ? 'Your heat vulnerability report has been received and queued for quality checks.'
-            : state.status === 'flagged'
-              ? 'Your submission was flagged for manual review before it appears on public maps.'
-              : 'Your heat vulnerability report has been received.'}
+            : 'Your submission was flagged as a potential anomaly or duplicate and is awaiting manual review.'}
         </p>
-        <div className="mb-8 space-y-3 border border-slate-200 bg-slate-50 p-4 text-left">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-3 border-b border-slate-200">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Submission ID</span>
-            <span className="flex min-w-0 items-center gap-2 break-all font-mono text-sm font-semibold text-slate-900">
-              {state.id || 'Not recorded'}
-              {state.id && (
-                <button
-                  type="button"
-                  onClick={copyId}
-                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center text-slate-700 transition-colors hover:bg-green-100 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
-                  title="Copy submission ID"
-                  aria-label="Copy submission ID"
-                >
-                  <Copy className="w-4 h-4" />
-                </button>
-              )}
+        <div className="bg-slate-50 p-4 rounded-xl text-left mb-8 space-y-3">
+          <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+            <span className="text-sm text-slate-500">Submission ID</span>
+            <span className="font-mono text-sm font-semibold text-slate-900 flex items-center gap-2">
+              {state.id}
+              <button
+                type="button"
+                onClick={() => {
+                  if (state.id) {
+                    navigator.clipboard?.writeText(state.id);
+                    toast.success('Copied submission ID to clipboard');
+                  }
+                }}
+                className="p-1 hover:bg-slate-200 rounded text-slate-500 hover:text-slate-800 transition-colors"
+                title="Copy ID"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pb-3 border-b border-slate-200">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Status</span>
-            <span className="border border-slate-300 bg-white px-2.5 py-1 text-sm font-semibold text-slate-800">
-              {state.status === 'valid' ? 'Received' : statusLabel(state.status)}
+          <div className="flex justify-between items-center pb-3 border-b border-slate-200">
+            <span className="text-sm text-slate-500">Status</span>
+            <span className="text-sm font-semibold capitalize px-2 py-1 bg-white rounded-md border border-slate-200">
+              {state.status}
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">Timestamp</span>
-            <span className="text-sm font-semibold text-slate-900">
-              {hasValidTimestamp
-                ? formatTimestamp(state.timestamp)
-                : 'Not recorded'}
+          <div className="flex justify-between items-center">
+            <span className="text-sm text-slate-500">Timestamp</span>
+            <span className="text-sm font-medium text-slate-900">
+              {new Date(state.timestamp).toLocaleString()}
             </span>
           </div>
         </div>
         <div className="space-y-3">
           <button
-            type="button"
             onClick={() => navigate('/dashboard')}
-            className="flex min-h-11 w-full items-center justify-center gap-2 bg-green-800 px-4 py-3 font-semibold text-white transition-colors hover:bg-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+            className="w-full py-3 px-4 bg-green-600 hover:bg-green-700 text-white font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
           >
             <Map className="w-4 h-4" /> View Map Dashboard
           </button>
           <button
-            type="button"
-            onClick={() => navigate('/my-reports')}
-            className="flex min-h-11 w-full items-center justify-center gap-2 border border-slate-300 px-4 py-3 font-semibold text-slate-700 transition-colors hover:bg-green-50 hover:text-green-900 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+            onClick={() => navigate('/dashboard')}
+            className="w-full py-3 px-4 text-slate-600 font-medium hover:bg-slate-50 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-200"
           >
-            <Home className="w-4 h-4" /> View My Reports
+            <Home className="w-4 h-4" /> Back to Dashboard
           </button>
         </div>
       </div>

@@ -1,20 +1,12 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { toast } from 'react-hot-toast';
 import MapSection from '../../components/dashboard/MapSection';
 import { ErrorState, SkeletonBlocks } from '../../components/ui/DataState';
+import Panel from '../../components/ui/Panel';
+import SectionHeading from '../../components/ui/SectionHeading';
 import { fetchReportsCenter, formatTimestamp } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import {
-  SYNTHETIC_LABEL,
-  canonicalStatus,
-  humaniseCategory,
-  isSyntheticReport,
-  severityLabel,
-  statusLabel,
-} from '../../utils/reportLabels.js';
-import {
-  AlertCircle,
   Flame,
   MapPin,
   AlertTriangle,
@@ -25,54 +17,46 @@ import {
   ThermometerSun,
   FileText,
 } from 'lucide-react';
-// Status icons keyed by the shared lifecycle vocabulary
-// (utils/reportLabels.js); labels come from statusLabel there.
+// ── Priority helpers ──────────────────────────────────────────────────────────
+// Keyed by the backend hotspot DTO's `priority` vocabulary
+// (Critical | High | Moderate | Low | Unknown). 'Medium' is kept only as a
+// legacy alias: the current API never emits it.
+const PRIORITY_BADGE = {
+  Critical: 'critical',
+  High: 'high',
+  Moderate: 'moderate',
+  Medium: 'moderate',
+  Low: 'warning',
+  Unknown: 'gray',
+};
+const PRIORITY_BORDER = {
+  Critical: 'border-l-red-500 bg-red-50',
+  High: 'border-l-orange-500 bg-orange-50',
+  Moderate: 'border-l-amber-500 bg-amber-50',
+  Medium: 'border-l-amber-500 bg-amber-50',
+  Low: 'border-l-yellow-500 bg-yellow-50',
+  Unknown: 'border-l-slate-400 bg-slate-50',
+};
+// ── Status helpers (keyed by the Phase 3 lifecycle vocabulary; status is
+// stored lowercase on the backend, so normalize + legacy alias here) ─────────
+const LEGACY_STATUS_ALIASES = { validated: 'verified', anomaly: 'flagged' };
+const canonicalStatus = (s) => {
+  const key = String(s || '').toLowerCase();
+  return LEGACY_STATUS_ALIASES[key] || key;
+};
 const STATUS_ICON = { verified: CheckCircle, pending: Clock, flagged: AlertTriangle, rejected: XCircle };
 const STATUS_COLOR = {
-  verified: 'text-green-700',
-  pending: 'text-amber-700',
-  flagged: 'text-orange-700',
-  rejected: 'text-red-700',
+  verified: 'text-green-600',
+  pending: 'text-amber-500',
+  flagged: 'text-orange-600',
+  rejected: 'text-red-600',
 };
-// Severity pill tints. The words carry the meaning, colour only supports
-// them, so a level is never read from colour alone.
-const SEVERITY_PILL = {
-  5: 'bg-red-100 text-red-800 border-red-300',
-  4: 'bg-orange-100 text-orange-800 border-orange-300',
-  3: 'bg-amber-100 text-amber-800 border-amber-300',
-  2: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  1: 'bg-green-100 text-green-800 border-green-300',
-};
-const SEVERITY_DOT = {
-  5: 'bg-red-500',
-  4: 'bg-orange-400',
-  3: 'bg-yellow-400',
-  2: 'bg-green-500',
-  1: 'bg-green-500',
-};
-const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
-// One figure in the divided summary strip, matching the dashboard.
-const SummaryFigure = ({ label, value, icon: Icon, color = 'text-slate-700' }) => (
-  <div className="bg-white p-4 sm:p-5">
-    <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
-      <Icon className={`h-4 w-4 shrink-0 ${color}`} aria-hidden="true" />
-      {label}
-    </p>
-    <p className="mt-2 font-[Georgia,serif] text-2xl font-semibold tabular-nums text-slate-900 sm:text-3xl">
-      {value}
-    </p>
-  </div>
-);
-// Section heading in the civic style used on the dashboard: serif title,
-// plain description underneath, square panel below.
-const CivicHeading = ({ eyebrow, title, description }) => (
-  <div>
-    <p className="text-xs font-semibold uppercase tracking-wide text-green-700">{eyebrow}</p>
-    <h2 className="mt-1 font-[Georgia,serif] text-xl font-semibold text-slate-900 sm:text-2xl">
-      {title}
-    </h2>
-    {description ? <p className="mt-1 max-w-2xl text-sm leading-snug text-slate-600">{description}</p> : null}
+// ── Stat bubble ───────────────────────────────────────────────────────────────
+const StatBubble = ({ label, value, icon: Icon, color = 'text-slate-700' }) => (
+  <div className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 gap-1">
+    <Icon className={`w-5 h-5 ${color} mb-0.5`} />
+    <p className={`text-lg font-bold ${color}`}>{value}</p>
+    <p className="text-xs text-slate-500">{label}</p>
   </div>
 );
 // ── Main component ────────────────────────────────────────────────────────────
@@ -83,196 +67,98 @@ function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  const load = useCallback(() => {
-    setLoading(true);
-    setLoadError(false);
+  useEffect(() => {
     fetchReportsCenter()
       .then((result) => {
-        // Only a total failure is a page error; partial failures are
-        // shown per section so they are not mistaken for empty data.
-        if (result.errors?.reports && result.errors?.hotspots && result.errors?.heatmap) {
-          setLoadError(true);
-        } else {
-          setData(result);
-        }
+        setData(result);
+        setLoading(false);
       })
-      .catch(() => setLoadError(true))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        setLoadError(true);
+        setLoading(false);
+      });
   }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  // Section errors are top-right notifications with the same message and
-  // retry, not banner boxes that push the page down. The section text
-  // still says the data could not be loaded, so nothing reads as empty.
-  useEffect(() => {
-    if (!data?.errors) return;
-    const notify = (id, message) => {
-      toast.custom(
-        (t) => (
-          <div className="flex items-start gap-3 border border-l-4 border-red-300 bg-white px-4 py-3 shadow-md" role="alert">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
-            <div className="text-sm text-slate-800">
-              <p>{message}</p>
-              <button
-                type="button"
-                onClick={() => { toast.dismiss(t.id); load(); }}
-                className={`mt-2 min-h-11 border border-red-300 bg-white px-3 font-semibold text-red-800 ${FOCUS_RING}`}
-              >
-                Try again
-              </button>
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss notification"
-              onClick={() => toast.dismiss(t.id)}
-              className={`min-h-11 min-w-11 text-slate-600 ${FOCUS_RING}`}
-            >
-              ×
-            </button>
-          </div>
-        ),
-        { id, duration: 8000 }
-      );
-    };
-    if (data.errors.hotspots || data.errors.heatmap) {
-      notify(
-        'reports-map-data',
-        data.errors.hotspots && data.errors.heatmap
-          ? 'Hotspots and the heatmap layer could not be loaded. This does not mean there are none.'
-          : data.errors.hotspots
-            ? 'Hotspots could not be loaded. This does not mean there are none.'
-            : 'The heatmap layer could not be loaded.'
-      );
-    }
-    if (data.errors.reports) {
-      notify('reports-list-data', 'Community reports could not be loaded. This does not mean there are none.');
-    }
-  }, [data, load]);
-
-  const reports = data?.reports ?? [];
-  const hotspots = data?.hotspots ?? [];
-  const severityValues = reports
-    .map((r) => Number(r.severityLevel ?? r.severity))
-    .filter((v) => Number.isFinite(v) && v >= 1 && v <= 5);
-  const sortedReports = [...reports].sort((a, b) => {
-    const time = (r) => {
-      const t = new Date(r.createdAt || r.timestamp || '').getTime();
-      return Number.isNaN(t) ? -Infinity : t;
-    };
-    return time(b) - time(a);
-  });
-  const lastUpdatedDate = data?.lastUpdated ? new Date(data.lastUpdated) : null;
-  const hasLastUpdated =
-    lastUpdatedDate && !Number.isNaN(lastUpdatedDate.getTime());
   return (
     <div className="space-y-6">
-      {/* ── Page header ────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-green-900 pb-4">
+      {/* ── Page Header ────────────────────────────────────────────────── */}
+      <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
-            Heat reports
+          <p className="text-xs font-semibold uppercase tracking-widest text-green-600 mb-1">
+            Heat Intelligence
           </p>
-          <h1 className="mt-1 font-[Georgia,serif] text-3xl font-semibold text-slate-900 sm:text-4xl">
-            Heat Reports and Hotspots
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+            Active Hotspot Reports
           </h1>
-          <p className="mt-1 max-w-xl text-sm leading-snug text-slate-600 sm:text-base">
-            Heat reports and identified hotspots across Pakistan.
-          </p>
-          <p className="mt-2 inline-block border border-green-200 bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-900">
-            Scope: Pakistan, all areas. This page is not limited to your location.
+          <p className="text-slate-500 mt-1 max-w-xl leading-snug">
+            Heat vulnerability data across Pakistan, from citizen reports
+            and satellite data.
           </p>
         </div>
         {/* CTA (auth-aware) */}
         <button
-          type="button"
           onClick={() =>
             isAuthenticated
               ? navigate('/report')
               : navigate('/login', { state: { from: '/report' } })
           }
-          className={`flex min-h-11 items-center gap-2 bg-green-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-green-900 ${FOCUS_RING}`}
+          className="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-colors shadow-sm"
         >
-          <Flame className="h-4 w-4" aria-hidden="true" />
+          <Flame className="w-4 h-4" />
           {isAuthenticated ? 'Submit a Report' : 'Sign in to Report'}
         </button>
       </div>
       {/* ── Loading / Error ─────────────────────────────────────────────── */}
       {loading && !data ? <SkeletonBlocks count={3} /> : null}
       {loadError ? (
-        <ErrorState
-          message="Reports and hotspots could not be loaded. Please try again."
-          onRetry={load}
-        />
+        <ErrorState onRetry={() => window.location.reload()} />
       ) : null}
       {data ? (
         <div className="space-y-8">
-          {/* ── Summary figures ─────────────────────────────────────────── */}
-          <div>
-            <p className="mb-2 text-sm font-semibold text-slate-700">
-              Pakistan totals shown on this page
-            </p>
-            <div
-              className="grid grid-cols-2 border border-slate-300 bg-white divide-x divide-y lg:grid-cols-4 lg:divide-y-0"
-              role="group"
-              aria-label="Summary figures"
-            >
-              <SummaryFigure
-                label="Reports shown"
-                value={data.errors?.reports ? 'Not available' : reports.length}
-                icon={FileText}
-                color="text-slate-700"
-              />
-              <SummaryFigure
-                label="Hotspots shown"
-                value={data.errors?.hotspots ? 'Not available' : hotspots.length}
-                icon={Flame}
-                color="text-green-700"
-              />
-              <SummaryFigure
-                label="Critical hotspots shown"
-                value={
-                  data.errors?.hotspots
-                    ? 'Not available'
-                    : hotspots.filter(
-                        (h) => String(h.priority || h.riskTier || '').toLowerCase() === 'critical'
-                      ).length
-                }
-                icon={AlertTriangle}
-                color="text-red-700"
-              />
-              <SummaryFigure
-                label="Average severity shown"
-                value={
-                  data.errors?.reports || !severityValues.length
-                    ? 'Not recorded'
-                    : (
-                        severityValues.reduce((sum, v) => sum + v, 0) /
-                        severityValues.length
-                      ).toFixed(1)
-                }
-                icon={ThermometerSun}
-                color="text-amber-700"
-              />
-            </div>
+          {/* ── Summary Stats ───────────────────────────────────────────── */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <StatBubble
+              label="Total Reports"
+              value={data.reports?.length ?? 0}
+              icon={FileText}
+              color="text-slate-700"
+            />
+            <StatBubble
+              label="Active Hotspots"
+              value={data.hotspots?.length ?? 0}
+              icon={Flame}
+              color="text-green-600"
+            />
+            <StatBubble
+              label="Critical Zones"
+              value={
+                data.hotspots?.filter((h) => h.priority === 'Critical')
+                  .length ?? 0
+              }
+              icon={AlertTriangle}
+              color="text-red-500"
+            />
+            <StatBubble
+              label="Avg Severity"
+              value={
+                data.reports?.length
+                  ? (
+                      data.reports.reduce((s, r) => s + r.severity, 0) /
+                      data.reports.length
+                    ).toFixed(1)
+                  : 'N/A'
+              }
+              icon={ThermometerSun}
+              color="text-amber-500"
+            />
           </div>
           {/* ── Map ──────────────────────────────────────────────────────── */}
-          <section className="space-y-4" aria-label="Hotspot map">
-            <CivicHeading
-              eyebrow="Map"
+          <Panel className="space-y-4">
+            <SectionHeading
+              eyebrow="Live Map"
               title="Hotspot distribution"
-              description={
-                data.errors?.hotspots
-                  ? 'Hotspot data could not be loaded.'
-                  : `Showing ${hotspots.length} identified heat ${hotspots.length === 1 ? 'cluster' : 'clusters'} across Pakistan.` +
-                    (hasLastUpdated
-                      ? ` Last updated: ${formatTimestamp(data.lastUpdated)}.`
-                      : '')
-              }
+              description={`Showing ${data.hotspots?.length ?? 0} identified heat clusters across Pakistan. Updated ${formatTimestamp(data.lastUpdated ?? new Date().toISOString())}.`}
             />
-            <div className="flex h-[560px] flex-col overflow-hidden sm:h-[600px] lg:h-[640px] [&>div]:rounded-none [&>div]:border-slate-300">
+            <div className="h-[380px] sm:h-[460px] lg:h-[60vh] flex flex-col">
               <MapSection
                 heatmap={data.heatmap ?? []}
                 reports={data.reports ?? []}
@@ -283,102 +169,76 @@ function ReportsPage() {
                 title="Heat & Hotspots Map"
               />
             </div>
-          </section>
+          </Panel>
           {/* ── Recent community reports ─────────────────────────────────── */}
-          <section className="space-y-4" aria-label="Community reports">
-            <CivicHeading
+          <Panel className="space-y-4">
+            <SectionHeading
               eyebrow="Community Reports"
-              title="Community submissions"
-              description={
-                data.errors?.reports
-                  ? 'Community reports could not be loaded.'
-                  : reports.length > 8
-                    ? `Showing 8 of ${reports.length} reports shown, newest first.`
-                    : 'Heat reports submitted by ThermaX users, newest first.'
-              }
+              title="Recent submissions"
+              description="Heat vulnerability reports submitted by citizens and field volunteers."
             />
-            {data.errors?.reports ? (
-              <p className="border border-slate-300 bg-white px-4 py-3 text-sm text-slate-700">
-                Community reports could not be loaded. This does not mean there are none.
-              </p>
-            ) : reports.length === 0 ? (
-              <p className="border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-600">
-                No verified community reports to show yet.
-              </p>
-            ) : (
-              <div className="border border-slate-300 bg-white">
-                <div
-                  className="hidden grid-cols-[1fr_auto_auto] gap-4 border-b-2 border-green-900 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600 sm:grid"
-                  aria-hidden="true"
-                >
-                  <span>Area</span>
-                  <span>Severity</span>
-                  <span className="min-w-24 text-right">Status</span>
-                </div>
-                <ul className="divide-y divide-slate-200">
-                  {sortedReports.slice(0, 8).map((rpt, idx) => {
-                    const statusKey = canonicalStatus(rpt.status);
-                    const SIcon = STATUS_ICON[statusKey] ?? Clock;
-                    const level = Number(rpt.severityLevel ?? rpt.severity);
-                    const levelLabel = severityLabel(rpt.severityLevel ?? rpt.severity);
-                    const place =
-                      rpt.area && rpt.city && rpt.area !== rpt.city
-                        ? `${rpt.area}, ${rpt.city}`
-                        : rpt.area || rpt.city || 'Area not recorded';
-                    return (
-                      <li
-                        key={rpt.id || rpt._id || `rpt-${idx}`}
-                        className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[1fr_auto_auto]"
+            <div className="space-y-3">
+              {(data.reports ?? []).slice(0, 8).map((rpt, idx) => {
+                const statusKey = canonicalStatus(rpt.status);
+                const SIcon = STATUS_ICON[statusKey] ?? Clock;
+                return (
+                  <div
+                    key={rpt.id || rpt._id || `rpt-${idx}`}
+                    className="flex items-start gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50"
+                  >
+                    {/* Severity dot */}
+                    <div className="flex flex-col items-center pt-0.5 shrink-0">
+                      <span
+                        className={`w-3 h-3 rounded-full shrink-0 ${
+                          rpt.severity >= 5
+                            ? 'bg-red-500'
+                            : rpt.severity >= 4
+                              ? 'bg-orange-400'
+                              : rpt.severity >= 3
+                                ? 'bg-yellow-400'
+                                : 'bg-green-400'
+                        }`}
+                      />
+                    </div>
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                        <p className="font-semibold text-slate-900 text-sm">
+                          {rpt.area}
+                        </p>
+                        <span className="text-xs text-slate-400">{rpt.id}</span>
+                      </div>
+                      <p className="text-xs text-slate-500 flex flex-wrap items-center gap-1">
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        {rpt.category}
+                        &nbsp;·&nbsp;
+                        {rpt.source}
+                        &nbsp;·&nbsp;
+                        {formatTimestamp(rpt.createdAt || rpt.timestamp)}
+                      </p>
+                    </div>
+                    {/* Status + severity badge */}
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-700">
+                        S{rpt.severity}
+                      </span>
+                      <span
+                        className={`text-[11px] flex items-center gap-1 ${STATUS_COLOR[statusKey] ?? 'text-slate-500'}`}
                       >
-                        <div className="min-w-0">
-                          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
-                            <span
-                              className={`h-3 w-3 shrink-0 rounded-full ${levelLabel ? (SEVERITY_DOT[level] ?? 'bg-slate-400') : 'bg-slate-400'}`}
-                              aria-hidden="true"
-                            />
-                            <span className="min-w-0 break-words" title={place}>{place}</span>
-                            {isSyntheticReport(rpt) && (
-                              <span className="border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
-                                {SYNTHETIC_LABEL}
-                              </span>
-                            )}
-                          </p>
-                          <p className="mt-1 flex flex-wrap items-center gap-1 pl-5 text-[13px] tabular-nums text-slate-600">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            {[
-                              humaniseCategory(rpt.category),
-                              rpt.ambientTemp != null && Number.isFinite(Number(rpt.ambientTemp))
-                                ? `${rpt.ambientTemp}\u00b0C`
-                                : null,
-                              formatTimestamp(rpt.createdAt || rpt.timestamp),
-                            ]
-                              .filter(Boolean)
-                              .join(' \u00b7 ')}
-                          </p>
-                        </div>
-                        <span
-                          className={`inline-flex items-center border px-2.5 py-1 text-xs font-semibold ${levelLabel ? (SEVERITY_PILL[level] ?? 'border-slate-300 bg-slate-100 text-slate-800') : 'border-slate-300 bg-slate-100 text-slate-800'}`}
-                        >
-                          {levelLabel || 'Severity not recorded'}
-                        </span>
-                        <span
-                          className={`col-span-2 flex items-center gap-1 pl-5 text-xs font-semibold sm:col-span-1 sm:min-w-24 sm:justify-end sm:pl-0 sm:pt-1 ${STATUS_COLOR[statusKey] ?? 'text-slate-600'}`}
-                        >
-                          <SIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          {statusLabel(rpt.status)}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </section>
+                        <SIcon className="w-3 h-3" />
+                        {statusKey}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
           {/* ── User CTA banners ─────────────────────────────────────────── */}
           {!isAuthenticated && (
-            <div className="flex flex-col items-start justify-between gap-4 border border-l-4 border-slate-300 border-l-green-800 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+            <div className="rounded-2xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
-                <p className="mb-1 font-[Georgia,serif] text-lg font-semibold text-slate-900">
+                <p className="font-bold text-slate-900 mb-1">
                   Spotted a heat vulnerability?
                 </p>
                 <p className="text-sm text-slate-600">
@@ -388,17 +248,17 @@ function ReportsPage() {
               </div>
               <Link
                 to="/login"
-                className={`flex min-h-11 shrink-0 items-center gap-2 bg-green-800 px-5 text-sm font-semibold text-white transition-colors hover:bg-green-900 ${FOCUS_RING}`}
+                className="shrink-0 flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors"
               >
                 Get Started
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           )}
           {isAuthenticated && (
-            <div className="flex flex-col items-start justify-between gap-4 border border-l-4 border-slate-300 border-l-green-800 bg-white p-5 sm:flex-row sm:items-center sm:p-6">
+            <div className="rounded-2xl border border-green-200 bg-green-50 p-6 flex flex-col sm:flex-row items-center gap-4 justify-between">
               <div>
-                <p className="mb-1 font-[Georgia,serif] text-lg font-semibold text-slate-900">
+                <p className="font-bold text-slate-900 mb-1">
                   Track your submitted reports
                 </p>
                 <p className="text-sm text-slate-600">
@@ -408,10 +268,10 @@ function ReportsPage() {
               </div>
               <Link
                 to="/my-reports"
-                className={`flex min-h-11 shrink-0 items-center gap-2 bg-green-800 px-5 text-sm font-semibold text-white transition-colors hover:bg-green-900 ${FOCUS_RING}`}
+                className="shrink-0 flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors"
               >
                 My Reports
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           )}

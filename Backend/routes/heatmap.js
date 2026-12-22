@@ -18,9 +18,6 @@ router.get('/', optionalAuth, async (req, res) => {
     const query = {
       status: 'verified',
     };
-    if (req.query.city !== undefined && typeof req.query.city !== 'string') {
-      return res.status(400).json({ error: 'city must be a string' });
-    }
     if (typeof req.query.city === 'string' && req.query.city.trim()) {
       const cityParam = req.query.city.trim();
       query.city = { $regex: `^${escapeRegex(cityParam)}$`, $options: 'i' };
@@ -30,9 +27,9 @@ router.get('/', optionalAuth, async (req, res) => {
     // Rows without coordinates or severity are skipped.
     const heatmap = reports
       .map(r => {
-        // Coarse 0.01 degree grid for the public map, regardless of the
-        // finer stored snapped location.
-        const snapped = snapToGrid(r.latitude, r.longitude, 0.01);
+        const snapped = (r.snappedLocation?.lat != null && r.snappedLocation?.lng != null)
+          ? r.snappedLocation
+          : snapToGrid(r.latitude, r.longitude);
         if (!snapped || snapped.lat == null || snapped.lng == null || r.severityLevel == null) return null;
         return {
           lat: snapped.lat,

@@ -56,7 +56,7 @@ describe('HotspotDetailPanel', () => {
       <HotspotDetailPanel hotspot={{ ...hotspot, tvi: null, riskTier: 'unknown', directives: [], advisory: null }} />
     );
     const c = within(view.container);
-    expect(c.getByText(/No Thermal Vulnerability Index \(TVI\) score/)).toBeTruthy();
+    expect(c.getByText(/No TVI score/)).toBeTruthy();
     expect(c.getByText(/No directives/)).toBeTruthy();
   });
 
@@ -68,7 +68,7 @@ describe('HotspotDetailPanel', () => {
     expect(within(nullView.container).getByText('N/A')).toBeTruthy();
   });
 
-  it('discloses the 2-of-3 component score when population is unavailable', () => {
+  it('discloses 2-component TVI when population is unavailable', () => {
     const view = render(
       <HotspotDetailPanel
         hotspot={{
@@ -78,11 +78,11 @@ describe('HotspotDetailPanel', () => {
         }}
       />
     );
-    expect(within(view.container).getByText('Score uses 2 of 3 components because population data is unavailable for this city')).toBeTruthy();
+    expect(within(view.container).getByText('2-component TVI (population unavailable for this city)')).toBeTruthy();
     expect(within(view.container).getByText(/Score factors: Heat \(63%\), Reports \(38%\), adjusted for available data/)).toBeTruthy();
   });
 
-  it('does not invent score factor weights when tviWeightsUsed is absent', () => {
+  it('falls back to default static weight caption when tviWeightsUsed is absent', () => {
     const view = render(
       <HotspotDetailPanel
         hotspot={{
@@ -91,7 +91,7 @@ describe('HotspotDetailPanel', () => {
         }}
       />
     );
-    expect(within(view.container).getByText(/Score factor weights were not recorded/)).toBeTruthy();
+    expect(within(view.container).getByText(/Score factors: Heat \(50%\), Reports \(30%\), Population \(20%\)/)).toBeTruthy();
   });
 
   it('renders nothing without a hotspot', () => {

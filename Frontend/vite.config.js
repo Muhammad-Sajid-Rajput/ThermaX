@@ -11,9 +11,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ["react", "react-dom", "react-router-dom"],
-          // Only Leaflet itself: the heat/cluster plugins read a global L
-          // and must load after leafletSetup sets it, in the map chunk.
-          maps: ["leaflet"],
+          maps: ["leaflet", "leaflet.heat", "react-leaflet"],
           charts: ["recharts"],
           network: ["axios", "react-hot-toast"],
         },

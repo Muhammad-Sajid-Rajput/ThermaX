@@ -7,7 +7,6 @@ import { buildHotspotPopup, buildReportPopup } from '../../utils/popupBuilders';
 import { getHotspotColor, getHotspotRadius } from '../../utils/geo/hotspotUtils';
 import { HEATMAP_CONFIG } from '../../utils/geo/heatmapLayer';
 import { createUserLocationMarker } from '../../utils/geo/userLocationMarker';
-import { severityColor, severityTextColor } from '../../utils/reportLabels.js';
 
 const PAKISTAN_CENTER = [30.3753, 69.3451];
 
@@ -19,12 +18,6 @@ const MiniMap = ({
   heatmap = [],
   height = '200px',
   showUserLocation = true,
-  // Report pin: [lat, lng] of the report being written, or null.
-  pin = null,
-  pinSeverity = null,
-  // Called with { lat, lng } when the user clicks the map to place the pin.
-  onPinClick = null,
-  label = 'Map preview of the report location',
 }) => {
   const userLat = useUserLocationStore((s) => s.lat);
   const userLng = useUserLocationStore((s) => s.lng);
@@ -38,10 +31,7 @@ const MiniMap = ({
     hotspots: [],
     heat: null,
     userLocationMarker: null,
-    pinMarker: null,
   });
-  const onPinClickRef = useRef(onPinClick);
-  onPinClickRef.current = onPinClick;
 
   const clearLayers = useCallback((type) => {
     const map = mapRef.current;
@@ -68,7 +58,7 @@ const MiniMap = ({
         center,
         zoom,
         zoomControl: false,
-        attributionControl: true,
+        attributionControl: false,
         dragging: false,
         scrollWheelZoom: false,
         doubleClickZoom: false,
@@ -78,15 +68,7 @@ const MiniMap = ({
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(map);
-
-      map.on('click', (event) => {
-        if (onPinClickRef.current) {
-          onPinClickRef.current({ lat: event.latlng.lat, lng: event.latlng.lng });
-        }
-      });
 
       mapRef.current = map;
     }
@@ -146,6 +128,14 @@ const MiniMap = ({
 
     clearLayers('reports');
 
+    const SEVERITY_COLORS = {
+      5: '#dc2626',
+      4: '#f97316',
+      3: '#facc15',
+      2: '#2a9d8f',
+      1: '#94a3b8',
+    };
+
     const newLayers = (reports || [])
       .filter((report) => (report.status || '').toLowerCase() === 'verified')
       .map((report) => {
@@ -157,8 +147,7 @@ const MiniMap = ({
 
         // Coerce: a non-numeric severity must never reach the icon HTML.
         const severity = Number.isFinite(Number(report.severity)) ? Number(report.severity) : 1;
-        const color = severityColor(severity) ?? '#94a3b8';
-        const textColor = severityTextColor(severity);
+        const color = SEVERITY_COLORS[severity] ?? '#94a3b8';
         const size = 10 + severity * 3;
 
         const icon = L.divIcon({
@@ -168,7 +157,7 @@ const MiniMap = ({
             background:${color};border:2.5px solid white;
             box-shadow:0 2px 10px ${color}99;
             display:flex;align-items:center;justify-content:center;
-            color:${textColor};font-size:11px;font-weight:700;font-family:Inter,sans-serif">${severity}</div>`,
+            color:white;font-size:11px;font-weight:700;font-family:Inter,sans-serif">${severity}</div>`,
           className: '',
           iconSize: [size * 2, size * 2],
           iconAnchor: [size, size],
@@ -255,45 +244,9 @@ const MiniMap = ({
     }
   }, [showUserLocation, userLat, userLng, userCity, userAccuracy]);
 
-  // Report pin marker, at the coordinates entered in the form.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    if (layersRef.current.pinMarker) {
-      map.removeLayer(layersRef.current.pinMarker);
-      layersRef.current.pinMarker = null;
-    }
-
-    const [lat, lng] = pin ?? [];
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-    const color = severityColor(pinSeverity) ?? '#16a34a';
-    const textColor = severityTextColor(pinSeverity);
-    const icon = L.divIcon({
-      html: `
-        <div style="
-          width:30px;height:30px;border-radius:50% 50% 50% 0;
-          transform:rotate(-45deg);
-          background:${color};border:2.5px solid white;
-          box-shadow:0 2px 10px rgba(15,23,42,0.35);
-          display:flex;align-items:center;justify-content:center">
-          <span style="transform:rotate(45deg);color:${textColor};font-size:12px;font-weight:700;font-family:Inter,sans-serif">${severityColor(pinSeverity) ? Number(pinSeverity) : ''}</span>
-        </div>`,
-      className: '',
-      iconSize: [30, 30],
-      iconAnchor: [15, 28],
-    });
-    const marker = L.marker([lat, lng], { icon, keyboard: false });
-    marker.addTo(map);
-    layersRef.current.pinMarker = marker;
-  }, [pin, pinSeverity]);
-
   return (
     <div
       ref={containerRef}
-      role="img"
-      aria-label={label}
       style={{ height, width: '100%', borderRadius: '8px' }}
       className="border border-gray-200 z-0 relative"
     />

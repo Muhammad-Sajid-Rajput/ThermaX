@@ -83,7 +83,7 @@ router.put('/:id/role', authorizeAdmin, strictLimiter, async (req, res) => {
   try {
     const { role } = req.body;
 
-    if (typeof role !== 'string' || !Object.values(ROLES).includes(role.toLowerCase())) {
+    if (!role || !Object.values(ROLES).includes(role.toLowerCase())) {
       return res.status(400).json({
         error: 'Invalid role',
         message: `Role must be one of: ${Object.values(ROLES).join(', ')}`,

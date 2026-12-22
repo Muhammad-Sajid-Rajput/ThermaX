@@ -1,7 +1,10 @@
-import 'dotenv/config';
 import mongoose from 'mongoose';
+import dotenv from 'dotenv';
 import app from './app.js';
 import { assertRequiredEnv } from './config/env.js';
+
+// Load environment variables before booting services
+dotenv.config();
 
 // Fail fast: never boot without a JWT signing secret.
 assertRequiredEnv();
@@ -22,7 +25,7 @@ mongoose
     console.log('Connected to MongoDB');
     server = app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
-      console.log(`Environment: ${process.env.NODE_ENV || 'production (unset, fail-closed)'}`);
+      console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
     });
   })
   .catch((error) => {

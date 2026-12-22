@@ -15,7 +15,7 @@ vi.mock('axios', () => {
   return { default: { create: vi.fn(() => mockInstance) } };
 });
 
-import { normalizeModerationDecision, buildReportFormData, submitHeatReport, getSubmissionErrorMessage, formatTimestamp } from './api.js';
+import { normalizeModerationDecision, buildReportFormData, submitHeatReport, getSubmissionErrorMessage } from './api.js';
 
 const mockPost = () => globalThis.__submitMock.mockPost;
 
@@ -136,16 +136,5 @@ describe('getSubmissionErrorMessage', () => {
     expect(getSubmissionErrorMessage(new Error('weird'))).toMatch(
       /submission failed/i
     );
-  });
-});
-
-describe('formatTimestamp honest states', () => {
-  it('does not invent freshness for missing or invalid dates', () => {
-    expect(formatTimestamp(null)).toBe('Date not recorded');
-    expect(formatTimestamp(undefined)).toBe('Date not recorded');
-    expect(formatTimestamp('not-a-date')).toBe('Date not recorded');
-  });
-  it('formats a real timestamp', () => {
-    expect(formatTimestamp('2026-12-20T10:00:00Z')).toContain('2026');
   });
 });

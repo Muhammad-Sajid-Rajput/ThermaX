@@ -21,7 +21,6 @@ import json
 import logging
 import math
 import os
-import re
 
 import numpy as np
 
@@ -60,18 +59,8 @@ def _load_city_grid(city_name):
     cache_key = (POP_GRID_DIR, city_name)
     if cache_key in _cache:
         return _cache[cache_key]
-    # Allowlist only: an unknown city never becomes a filesystem path.
-    slug = CITY_SLUGS.get(city_name)
-    if not slug or not re.fullmatch(r"[a-z0-9-]+", slug):
-        grid = {"error": "city not in allowlist"}
-        _cache[cache_key] = grid
-        return grid
+    slug = CITY_SLUGS.get(city_name, city_name.lower())
     path = os.path.join(POP_GRID_DIR, f"{slug}.json")
-    # Containment: the resolved path must stay inside the grid directory.
-    if os.path.commonpath([os.path.realpath(path), os.path.realpath(POP_GRID_DIR)]) != os.path.realpath(POP_GRID_DIR):
-        grid = {"error": "grid path outside POP_GRID_DIR"}
-        _cache[cache_key] = grid
-        return grid
     try:
         with open(path, encoding="utf-8") as f:
             grid = json.load(f)

@@ -12,11 +12,11 @@ Unified light theme for both User and Admin
 ============================================ */
 :root {
   /* ── Primary Colors ─────────────────────── */
-  --color-primary: #15803d; /* green-700: white text on it passes AA */
-  --color-primary-light: #16a34a; /* green-600, decorative/large only */
-  --color-primary-dark: #166534; /* green-800, hover/active */
+  --color-primary: #16a34a;
+  --color-primary-light: #22c55e;
+  --color-primary-dark: #15803d;
   --color-secondary: #f1f5f9;
-  --color-accent: #15803d;
+  --color-accent: #16a34a;
   /* Heat Severity Scale */
   --heat-safe: #10b981;
   --heat-moderate: #facc15;
@@ -37,19 +37,19 @@ Unified light theme for both User and Admin
   --border-color-strong: #d1d5db;
   --text-primary: #1f2937;
   --text-secondary: #6b7280;
-  --text-muted: #64748b; /* slate-500 floor for informative text */
+  --text-muted: #9ca3af;
   --text-disabled: #d1d5db;
   --text-inverse: #ffffff;
   /* Admin Accent */
-  --admin-accent: #15803d;
-  --admin-accent-light: #16a34a;
+  --admin-accent: #16a34a;
+  --admin-accent-light: #22c55e;
   /* ── Shadows ───────────────────────────── */
   --shadow-soft:
     0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-button: 0 1px 2px 0 rgb(15 23 42 / 0.08);
+  --shadow-button: 0 2px 4px 0 rgb(22 163 74 / 0.2);
   --shadow-card:
     0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-  --shadow-sm:
+  --shadow-lg:
     0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05);
   /* ── Typography ────────────────────────── */
   --font-sans: 'Inter', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
@@ -95,7 +95,7 @@ Unified light theme for both User and Admin
     display: none;
   }
   ::selection {
-    background: #dcfce7;
+    background: #e0f2fe;
     color: var(--text-primary);
   }
   .material-symbols-outlined {
@@ -123,19 +123,6 @@ Unified light theme for both User and Admin
       box-shadow 160ms ease,
       transform 160ms ease;
   }
-  /* One shared keyboard focus ring. Utilities that set
-     focus-visible:outline-none plus their own ring still win by
-     specificity; everything else gets this instead of the browser
-     default or nothing. */
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible,
-  select:focus-visible,
-  textarea:focus-visible,
-  [tabindex]:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
   .active-tab {
     color: var(--color-primary);
     border-bottom: 2px solid var(--color-primary);
@@ -162,38 +149,11 @@ Unified light theme for both User and Admin
   .leaflet-container {
     height: 100%;
     width: 100%;
-    overflow: hidden;
     font-family: var(--font-sans);
-    /* OpenStreetMap land colour, so any momentary tile gap blends
-       with the map instead of showing a grey strip. */
-    background: #e9e5dc;
+    background: var(--bg-tertiary);
   }
   .leaflet-popup-content-wrapper {
     border-radius: 12px;
-  }
-  /* 40px zoom buttons, matching the map's own controls */
-  .leaflet-bar a {
-    width: 40px;
-    height: 40px;
-    line-height: 40px;
-    font-size: 20px;
-  }
-  /* Attribution stays fully visible and readable over the tiles */
-  .leaflet-control-attribution {
-    font-size: 11px;
-    line-height: 1.5;
-    padding: 1px 6px;
-    background: rgba(255, 255, 255, 0.88);
-    color: #475569;
-    white-space: nowrap;
-  }
-  .leaflet-control-attribution a {
-    color: #047857;
-  }
-  /* Same ring as a class, for shared primitives. */
-  .focus-ring:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
   }
   .theme-btn-primary {
     background-color: var(--color-primary);
@@ -204,7 +164,7 @@ Unified light theme for both User and Admin
     background-color: var(--color-primary-dark);
   }
   .theme-btn-primary:active {
-    background-color: var(--color-primary-dark);
+    background-color: var(--color-primary-light);
   }
   .theme-btn-secondary {
     border: 1px solid var(--border-color);
@@ -228,7 +188,7 @@ Unified light theme for both User and Admin
   }
   .theme-input:focus {
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgb(21 128 61 / 0.25);
+    box-shadow: 0 0 0 2px #f0fdf4;
     outline: none;
   }
   .theme-card-muted {
@@ -287,26 +247,6 @@ Unified light theme for both User and Admin
   border-top-color: #0f172a !important;
 }
 
-/* Reduced motion: no pulse, lift, smooth scroll, or looping animation
-   for people who ask their system for less motion. Loading spinners
-   become static; their text labels still say what is happening. */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  *:hover {
-    transform: none !important;
-  }
-}
-
 /* ============================================
    Area Insights & Print-to-PDF Rules
    ============================================ */
@@ -343,7 +283,7 @@ Unified light theme for both User and Admin
 
   /* Completely suppress non-print chrome, sidebars, headers, floating modals, and toasts */
   aside,
-  header:not(.print-report-header):not(.print-report-head),
+  header:not(.print-report-header),
   nav,
   .no-print,
   [data-hot-toast],
@@ -393,7 +333,7 @@ Unified light theme for both User and Admin
   }
 
   /* Executive Memo Card: strip dark gradients and force clean light executive theme in print */
-  .summary-card {
+  .executive-memo-card {
     background: #ffffff !important;
     background-image: none !important;
     color: #0f172a !important;
@@ -401,15 +341,15 @@ Unified light theme for both User and Admin
     box-shadow: none !important;
   }
 
-  .summary-card h3 {
+  .executive-memo-card h3 {
     color: #0f172a !important;
   }
 
-  .summary-card p {
+  .executive-memo-card p {
     color: #334155 !important;
   }
 
-  .summary-card strong {
+  .executive-memo-card strong {
     color: #0f172a !important;
   }
 
@@ -424,9 +364,8 @@ Unified light theme for both User and Admin
     gap: 10px !important;
   }
 
-  .dossier-grid > *,
-  .print-grid-2 > *,
-  .print-grid-5 > * {
+  .dossier-grid > div,
+  .print-grid-2 > div {
     display: flex !important;
     flex-direction: column !important;
     width: 100% !important;
@@ -485,224 +424,5 @@ Unified light theme for both User and Admin
   svg.recharts-surface text {
     fill: #475569 !important;
   }
-  /* Every admin page prints as a document, not a screenshot of the app:
-     actions, form controls, and map controls are screen-only. */
-  button,
-  input,
-  select,
-  textarea,
-  .leaflet-control-container {
-    display: none !important;
-  }
-
-  /* Release fixed-height scroll panels and horizontal overflow so
-     nothing is clipped to one screenful on paper. */
-  [class*='overflow-y-auto'],
-  [class*='overflow-x-auto'],
-  [class*='overflow-auto'] {
-    overflow: visible !important;
-    max-height: none !important;
-  }
-  [class*='max-h-'] {
-    max-height: none !important;
-  }
-  table {
-    min-width: 0 !important;
-    width: 100% !important;
-  }
-
-  /* Table headers repeat on every printed page; rows do not split. */
-  thead {
-    display: table-header-group !important;
-  }
-  tfoot {
-    display: table-footer-group !important;
-  }
-  tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
 }
 
-/* ============================================
-   Area report document (print only)
-   The download is a plain report, not the app page:
-   black on white, simple tables, no cards or chips.
-   ============================================ */
-.print-report-document {
-  display: none;
-}
-
-@page {
-  margin: 18mm 16mm 18mm 16mm;
-  @bottom-left {
-    content: 'ThermaX heat report';
-    font-size: 9pt;
-    color: #444;
-  }
-  @bottom-right {
-    content: 'Page ' counter(page) ' of ' counter(pages);
-    font-size: 9pt;
-    color: #444;
-  }
-}
-
-@media print {
-  /* Only the report document prints from Area Insights. */
-  .area-insights-page > *:not(.print-report-document) {
-    display: none !important;
-  }
-
-  .print-report-document {
-    display: block !important;
-    color: #000;
-    background: #fff;
-    font-size: 11pt;
-    line-height: 1.5;
-  }
-
-  .print-report-brand {
-    font-size: 11pt;
-    font-weight: 700;
-    color: #166534;
-    margin: 0 0 2pt 0;
-  }
-
-  .print-report-document h1 {
-    font-size: 18pt;
-    font-weight: 700;
-    line-height: 1.25;
-    margin: 0 0 8pt 0;
-    color: #000;
-  }
-
-  .print-report-document h2 {
-    font-size: 13pt;
-    font-weight: 700;
-    margin: 16pt 0 6pt 0;
-    color: #000;
-    break-after: avoid;
-  }
-
-  .print-report-document p {
-    margin: 0 0 6pt 0;
-  }
-
-  .print-report-document ul,
-  .print-report-document ol {
-    margin: 0 0 6pt 0;
-    padding-left: 18pt;
-  }
-
-  .print-report-document li {
-    margin-bottom: 3pt;
-    break-inside: avoid;
-  }
-
-  .print-report-head {
-    border-bottom: 1.5pt solid #000;
-    padding-bottom: 8pt;
-    margin-bottom: 4pt;
-  }
-
-  .print-report-meta {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 10pt;
-  }
-
-  .print-report-meta th {
-    text-align: left;
-    font-weight: 600;
-    width: 14%;
-    padding: 2pt 6pt 2pt 0;
-    vertical-align: top;
-  }
-
-  .print-report-meta td {
-    width: 36%;
-    padding: 2pt 12pt 2pt 0;
-    vertical-align: top;
-  }
-
-  .print-report-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 10pt;
-    margin-bottom: 6pt;
-  }
-
-  .print-report-table th,
-  .print-report-table td {
-    border: 0.5pt solid #999;
-    padding: 4pt 6pt;
-    text-align: left;
-    vertical-align: top;
-  }
-
-  .print-report-table thead th {
-    background: #eee !important;
-    font-weight: 700;
-  }
-
-  .print-report-table thead {
-    display: table-header-group;
-  }
-
-  .print-report-table tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
-  }
-
-  .print-report-note {
-    font-size: 9.5pt;
-    color: #333;
-  }
-
-  .print-report-notes {
-    font-size: 9.5pt;
-    color: #222;
-    border-top: 0.5pt solid #999;
-    margin-top: 14pt;
-  }
-
-  .print-report-notes h2 {
-    font-size: 11pt;
-  }
-
-  /* Charts: plain figures that stay in one piece on the page. */
-  .print-report-figure {
-    margin: 0 0 14pt 0;
-    break-inside: avoid;
-    page-break-inside: avoid;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-
-  .print-report-figure svg {
-    display: block;
-    width: 100%;
-    height: auto;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-
-  .print-report-figure figcaption {
-    font-size: 10pt;
-    color: #222;
-    margin-top: 4pt;
-  }
-
-  .print-report-reading {
-    font-size: 10.5pt;
-    color: #222;
-    margin: 4pt 0 10pt 0;
-  }
-
-  .print-report-axis-note {
-    font-size: 10pt;
-    color: #444;
-    text-align: center;
-    margin: 0;
-  }
-}

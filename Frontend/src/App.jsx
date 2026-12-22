@@ -1,64 +1,29 @@
-import { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import AdminLayout from './components/admin/AdminLayout';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import { getRouteTitle } from './utils/routeTitles';
 
-// Entry pages stay in the main bundle. Everything else, admin and the
-// map-heavy pages included, loads on demand so landing visitors do not
-// download admin, charts, and maps. ProtectedRoute renders its children
-// only after its checks pass, so a lazy page chunk is not fetched for
-// signed-out or non-admin visitors.
+// Pages
 import LandingPage from './Pages/Landing/LandingPage';
 import AuthPage from './Pages/Auth/AuthPage';
-
-const SaaS = lazy(() => import('./Pages/Dashboard/SaaS'));
-const HeatReportPage = lazy(() => import('./Pages/HeatReport/HeatReportPage'));
-const MyReportsPage = lazy(() => import('./Pages/Reports/MyReportsPage'));
-const ReportsPage = lazy(() => import('./Pages/Reports/ReportsPage'));
-const ProfilePage = lazy(() => import('./Pages/Profile/ProfilePage'));
-const PermissionDeniedPage = lazy(
-  () => import('./Pages/Permission/PermissionDeniedPage')
-);
-const PermissionPage = lazy(() => import('./Pages/Permission/PermissionPage'));
-const UnauthorizedPage = lazy(
-  () => import('./Pages/Permission/UnauthorizedPage')
-);
-const SubmissionStatusPage = lazy(
-  () => import('./Pages/HeatReport/SubmissionStatusPage')
-);
-const NotFoundPage = lazy(() => import('./Pages/NotFoundPage'));
+import SaaS from './Pages/Dashboard/SaaS';
+import HeatReportPage from './Pages/HeatReport/HeatReportPage';
+import MyReportsPage from './Pages/Reports/MyReportsPage';
+import ReportsPage from './Pages/Reports/ReportsPage';
+import ProfilePage from './Pages/Profile/ProfilePage';
+import PermissionDeniedPage from './Pages/Permission/PermissionDeniedPage';
+import PermissionPage from './Pages/Permission/PermissionPage';
+import UnauthorizedPage from './Pages/Permission/UnauthorizedPage';
+import SubmissionStatusPage from './Pages/HeatReport/SubmissionStatusPage';
 
 // Admin Pages
-const AdminDashboard = lazy(() => import('./Pages/Admin/AdminDashboard'));
-const UserManagement = lazy(() => import('./Pages/Admin/UserManagement'));
-const ReportManagement = lazy(() => import('./Pages/Admin/ReportManagement'));
-const HeatmapControl = lazy(() => import('./Pages/Admin/HeatmapControl'));
-const Analytics = lazy(() => import('./Pages/Admin/Analytics'));
-const AreaInsights = lazy(() => import('./Pages/Admin/AreaInsights'));
-
-// Honest loading state while a route chunk downloads.
-function RouteLoading() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex min-h-[50vh] flex-col items-center justify-center gap-3"
-    >
-      <div
-        aria-hidden="true"
-        className="h-10 w-10 animate-spin rounded-full border-b-2 border-green-700"
-      />
-      <p className="text-sm text-slate-600">Loading page...</p>
-    </div>
-  );
-}
-
-const lazyRoute = (element) => (
-  <Suspense fallback={<RouteLoading />}>{element}</Suspense>
-);
+import AdminDashboard from './Pages/Admin/AdminDashboard';
+import UserManagement from './Pages/Admin/UserManagement';
+import ReportManagement from './Pages/Admin/ReportManagement';
+import HeatmapControl from './Pages/Admin/HeatmapControl';
+import Analytics from './Pages/Admin/Analytics';
+import AreaInsights from './Pages/Admin/AreaInsights';
 
 // Admin Routes Wrapper - Uses AdminLayout
 function AdminRoutes() {
@@ -66,36 +31,28 @@ function AdminRoutes() {
     <ProtectedRoute adminOnly={true}>
       <AdminLayout>
         <Routes>
-          <Route index element={lazyRoute(<AdminDashboard />)} />
-          <Route path="users" element={lazyRoute(<UserManagement />)} />
-          <Route path="reports" element={lazyRoute(<ReportManagement />)} />
-          <Route path="heatmap" element={lazyRoute(<HeatmapControl />)} />
-          <Route path="analytics" element={lazyRoute(<Analytics />)} />
-          <Route path="insights" element={lazyRoute(<AreaInsights />)} />
-          <Route path="*" element={lazyRoute(<NotFoundPage />)} />
+          <Route index element={<AdminDashboard />} />
+          <Route path="users" element={<UserManagement />} />
+          <Route path="reports" element={<ReportManagement />} />
+          <Route path="heatmap" element={<HeatmapControl />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="insights" element={<AreaInsights />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </AdminLayout>
     </ProtectedRoute>
   );
 }
 
-// Per-route document title, and window scroll back to the top on route
-// change. Layouts with their own scroll container reset that separately.
-// AreaInsights swaps document.title only while printing and restores the
-// title it found, so the print file name behaviour is preserved.
-function RouteEffects() {
-  const location = useLocation();
-  useEffect(() => {
-    document.title = getRouteTitle(location.pathname);
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-  }, [location.pathname]);
-  return null;
+function CatchAllRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
+  if (isLoading) return null;
+  return <Navigate to={isAuthenticated ? '/dashboard' : '/'} replace />;
 }
 
 function App() {
   return (
     <AuthProvider>
-      <RouteEffects />
       <Routes>
         {/* Admin Routes - Use AdminLayout */}
         <Route path="/admin/*" element={<AdminRoutes />} />
@@ -115,7 +72,9 @@ function App() {
                 <Route
                   path="/dashboard"
                   element={
-                    <ProtectedRoute>{lazyRoute(<SaaS />)}</ProtectedRoute>
+                    <ProtectedRoute>
+                      <SaaS />
+                    </ProtectedRoute>
                   }
                 />
                 <Route
@@ -130,7 +89,7 @@ function App() {
                   path="/reports"
                   element={
                     <ProtectedRoute>
-                      {lazyRoute(<ReportsPage />)}
+                      <ReportsPage />
                     </ProtectedRoute>
                   }
                 />
@@ -138,7 +97,7 @@ function App() {
                   path="/report"
                   element={
                     <ProtectedRoute>
-                      {lazyRoute(<HeatReportPage />)}
+                      <HeatReportPage />
                     </ProtectedRoute>
                   }
                 />
@@ -146,7 +105,7 @@ function App() {
                   path="/my-reports"
                   element={
                     <ProtectedRoute>
-                      {lazyRoute(<MyReportsPage />)}
+                      <MyReportsPage />
                     </ProtectedRoute>
                   }
                 />
@@ -154,7 +113,7 @@ function App() {
                   path="/report/status"
                   element={
                     <ProtectedRoute>
-                      {lazyRoute(<SubmissionStatusPage />)}
+                      <SubmissionStatusPage />
                     </ProtectedRoute>
                   }
                 />
@@ -162,27 +121,24 @@ function App() {
                   path="/profile"
                   element={
                     <ProtectedRoute>
-                      {lazyRoute(<ProfilePage />)}
+                      <ProfilePage />
                     </ProtectedRoute>
                   }
                 />
 
                 {/* Unauthorized/Permission Pages */}
-                <Route
-                  path="/unauthorized"
-                  element={lazyRoute(<UnauthorizedPage />)}
-                />
-                <Route
-                  path="/permission"
-                  element={lazyRoute(<PermissionPage />)}
-                />
+                <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                <Route path="/permission" element={<PermissionPage />} />
                 <Route
                   path="/permission/denied"
-                  element={lazyRoute(<PermissionDeniedPage />)}
+                  element={<PermissionDeniedPage />}
                 />
 
-                {/* Unknown URLs get an honest 404, not a silent redirect */}
-                <Route path="*" element={lazyRoute(<NotFoundPage />)} />
+                {/* Catch all - authenticated to dashboard, unauthenticated to landing */}
+                <Route
+                  path="*"
+                  element={<CatchAllRoute />}
+                />
               </Routes>
             </AppLayout>
           }

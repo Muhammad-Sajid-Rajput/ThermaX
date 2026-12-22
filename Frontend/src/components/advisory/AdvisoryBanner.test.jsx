@@ -25,7 +25,6 @@ const criticalHotspot = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  sessionStorage.clear();
   useUserLocationStore.setState({ cityName: null, status: 'idle', requested: false });
 });
 
@@ -58,21 +57,6 @@ describe('AdvisoryBanner', () => {
     });
     fireEvent.click(within(view.container).getByLabelText('Dismiss advisory'));
     expect(view.container.innerHTML).toBe('');
-  });
-
-  it('stays dismissed for the session when remounted', async () => {
-    fetchHotspots.mockResolvedValue({ data: [criticalHotspot] });
-    const first = render(<AdvisoryBanner city="Karachi" />);
-    await waitFor(() => {
-      expect(within(first.container).getByText(/Extreme heat danger/)).toBeTruthy();
-    });
-    fireEvent.click(within(first.container).getByLabelText('Dismiss advisory'));
-    first.unmount();
-    const second = render(<AdvisoryBanner city="Karachi" />);
-    await waitFor(() => {
-      expect(fetchHotspots).toHaveBeenCalledTimes(2);
-    });
-    expect(second.container.innerHTML).toBe('');
   });
 
   it('renders nothing for low-tier hotspots', async () => {

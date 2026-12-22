@@ -5,38 +5,6 @@ const API_BASE_URL =
     ? import.meta.env.VITE_API_BASE_URL
     : '';
 
-
-// "Not now" on the location prompt is remembered for 30 days in this
-// browser, so the prompt asks once instead of reappearing on every page,
-// reload, and auth state change. After 30 days it may ask again.
-export const LOCATION_PROMPT_DISMISSED_KEY =
-  'thermax_location_prompt_dismissed_at';
-export const LOCATION_PROMPT_DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-export function isLocationPromptDismissed(now = Date.now()) {
-  try {
-    const raw = localStorage.getItem(LOCATION_PROMPT_DISMISSED_KEY);
-    const dismissedAt = Number(raw);
-    if (!raw || !Number.isFinite(dismissedAt)) return false;
-    return now - dismissedAt < LOCATION_PROMPT_DISMISS_TTL_MS;
-  } catch {
-    return false;
-  }
-}
-
-function persistLocationPromptDismissed(dismissed) {
-  try {
-    if (dismissed) {
-      localStorage.setItem(LOCATION_PROMPT_DISMISSED_KEY, String(Date.now()));
-    } else {
-      localStorage.removeItem(LOCATION_PROMPT_DISMISSED_KEY);
-    }
-  } catch {
-    // Storage can be unavailable (private mode, quota). The in-memory
-    // flag still covers this session.
-  }
-}
-
 const reverseCityCache = new Map();
 let inFlightLocationRequest = null;
 
@@ -78,20 +46,6 @@ async function reverseGeocodeCity(latitude, longitude) {
 }
 
 function getPositionWithFallback() {
-  // Watchdog: some browsers never call either geolocation callback
-  // (blocked permission prompt, automation), which left the card on
-  // "Detecting your location…" forever. Resolve as unavailable.
-  const watchdog = new Promise((_, reject) => {
-    setTimeout(() => {
-      const err = new Error('Location request timed out');
-      err.code = 3;
-      reject(err);
-    }, 12000);
-  });
-  return Promise.race([watchdog, getPositionAttempt()]);
-}
-
-function getPositionAttempt() {
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(
       resolve,
@@ -125,15 +79,10 @@ const useUserLocationStore = create((set, get) => ({
   status: 'idle',
   error: null,
   requested: false,
-  promptDismissed: isLocationPromptDismissed(),
+  promptDismissed: false,
 
-  setPromptDismissed: (dismissed) => {
-    persistLocationPromptDismissed(Boolean(dismissed));
-    set({ promptDismissed: Boolean(dismissed) });
-  },
-  // Called on every auth state change. It must respect a remembered
-  // dismissal, never reset it, or the prompt returns on the next page.
-  openPrompt: () => set({ promptDismissed: isLocationPromptDismissed() }),
+  setPromptDismissed: (dismissed) => set({ promptDismissed: Boolean(dismissed) }),
+  openPrompt: () => set({ promptDismissed: false }),
 
   requestLocation: async (options = {}) => {
     const { force = false, onlyIfGranted = false } = options;
@@ -184,21 +133,7 @@ const useUserLocationStore = create((set, get) => ({
         return null;
       }
       try {
-        // permissions.query can hang in some browsers; do not wait forever.
-        const perm = await Promise.race([
-          navigator.permissions.query({ name: 'geolocation' }),
-          new Promise((resolve) =>
-            setTimeout(() => resolve({ state: 'unavailable' }), 3000)
-          ),
-        ]);
-        if (perm.state === 'unavailable') {
-          set({
-            status: 'unavailable',
-            error: 'Location is unavailable in this browser',
-            requested: true,
-          });
-          return null;
-        }
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
         if (perm.state === 'denied') {
           set({
             status: 'denied',
@@ -223,14 +158,12 @@ const useUserLocationStore = create((set, get) => ({
         const position = await getPositionWithFallback();
         const { latitude, longitude, accuracy } = position.coords;
 
-        persistLocationPromptDismissed(false);
         set({
           lat: latitude,
           lng: longitude,
           accuracy,
           status: 'ready',
           error: null,
-          promptDismissed: false,
         });
 
         const cityName = await reverseGeocodeCity(latitude, longitude);
@@ -273,8 +206,7 @@ const useUserLocationStore = create((set, get) => ({
       status: 'idle',
       error: null,
       requested: false,
-      // Logout clears coordinates, not the remembered dismissal.
-      promptDismissed: isLocationPromptDismissed(),
+      promptDismissed: false,
     }),
 }));
 

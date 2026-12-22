@@ -33,19 +33,6 @@ const refreshTokenSchema = new Schema(
       type: Boolean,
       default: false,
     },
-    // Why the token died. Rotation gets a one-time 60s grace for concurrent
-    // refreshes; logout and reuse never do. Legacy rows have no reason and
-    // are treated as no-grace (fail closed).
-    revokedReason: {
-      type: String,
-      enum: ['rotation', 'logout', 'reuse', 'password_reset', null],
-      default: null,
-    },
-    revokedAt: { type: Date },
-    graceUsedAt: { type: Date },
-    // Rotation family: every token minted by rotating an earlier one shares
-    // the family, so reuse can revoke the whole chain.
-    familyId: { type: String, index: true },
   },
   {
     timestamps: true,

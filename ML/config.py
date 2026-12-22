@@ -39,10 +39,6 @@ PIPELINE_INTERVAL_MINUTES = int(os.getenv("PIPELINE_INTERVAL_MINUTES", 30))
 # Shared secret the backend sends as X-Service-Key on every ML call.
 # Empty in local dev (endpoints stay open); set it in staging/prod.
 ML_SERVICE_KEY = os.getenv("ML_SERVICE_KEY", "")
-# Fail closed: without a service key the service refuses to boot unless
-# open mode was explicitly opted into for local development.
-ML_ALLOW_OPEN = os.getenv("ML_ALLOW_OPEN", "").strip().lower() in ("1", "true", "yes")
-ML_MIN_KEY_LENGTH = 16
 # Deployment environment: "production" triggers fail-fast behavior (e.g.
 # refusing to boot without ML_SERVICE_KEY). Anything else is dev/test.
 ENV_NAME = os.getenv("ENV", os.getenv("NODE_ENV", "development")).lower()

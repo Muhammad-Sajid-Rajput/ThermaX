@@ -114,15 +114,15 @@ export const HOTSPOT_PRIORITY_COLORS = {
 };
 
 export function formatTimestamp(isoString) {
-  // A missing or invalid timestamp is shown as not recorded, never as
-  // invented freshness such as "Just now".
-  if (!isoString) return 'Date not recorded';
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) return 'Date not recorded';
-  return new Intl.DateTimeFormat('en-PK', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
+  if (!isoString) return 'Just now';
+  try {
+    return new Intl.DateTimeFormat('en-PK', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(isoString));
+  } catch {
+    return isoString;
+  }
 }
 
 // ─── AUTHENTICATION API ───────────────────────────────────────────────────────
@@ -326,27 +326,15 @@ export async function fetchAdminStats() {
 }
 
 export async function fetchReportsCenter(filters = {}) {
-  // Each section fails independently so the page can show a per-section
-  // error instead of rendering a failure as empty data. lastUpdated is
-  // passed through only when the API actually sent one.
-  const [reportsRes, hotspotsRes, heatmapRes] = await Promise.allSettled([
+  const [reportsRes, hotspotsRes, heatmapRes] = await Promise.all([
     fetchReports({ status: 'verified', limit: 1000, ...filters }),
     fetchHotspots(filters),
     fetchHeatmap(filters),
   ]);
-  const value = (result) =>
-    result.status === 'fulfilled' ? result.value : null;
   return {
-    reports: value(reportsRes)?.data ?? [],
-    hotspots: value(hotspotsRes)?.data ?? [],
-    heatmap: value(heatmapRes)?.data ?? [],
-    lastUpdated:
-      value(hotspotsRes)?.lastUpdated ?? value(heatmapRes)?.lastUpdated ?? null,
-    errors: {
-      reports: reportsRes.status !== 'fulfilled',
-      hotspots: hotspotsRes.status !== 'fulfilled',
-      heatmap: heatmapRes.status !== 'fulfilled',
-    },
+    reports: reportsRes.data,
+    hotspots: hotspotsRes.data,
+    heatmap: heatmapRes.data,
     source: 'api',
   };
 }
@@ -526,7 +514,7 @@ export async function detectAreaName(latitude, longitude) {
         return resolved;
       }
     } catch (err) {
-      console.warn('Reverse geocoding error:', err?.response?.status ?? 'network error');
+      console.warn('Reverse geocoding error:', err);
     }
 
     // No fabricated fallback: if reverse-geocoding fails we return null and the
@@ -592,7 +580,7 @@ export async function searchNominatimLocations(query, { signal } = {}) {
     });
   } catch (err) {
     if (err?.name === 'AbortError') return [];
-    console.warn('Nominatim forward search error:', err?.response?.status ?? 'network error');
+    console.warn('Nominatim forward search error:', err);
     return [];
   }
 }

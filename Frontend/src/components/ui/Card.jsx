@@ -3,15 +3,15 @@ import { cn } from '../../utils/cn';
 const cardVariants = {
   default: 'bg-white border border-slate-200',
   muted: 'bg-slate-50 border border-slate-200',
-  primary: 'bg-primary-50 border border-primary-200', // green tint
-  secondary: 'bg-secondary-50 border border-secondary-200', // slate tint
+  primary: 'bg-primary-50 border border-primary-200',
+  secondary: 'bg-secondary-50 border border-secondary-200',
 };
 const Card = React.forwardRef(
   ({ className, variant = 'default', children, ...props }, ref) => {
     return (
       <div
         ref={ref}
-        className={cn('rounded-md', cardVariants[variant], className)}
+        className={cn('rounded-xl shadow-sm', cardVariants[variant], className)}
         {...props}
       >
         {children}

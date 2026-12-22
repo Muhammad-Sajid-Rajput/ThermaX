@@ -1,6 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { safeRedirectPath } from '../../utils/safeRedirect';
 
 function ProtectedRoute({
   children,
@@ -15,22 +14,14 @@ function ProtectedRoute({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-700"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600"></div>
       </div>
     );
   }
-  // Not authenticated: redirect to login with the return URL and a plain
-  // notice, so the sign-in page can say why the user landed there.
+  // Not authenticated → redirect to login with return URL
   if (!isAuthenticated) {
     return (
-      <Navigate
-        to={safeRedirectPath(redirectTo, '/login')}
-        state={{
-          from: location.pathname,
-          message: 'Please sign in to continue to that page.',
-        }}
-        replace
-      />
+      <Navigate to={redirectTo} state={{ from: location.pathname }} replace />
     );
   }
   // Determine the effective allowed-role list:
@@ -43,7 +34,7 @@ function ProtectedRoute({
     effectiveRoles &&
     !effectiveRoles.map((r) => String(r).toUpperCase()).includes(currentRole)
   ) {
-    return <Navigate to={safeRedirectPath(unauthorizedTo, '/unauthorized')} replace />;
+    return <Navigate to={unauthorizedTo} replace />;
   }
   // All checks passed, render the protected content
   return children;

@@ -17,13 +17,13 @@ const TIER_STYLES = {
   critical: {
     container: 'border-red-300 bg-red-50',
     icon: 'text-red-600',
-    badge: 'bg-red-700 text-white',
+    badge: 'bg-red-600 text-white',
     label: 'Critical heat risk',
   },
   high: {
     container: 'border-orange-300 bg-orange-50',
     icon: 'text-orange-600',
-    badge: 'bg-orange-700 text-white',
+    badge: 'bg-orange-500 text-white',
     label: 'High heat risk',
   },
 };
@@ -33,13 +33,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
   const [tier, setTier] = useState(null);
   const [areaLabel, setAreaLabel] = useState('');
   const [lang, setLang] = useState('en');
-  const [dismissedKey, setDismissedKey] = useState(() => {
-    try {
-      return sessionStorage.getItem('thermax-advisory-dismissed');
-    } catch {
-      return null;
-    }
-  });
+  const [dismissed, setDismissed] = useState(false);
   const [city, setCity] = useState(cityProp || null);
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
   const storedCityName = useUserLocationStore((s) => s.cityName);
@@ -85,10 +79,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
     };
   }, [city]);
 
-  // Dismissal lasts for this browser session and only for this advisory
-  // (same city, area and tier). A different or escalated advisory shows again.
-  const advisoryKey = advisory && tier ? `${city || ''}|${areaLabel}|${tier}` : null;
-  if (!advisory || !tier || !TIER_STYLES[tier] || dismissedKey === advisoryKey) return null;
+  if (dismissed || !advisory || !tier || !TIER_STYLES[tier]) return null;
   const styles = TIER_STYLES[tier];
   // A missing translation falls back to the available language, the
   // banner must never render blank text for a language the API didn't send.
@@ -97,25 +88,24 @@ export default function AdvisoryBanner({ city: cityProp }) {
 
   return (
     <div
-      role="status"
-      aria-label="Heat advisory"
+      role="alert"
       dir={lang === 'ur' ? 'rtl' : 'ltr'}
-      className={`border border-l-4 p-4 ${styles.container}`}
+      className={`rounded-xl border p-4 shadow-sm ${styles.container}`}
     >
       <div className="flex items-start gap-3">
         <TriangleAlert className={`w-5 h-5 mt-0.5 shrink-0 ${styles.icon}`} aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <span className={`text-xs font-bold px-2 py-1 ${styles.badge}`}>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${styles.badge}`}>
               {styles.label}
             </span>
-            <span className="text-xs font-medium text-slate-600">{areaLabel}</span>
+            <span className="text-[11px] font-medium text-slate-600">{areaLabel}</span>
           </div>
           <p className={`text-sm text-slate-800 leading-relaxed ${lang === 'ur' ? 'font-[Noto_Nastaliq_Urdu,serif]' : ''}`}>
             {text}
           </p>
           {advisory.heatIndex != null && (
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-[11px] text-slate-500 mt-1">
               Heat index: {advisory.heatIndex}°C
             </p>
           )}
@@ -124,7 +114,7 @@ export default function AdvisoryBanner({ city: cityProp }) {
           <button
             type="button"
             onClick={() => setLang((l) => (l === 'en' ? 'ur' : 'en'))}
-            className="min-h-11 min-w-11 flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/60 transition-colors"
             title={lang === 'en' ? 'اردو میں دیکھیں' : 'View in English'}
             aria-label={lang === 'en' ? 'Switch to Urdu' : 'Switch to English'}
           >
@@ -132,15 +122,8 @@ export default function AdvisoryBanner({ city: cityProp }) {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setDismissedKey(advisoryKey);
-              try {
-                sessionStorage.setItem('thermax-advisory-dismissed', advisoryKey);
-              } catch {
-                // Session storage unavailable: dismissal still applies now.
-              }
-            }}
-            className="min-h-11 min-w-11 flex items-center justify-center text-slate-700 hover:text-slate-900 hover:bg-white/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+            onClick={() => setDismissed(true)}
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-white/60 transition-colors"
             aria-label="Dismiss advisory"
           >
             <X className="w-4 h-4" />

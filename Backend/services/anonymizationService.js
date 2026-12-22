@@ -8,10 +8,9 @@ export function snapToGrid(latitude, longitude, precisionDegrees = 0.001) {
   const snappedLat = Math.round(lat / precisionDegrees) * precisionDegrees;
   const snappedLng = Math.round(lng / precisionDegrees) * precisionDegrees;
 
-  const decimals = Math.max(0, Math.round(-Math.log10(precisionDegrees)));
   return {
-    lat: Number(snappedLat.toFixed(decimals)),
-    lng: Number(snappedLng.toFixed(decimals))
+    lat: Number(snappedLat.toFixed(4)),
+    lng: Number(snappedLng.toFixed(4))
   };
 }
 

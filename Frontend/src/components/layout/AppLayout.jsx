@@ -1,3 +1,4 @@
+import React from 'react';
 import { useLocation } from 'react-router-dom';
 import DashboardLayout from './DashboardLayout';
 import AuthLayout from './AuthLayout';

@@ -6,10 +6,10 @@ const StatusBadge = ({
   const statusConfigs = {
     // System status
     operational: {
-      bg: 'bg-green-100',
-      border: 'border-green-200',
-      text: 'text-green-700',
-      dot: 'bg-green-500',
+      bg: 'bg-emerald-100',
+      border: 'border-emerald-200',
+      text: 'text-emerald-700',
+      dot: 'bg-emerald-500',
       label: 'Operational',
     },
     warning: {
@@ -28,10 +28,10 @@ const StatusBadge = ({
     },
     // User status
     active: {
-      bg: 'bg-green-100',
-      border: 'border-green-200',
-      text: 'text-green-700',
-      dot: 'bg-green-500',
+      bg: 'bg-emerald-100',
+      border: 'border-emerald-200',
+      text: 'text-emerald-700',
+      dot: 'bg-emerald-500',
       label: 'Active',
     },
     suspended: {
@@ -57,18 +57,18 @@ const StatusBadge = ({
       label: 'Pending',
     },
     verified: {
-      bg: 'bg-green-100',
-      border: 'border-green-200',
-      text: 'text-green-700',
-      dot: 'bg-green-500',
+      bg: 'bg-emerald-100',
+      border: 'border-emerald-200',
+      text: 'text-emerald-700',
+      dot: 'bg-emerald-500',
       label: 'Verified',
     },
     // Legacy alias of verified (kept for old records/UIs)
     validated: {
-      bg: 'bg-green-100',
-      border: 'border-green-200',
-      text: 'text-green-700',
-      dot: 'bg-green-500',
+      bg: 'bg-emerald-100',
+      border: 'border-emerald-200',
+      text: 'text-emerald-700',
+      dot: 'bg-emerald-500',
       label: 'Verified',
     },
     flagged: {

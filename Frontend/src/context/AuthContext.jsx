@@ -12,40 +12,31 @@ import {
 import { authStorage } from '../services/localStorageService';
 import useUserLocationStore from '../stores/userLocationStore';
 import { ROLES, PERMISSIONS, ROLE_PERMISSIONS } from './authPermissions';
-import { safeRedirectPath } from '../utils/safeRedirect';
-
-// Hard unauthenticated state. LOGOUT and LOGIN_FAILURE return this, never
-// the module-level initial state: when the app booted with a stored session
-// the initial state describes that session, and returning it on logout
-// would resurrect the logged-out user (and role) in memory.
-const unauthenticatedState = {
-  user: null,
-  token: null,
-  isAuthenticated: false,
-  isLoading: false,
-  // True only while a stored session is being confirmed on boot. Chrome
-  // and auth pages gate on this so they never flash signed-out links or
-  // the login form before the session resolves. isLoading cannot serve
-  // here: LOGIN_START also sets it during a normal sign-in submit.
-  isSessionRestoring: false,
-  permissions: [],
-  role: null,
-  error: null,
-};
 
 const getInitialAuthState = () => {
-  // A stored token is only a claim until GET /api/auth/me confirms it.
-  // Role, permissions and the user object are granted only from that
-  // response, never from localStorage, so a tampered stored user cannot
-  // flash admin UI before validation. ProtectedRoute waits on isLoading.
-  // Accepted risk (documented, not fixed here): the refresh token stays in
-  // localStorage because the frontend (Vercel) and backend (Render) are
-  // cross-site, so a SameSite=strict refresh cookie would not be sent.
   const token = authStorage.getToken();
-  if (token) {
-    return { ...unauthenticatedState, token, isLoading: true, isSessionRestoring: true };
+  const user = authStorage.getCurrentUser();
+  if (token && user) {
+    const role = (user.role || 'USER').toUpperCase();
+    return {
+      user,
+      token,
+      isAuthenticated: true,
+      isLoading: false,
+      permissions: ROLE_PERMISSIONS[role] || [],
+      role,
+      error: null,
+    };
   }
-  return { ...unauthenticatedState };
+  return {
+    user: null,
+    token: null,
+    isAuthenticated: false,
+    isLoading: Boolean(token),
+    permissions: [],
+    role: null,
+    error: null,
+  };
 };
 
 const initialState = getInitialAuthState();
@@ -72,22 +63,30 @@ const authReducer = (state, action) => {
         token: action.payload?.token || action.payload?.accessToken || null,
         isAuthenticated: Boolean(action.payload?.user),
         isLoading: false,
-        isSessionRestoring: false,
         permissions: ROLE_PERMISSIONS[userRole] || [],
         role: userRole,
         error: null,
       };
     }
     case AUTH_ACTIONS.LOGIN_FAILURE:
-      return { ...unauthenticatedState, error: action.payload };
+      return {
+        ...state,
+        isLoading: false,
+        error: action.payload,
+        isAuthenticated: false,
+        user: null,
+        token: null,
+        permissions: [],
+        role: null,
+      };
     case AUTH_ACTIONS.LOGOUT:
-      return { ...unauthenticatedState };
+      return { ...initialState, isLoading: false };
     case AUTH_ACTIONS.UPDATE_USER:
       return { ...state, user: action.payload };
     case AUTH_ACTIONS.TOKEN_REFRESHED:
       return { ...state, token: action.payload };
     case AUTH_ACTIONS.CLEAR_ERROR:
-      return { ...state, error: null, isLoading: false, isSessionRestoring: false };
+      return { ...state, error: null, isLoading: false };
     default:
       return state;
   }
@@ -235,7 +234,6 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return {
         success: false,
-        retryAfterSeconds: error?.response?.data?.retryAfterSeconds,
         error:
           error?.response?.data?.message ||
           error?.response?.data?.error ||
@@ -266,13 +264,13 @@ export const AuthProvider = ({ children }) => {
   const isAdmin = useCallback(() => state.role === ROLES.ADMIN, [state.role]);
 
   const requireAuth = useCallback((redirectTo = '/login') => {
-    if (!state.isAuthenticated) { navigate(safeRedirectPath(redirectTo, '/login')); return false; }
+    if (!state.isAuthenticated) { navigate(redirectTo); return false; }
     return true;
   }, [state.isAuthenticated, navigate]);
 
   const requireRole = useCallback((requiredRole, redirectTo = '/dashboard') => {
     if (!state.isAuthenticated) { navigate('/login'); return false; }
-    if (requiredRole && !hasRole(requiredRole)) { navigate(safeRedirectPath(redirectTo)); return false; }
+    if (requiredRole && !hasRole(requiredRole)) { navigate(redirectTo); return false; }
     return true;
   }, [state.isAuthenticated, hasRole, navigate]);
 
@@ -324,7 +322,6 @@ export const useAuth = () => {
         token: null,
         isAuthenticated: false,
         isLoading: false,
-        isSessionRestoring: false,
         permissions: [],
         role: null,
         error: null,

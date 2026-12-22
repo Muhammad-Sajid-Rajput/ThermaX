@@ -1,15 +1,16 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Navigation,
   MapPin,
   SlidersHorizontal,
   Loader2,
+  X,
+  Smartphone,
+  Laptop,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import useUserLocationStore from '../../stores/userLocationStore';
-import Modal from '../ui/Modal';
-import { useMediaQuery } from '../../hooks/useOverlay';
 
 /**
  * Post-login location prompt modal.
@@ -27,9 +28,6 @@ export default function LocationPromptModal() {
   const requestLocation = useUserLocationStore((s) => s.requestLocation);
 
   const [isEnabling, setIsEnabling] = useState(false);
-  // One instruction set for the device in hand, never desktop and mobile
-  // side by side.
-  const isTouchDevice = useMediaQuery('(pointer: coarse)');
 
   const hasCoords = lat != null && lng != null;
   // Never show while a location request is in progress: the button already
@@ -105,7 +103,7 @@ export default function LocationPromptModal() {
           res.cityName
             ? `Location enabled: ${res.cityName}`
             : 'Location enabled successfully!',
-          { id: 'geo-enabled-toast' }
+          { icon: '📍', id: 'geo-enabled-toast' }
         );
         return;
       }
@@ -127,89 +125,110 @@ export default function LocationPromptModal() {
     }
   };
 
-  const canPrompt =
-    status !== 'denied' &&
-    status !== 'unavailable' &&
-    status !== 'unsupported';
-
   return (
-    <Modal
-      title="Enable location access"
-      onClose={() => setPromptDismissed(true)}
-      closeLabel="Dismiss location prompt"
-      zClassName="z-[9999]"
-      footer={
-        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            data-autofocus={canPrompt ? undefined : true}
-            onClick={() => setPromptDismissed(true)}
-            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-          >
-            Not now
-          </button>
-          {canPrompt && (
-            <button
-              type="button"
-              data-autofocus
-              onClick={handleEnableLocation}
-              disabled={isEnabling}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-            >
-              {isEnabling ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Enabling location...</span>
-                </>
-              ) : (
-                <>
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  <span>Enable location</span>
-                </>
-              )}
-            </button>
-          )}
-        </div>
-      }
+    <div
+      className="fixed inset-0 z-9999 flex items-center justify-center overflow-y-auto p-4 bg-slate-900/60 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="location-prompt-title"
     >
-      <div className="flex flex-col items-center text-center">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-md bg-green-100 text-green-700">
-          <Navigation className="h-7 w-7" aria-hidden="true" />
+      <div className="relative my-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 text-center">
+        {/* Close Button */}
+        <button
+          type="button"
+          onClick={() => setPromptDismissed(true)}
+          className="absolute top-4 right-4 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer"
+          title="Dismiss for now"
+          aria-label="Close"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        {/* Beacon Icon */}
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 shadow-inner mb-4">
+          <Navigation className="h-7 w-7 text-emerald-600" />
         </div>
-        <p className="text-sm leading-relaxed text-slate-600">
+
+        <h3
+          id="location-prompt-title"
+          className="text-lg font-bold text-slate-900"
+        >
+          Enable Location Access
+        </h3>
+        <p className="mt-2 text-xs text-slate-600 leading-relaxed">
           Your location is currently off. Turn on location access to see
           heat alerts, local weather, and nearby hotspots for where you are.
         </p>
+
+        {/* Browser Blocked / "Not allowed" Help */}
+        {status === 'denied' && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-left text-xs text-amber-950 space-y-2">
+            <div className="flex items-center gap-1.5 font-semibold">
+              <SlidersHorizontal className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Browser Location is “Not allowed”</span>
+            </div>
+            <p className="text-[11px] text-amber-900 leading-relaxed">
+              Your browser blocked automatic location popups. Turn it on once:
+            </p>
+            <div className="space-y-1.5 text-[11px] text-amber-900">
+              <div className="flex items-start gap-1.5">
+                <Laptop className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Desktop / Laptop:</strong> Click the{' '}
+                  <strong>site settings icon</strong> (left of the URL) or{' '}
+                  <strong>pin icon</strong> (right of URL), switch{' '}
+                  <strong>Location</strong> ON, and ensure Windows/Mac Location is ON.
+                </span>
+              </div>
+              <div className="flex items-start gap-1.5">
+                <Smartphone className="w-3.5 h-3.5 mt-0.5 shrink-0 text-amber-700" />
+                <span>
+                  <strong>Mobile:</strong> Tap the URL bar icon (
+                  <strong>⚙️ / aA</strong>) → <strong>Permissions / Settings</strong> →{' '}
+                  allow <strong>Location</strong>, and turn ON phone GPS.
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* OS / Device GPS Turned Off Help */}
+        {(status === 'unavailable' || status === 'unsupported') && (
+          <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/90 p-3.5 text-left text-xs text-amber-950 space-y-1.5">
+            <p className="font-semibold">Device location is turned off</p>
+            <p className="text-[11px] text-amber-900 leading-relaxed">
+              {error ||
+                'Turn on Location / GPS in your Windows, Mac, Android, or iPhone settings, then return to this tab.'}
+            </p>
+          </div>
+        )}
+
+        {/* Action Button: shown only when browser can still prompt */}
+        {status !== 'denied' &&
+          status !== 'unavailable' &&
+          status !== 'unsupported' && (
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={handleEnableLocation}
+                disabled={isEnabling}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 px-4 text-xs sm:text-sm font-semibold text-white shadow-md hover:bg-emerald-700 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-75 disabled:cursor-not-allowed"
+              >
+                {isEnabling ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Enabling Location…</span>
+                  </>
+                ) : (
+                  <>
+                    <MapPin className="w-4 h-4" />
+                    <span>Enable Location</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
       </div>
-
-      {/* Browser blocked help: plain steps for this device only */}
-      {status === 'denied' && (
-        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3.5 text-left text-sm text-amber-950">
-          <p className="flex items-center gap-1.5 font-semibold">
-            <SlidersHorizontal
-              className="h-4 w-4 shrink-0 text-amber-700"
-              aria-hidden="true"
-            />
-            Location is blocked in your browser
-          </p>
-          <p className="mt-1.5 leading-relaxed text-amber-900">
-            {isTouchDevice
-              ? 'Tap the site settings icon in the address bar, open Permissions, and allow Location. Also check that Location is turned on in your phone settings, then come back to this tab.'
-              : 'Click the site settings icon at the left of the address bar and set Location to Allow. Also check that location is turned on in your computer settings, then come back to this tab.'}
-          </p>
-        </div>
-      )}
-
-      {/* Device location turned off help */}
-      {(status === 'unavailable' || status === 'unsupported') && (
-        <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3.5 text-left text-sm text-amber-950">
-          <p className="font-semibold">Device location is turned off</p>
-          <p className="mt-1.5 leading-relaxed text-amber-900">
-            {error ||
-              'Turn on Location in your device settings, then return to this tab.'}
-          </p>
-        </div>
-      )}
-    </Modal>
+    </div>
   );
 }
