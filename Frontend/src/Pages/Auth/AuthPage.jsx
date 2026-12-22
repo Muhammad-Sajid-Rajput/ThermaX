@@ -271,6 +271,7 @@ const AuthPage = () => {
     error,
     clearError,
     isAuthenticated,
+    isSessionRestoring,
     user,
   } = useAuth();
 
@@ -724,6 +725,20 @@ const AuthPage = () => {
       : activeTab === 'login'
         ? 'Sign in to report heat and view hotspots'
         : 'Create an account to report heat in your neighbourhood';
+
+  // While a stored session is being confirmed, or while the redirect
+  // for an already signed-in user is pending, show a neutral loading
+  // state instead of flashing the login or signup form.
+  if (isSessionRestoring || isAuthenticated) {
+    return (
+      <div className="flex h-screen h-dvh w-full items-center justify-center bg-[#f7f8f2]">
+        <p role="status" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+          <Loader2 className="h-5 w-5 animate-spin text-green-700" aria-hidden="true" />
+          Checking your session...
+        </p>
+      </div>
+    );
+  }
 
   const viewKey = showOtpView ? 'otp' : showForgotView ? `forgot-${forgotStep}` : activeTab === 'signup' ? `signup-${signupStep}` : activeTab;
   const currentSignupStep = showOtpView ? 3 : signupStep;

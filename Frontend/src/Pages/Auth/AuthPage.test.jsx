@@ -11,6 +11,7 @@ const authState = {
   error: null,
   clearError: vi.fn(),
   isAuthenticated: false,
+  isSessionRestoring: false,
   user: null,
 };
 
@@ -54,8 +55,25 @@ describe('AuthPage civic redesign, no element removed', () => {
   beforeEach(() => {
     authState.error = null;
     authState.isAuthenticated = false;
+    authState.isSessionRestoring = false;
     authState.user = null;
     vi.clearAllMocks();
+  });
+
+  it('shows neutral loading, not the form, while a session is restored', () => {
+    authState.isSessionRestoring = true;
+    renderAuth('/login');
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your session...');
+    expect(screen.queryByRole('heading', { name: 'Welcome back' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument();
+  });
+
+  it('shows neutral loading, not the form, when already signed in', () => {
+    authState.isAuthenticated = true;
+    authState.user = { role: 'ADMIN' };
+    renderAuth('/signup');
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your session...');
+    expect(screen.queryByLabelText('Email address')).not.toBeInTheDocument();
   });
 
   it('keeps every login element', () => {

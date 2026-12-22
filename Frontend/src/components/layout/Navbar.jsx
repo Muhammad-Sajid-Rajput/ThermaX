@@ -32,7 +32,7 @@ const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
 
 const Navbar = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated, isSessionRestoring } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -97,6 +97,16 @@ const Navbar = () => {
     }`;
 
   const renderAuthSection = () => {
+    if (isSessionRestoring) {
+      // Neutral placeholder while a stored session is confirmed, so
+      // Login and Sign up never flash for a signed-in user.
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex min-h-11 w-24 items-center"
+        />
+      );
+    }
     if (!user) {
       return (
         <div className="flex items-center gap-2">
@@ -367,7 +377,9 @@ const Navbar = () => {
                 </NavLink>
               )}
             </nav>
-            {!user ? (
+            {isSessionRestoring ? (
+              <div className="min-h-11 border-t border-slate-100 p-4" aria-hidden="true" />
+            ) : !user ? (
               <div className="p-4 border-t border-slate-100 space-y-2">
                 <button
                   type="button"

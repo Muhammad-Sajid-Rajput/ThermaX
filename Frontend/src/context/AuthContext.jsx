@@ -23,6 +23,11 @@ const unauthenticatedState = {
   token: null,
   isAuthenticated: false,
   isLoading: false,
+  // True only while a stored session is being confirmed on boot. Chrome
+  // and auth pages gate on this so they never flash signed-out links or
+  // the login form before the session resolves. isLoading cannot serve
+  // here: LOGIN_START also sets it during a normal sign-in submit.
+  isSessionRestoring: false,
   permissions: [],
   role: null,
   error: null,
@@ -38,7 +43,7 @@ const getInitialAuthState = () => {
   // cross-site, so a SameSite=strict refresh cookie would not be sent.
   const token = authStorage.getToken();
   if (token) {
-    return { ...unauthenticatedState, token, isLoading: true };
+    return { ...unauthenticatedState, token, isLoading: true, isSessionRestoring: true };
   }
   return { ...unauthenticatedState };
 };
@@ -67,6 +72,7 @@ const authReducer = (state, action) => {
         token: action.payload?.token || action.payload?.accessToken || null,
         isAuthenticated: Boolean(action.payload?.user),
         isLoading: false,
+        isSessionRestoring: false,
         permissions: ROLE_PERMISSIONS[userRole] || [],
         role: userRole,
         error: null,
@@ -81,7 +87,7 @@ const authReducer = (state, action) => {
     case AUTH_ACTIONS.TOKEN_REFRESHED:
       return { ...state, token: action.payload };
     case AUTH_ACTIONS.CLEAR_ERROR:
-      return { ...state, error: null, isLoading: false };
+      return { ...state, error: null, isLoading: false, isSessionRestoring: false };
     default:
       return state;
   }
@@ -318,6 +324,7 @@ export const useAuth = () => {
         token: null,
         isAuthenticated: false,
         isLoading: false,
+        isSessionRestoring: false,
         permissions: [],
         role: null,
         error: null,

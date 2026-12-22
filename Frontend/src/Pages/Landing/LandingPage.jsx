@@ -17,7 +17,7 @@ const headerButtonClass =
 
 const LandingHeader = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, isSessionRestoring, logout } = useAuth();
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -46,7 +46,9 @@ const LandingHeader = () => {
           <a href="#how-it-works" className={`${headerLinkClass} hidden sm:inline-flex`}>
             How it works
           </a>
-          {isAuthenticated ? (
+          {isSessionRestoring ? (
+            <span aria-hidden="true" className="inline-flex min-h-11 w-24 items-center" />
+          ) : isAuthenticated ? (
             <>
               <NavLink to="/dashboard" className={headerButtonClass}>
                 Open app
@@ -144,7 +146,11 @@ const steps = [
 // ─── Landing Page ─────────────────────────────────────────────────────────────
 const LandingPage = () => {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isSessionRestoring, logout } = useAuth();
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
   const handleReportClick = () => {
     if (isAuthenticated) {
       navigate('/report');
@@ -186,7 +192,7 @@ const LandingPage = () => {
                   <ShieldAlert className="mr-2 h-5 w-5" aria-hidden="true" />
                   Report Heat
                 </button>
-                {!isAuthenticated && (
+                {!isAuthenticated && !isSessionRestoring && (
                   <p className="mt-3 text-sm text-slate-600">
                     An account is needed to submit a report. You will be asked
                     to sign in first.
@@ -251,12 +257,30 @@ const LandingPage = () => {
             <a href="#how-it-works" className={headerLinkClass}>
               How it works
             </a>
-            <NavLink to="/login" className={headerLinkClass}>
-              Login
-            </NavLink>
-            <NavLink to="/signup" className={headerLinkClass}>
-              Sign up
-            </NavLink>
+            {isSessionRestoring ? (
+              <span aria-hidden="true" className="inline-flex min-h-11 w-24 items-center" />
+            ) : isAuthenticated ? (
+              <>
+                <NavLink to="/dashboard" className={headerLinkClass}>
+                  Open app
+                </NavLink>
+                <button
+                  onClick={handleLogout}
+                  className={`${headerLinkClass} hover:bg-red-50 hover:text-red-700`}
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/login" className={headerLinkClass}>
+                  Login
+                </NavLink>
+                <NavLink to="/signup" className={headerLinkClass}>
+                  Sign up
+                </NavLink>
+              </>
+            )}
           </nav>
           <p className="text-xs font-medium text-slate-600">
             Heat mapping for Pakistani cities · {new Date().getFullYear()}

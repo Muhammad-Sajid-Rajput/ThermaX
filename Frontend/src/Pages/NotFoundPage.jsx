@@ -6,7 +6,7 @@ const linkClass =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2';
 
 const NotFoundPage = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isSessionRestoring } = useAuth();
   const location = useLocation();
 
   return (
@@ -31,7 +31,9 @@ const NotFoundPage = () => {
             <Home className="w-4 h-4" aria-hidden="true" />
             Go to home
           </Link>
-          {isAuthenticated ? (
+          {isSessionRestoring ? (
+            <span aria-hidden="true" className="block min-h-11 w-full" />
+          ) : isAuthenticated ? (
             <Link
               to="/dashboard"
               className={`${linkClass} w-full border border-slate-200 text-slate-700 hover:bg-slate-50`}

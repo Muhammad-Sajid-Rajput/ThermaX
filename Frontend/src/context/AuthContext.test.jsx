@@ -33,6 +33,7 @@ async function renderWithStoredAdminSession() {
           {JSON.stringify({
             isAuthenticated: auth.isAuthenticated,
             isLoading: auth.isLoading,
+            isSessionRestoring: auth.isSessionRestoring,
             role: auth.role,
             user: auth.user?.name ?? null,
           })}
@@ -66,11 +67,12 @@ describe('AuthContext stored-session handling', () => {
     let resolveMe;
     api.fetchCurrentUser.mockReturnValue(new Promise((resolve) => { resolveMe = resolve; }));
     const state = await renderWithStoredAdminSession();
-    expect(state()).toEqual({ isAuthenticated: false, isLoading: true, role: null, user: null });
+    expect(state()).toEqual({ isAuthenticated: false, isLoading: true, isSessionRestoring: true, role: null, user: null });
     await act(async () => {
       resolveMe({ name: 'Real Admin', email: 'a@example.com', role: 'admin' });
     });
     await waitFor(() => expect(state().isAuthenticated).toBe(true));
+    expect(state().isSessionRestoring).toBe(false);
     expect(state().role).toBe('ADMIN');
     expect(state().user).toBe('Real Admin');
   });
@@ -81,6 +83,6 @@ describe('AuthContext stored-session handling', () => {
     await waitFor(() => expect(state().isAuthenticated).toBe(true));
     fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
     await waitFor(() => expect(state().isAuthenticated).toBe(false));
-    expect(state()).toEqual({ isAuthenticated: false, isLoading: false, role: null, user: null });
+    expect(state()).toEqual({ isAuthenticated: false, isLoading: false, isSessionRestoring: false, role: null, user: null });
   });
 });

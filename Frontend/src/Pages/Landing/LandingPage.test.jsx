@@ -3,7 +3,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import LandingPage from './LandingPage.jsx';
 
-const authState = { isAuthenticated: false, logout: vi.fn() };
+const authState = { isAuthenticated: false, isSessionRestoring: false, logout: vi.fn() };
 const navigateMock = vi.fn();
 
 vi.mock('../../context/AuthContext', () => ({
@@ -27,6 +27,7 @@ describe('LandingPage civic redesign, no element removed', () => {
   afterEach(() => cleanup());
   beforeEach(() => {
     authState.isAuthenticated = false;
+    authState.isSessionRestoring = false;
     authState.logout = vi.fn().mockResolvedValue(undefined);
     navigateMock.mockClear();
   });
@@ -64,6 +65,16 @@ describe('LandingPage civic redesign, no element removed', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows no auth links while a stored session is being restored', () => {
+    authState.isSessionRestoring = true;
+    renderLanding();
+    expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open app' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/An account is needed/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'How it works' })).toHaveLength(2);
+  });
+
   it('signed-out Report Heat goes to login with the same state', () => {
     renderLanding();
     fireEvent.click(screen.getByRole('button', { name: /Report Heat/ }));
@@ -78,11 +89,15 @@ describe('LandingPage civic redesign, no element removed', () => {
   it('keeps every signed-in element and behaviour', async () => {
     authState.isAuthenticated = true;
     renderLanding();
-    expect(screen.getByRole('link', { name: 'Open app' })).toHaveAttribute('href', '/dashboard');
+    // Header and footer both reflect the signed-in state.
+    expect(screen.getAllByRole('link', { name: 'Open app' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Logout' })).toHaveLength(2);
+    expect(screen.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument();
     expect(screen.queryByText(/An account is needed/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Report Heat/ }));
     expect(navigateMock).toHaveBeenCalledWith('/report');
-    fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Logout' })[0]);
     expect(authState.logout).toHaveBeenCalled();
   });
 });

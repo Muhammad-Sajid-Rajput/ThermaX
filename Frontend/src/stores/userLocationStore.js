@@ -5,6 +5,38 @@ const API_BASE_URL =
     ? import.meta.env.VITE_API_BASE_URL
     : '';
 
+
+// "Not now" on the location prompt is remembered for 30 days in this
+// browser, so the prompt asks once instead of reappearing on every page,
+// reload, and auth state change. After 30 days it may ask again.
+export const LOCATION_PROMPT_DISMISSED_KEY =
+  'thermax_location_prompt_dismissed_at';
+export const LOCATION_PROMPT_DISMISS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function isLocationPromptDismissed(now = Date.now()) {
+  try {
+    const raw = localStorage.getItem(LOCATION_PROMPT_DISMISSED_KEY);
+    const dismissedAt = Number(raw);
+    if (!raw || !Number.isFinite(dismissedAt)) return false;
+    return now - dismissedAt < LOCATION_PROMPT_DISMISS_TTL_MS;
+  } catch {
+    return false;
+  }
+}
+
+function persistLocationPromptDismissed(dismissed) {
+  try {
+    if (dismissed) {
+      localStorage.setItem(LOCATION_PROMPT_DISMISSED_KEY, String(Date.now()));
+    } else {
+      localStorage.removeItem(LOCATION_PROMPT_DISMISSED_KEY);
+    }
+  } catch {
+    // Storage can be unavailable (private mode, quota). The in-memory
+    // flag still covers this session.
+  }
+}
+
 const reverseCityCache = new Map();
 let inFlightLocationRequest = null;
 
@@ -93,10 +125,15 @@ const useUserLocationStore = create((set, get) => ({
   status: 'idle',
   error: null,
   requested: false,
-  promptDismissed: false,
+  promptDismissed: isLocationPromptDismissed(),
 
-  setPromptDismissed: (dismissed) => set({ promptDismissed: Boolean(dismissed) }),
-  openPrompt: () => set({ promptDismissed: false }),
+  setPromptDismissed: (dismissed) => {
+    persistLocationPromptDismissed(Boolean(dismissed));
+    set({ promptDismissed: Boolean(dismissed) });
+  },
+  // Called on every auth state change. It must respect a remembered
+  // dismissal, never reset it, or the prompt returns on the next page.
+  openPrompt: () => set({ promptDismissed: isLocationPromptDismissed() }),
 
   requestLocation: async (options = {}) => {
     const { force = false, onlyIfGranted = false } = options;
@@ -186,12 +223,14 @@ const useUserLocationStore = create((set, get) => ({
         const position = await getPositionWithFallback();
         const { latitude, longitude, accuracy } = position.coords;
 
+        persistLocationPromptDismissed(false);
         set({
           lat: latitude,
           lng: longitude,
           accuracy,
           status: 'ready',
           error: null,
+          promptDismissed: false,
         });
 
         const cityName = await reverseGeocodeCity(latitude, longitude);
@@ -234,7 +273,8 @@ const useUserLocationStore = create((set, get) => ({
       status: 'idle',
       error: null,
       requested: false,
-      promptDismissed: false,
+      // Logout clears coordinates, not the remembered dismissal.
+      promptDismissed: isLocationPromptDismissed(),
     }),
 }));
 
