@@ -426,3 +426,253 @@ Unified light theme for both User and Admin
   }
 }
 
+/* ============================================
+   Area report document (print only)
+   The download is a plain report, not the app page:
+   black on white, simple tables, no cards or chips.
+   ============================================ */
+.print-report-document {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 18mm 16mm 18mm 16mm;
+  @bottom-left {
+    content: 'ThermaX heat report';
+    font-size: 9pt;
+    color: #444;
+  }
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font-size: 9pt;
+    color: #444;
+  }
+}
+
+@media print {
+  /* Only the report document prints from Area Insights. */
+  .area-insights-page > *:not(.print-report-document) {
+    display: none !important;
+  }
+
+  .print-report-document {
+    display: block !important;
+    color: #000;
+    background: #fff;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  .print-report-brand {
+    font-size: 11pt;
+    font-weight: 700;
+    color: #166534;
+    margin: 0 0 2pt 0;
+  }
+
+  .print-report-document h1 {
+    font-size: 18pt;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0 0 8pt 0;
+    color: #000;
+  }
+
+  .print-report-document h2 {
+    font-size: 13pt;
+    font-weight: 700;
+    margin: 16pt 0 6pt 0;
+    color: #000;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  /* A complete table and its heading stay on one page, never split
+     half on one page and half on the next. */
+  .print-report-keep {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-report-document p {
+    margin: 0 0 6pt 0;
+  }
+
+  .print-report-document ul,
+  .print-report-document ol {
+    margin: 0 0 6pt 0;
+    padding-left: 18pt;
+  }
+
+  .print-report-document li {
+    margin-bottom: 3pt;
+    break-inside: avoid;
+  }
+
+  .print-report-head {
+    border-bottom: 1.5pt solid #000;
+    padding-bottom: 8pt;
+    margin-bottom: 4pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-report-meta {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-report-meta th {
+    text-align: left;
+    font-weight: 600;
+    width: 14%;
+    padding: 2pt 6pt 2pt 0;
+    vertical-align: top;
+  }
+
+  .print-report-meta td {
+    width: 36%;
+    padding: 2pt 12pt 2pt 0;
+    vertical-align: top;
+  }
+
+  .print-report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+    margin-bottom: 6pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Compact enough that the whole Action Plan table fits on one page. */
+  .print-report-action-plan {
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .print-report-action-plan th,
+  .print-report-action-plan td {
+    padding: 2.5pt 5pt;
+  }
+
+  .print-report-hotspots {
+    font-size: 9.5pt;
+    line-height: 1.35;
+  }
+
+  .print-report-hotspots th,
+  .print-report-hotspots td {
+    padding: 3pt 5pt;
+  }
+
+  .print-report-table th,
+  .print-report-table td {
+    border: 0.5pt solid #999;
+    padding: 4pt 6pt;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .print-report-table thead th {
+    background: #eee !important;
+    font-weight: 700;
+  }
+
+  .print-report-table thead {
+    display: table-header-group;
+  }
+
+  .print-report-action-plan th:nth-child(1),
+  .print-report-action-plan td:nth-child(1) {
+    width: 6%;
+  }
+
+  .print-report-action-plan th:nth-child(2),
+  .print-report-action-plan td:nth-child(2) {
+    width: 34%;
+  }
+
+  .print-report-action-plan th:nth-child(3),
+  .print-report-action-plan td:nth-child(3) {
+    width: 34%;
+  }
+
+  .print-report-action-plan th:nth-child(4),
+  .print-report-action-plan td:nth-child(4) {
+    width: 12%;
+  }
+
+  .print-report-action-plan th:nth-child(5),
+  .print-report-action-plan td:nth-child(5) {
+    width: 14%;
+  }
+
+  .print-report-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-report-note {
+    font-size: 9.5pt;
+    color: #333;
+  }
+
+  .print-report-notes {
+    font-size: 9.5pt;
+    color: #222;
+    border-top: 0.5pt solid #999;
+    margin-top: 14pt;
+  }
+
+  .print-report-notes h2 {
+    font-size: 11pt;
+  }
+
+  /* Charts: plain figures that stay in one piece on the page. */
+  .print-report-figure {
+    margin: 0 0 14pt 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-report-figure svg,
+  .print-report-chart {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-report-chart * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .print-report-figure figcaption {
+    font-size: 10pt;
+    color: #222;
+    margin-top: 4pt;
+  }
+
+  .print-report-reading {
+    font-size: 10.5pt;
+    color: #222;
+    margin: 4pt 0 10pt 0;
+  }
+
+  .print-report-axis-note {
+    font-size: 10pt;
+    color: #444;
+    text-align: center;
+    margin: 0;
+  }
+}

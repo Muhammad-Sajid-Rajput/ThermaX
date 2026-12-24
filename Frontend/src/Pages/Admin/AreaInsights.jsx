@@ -41,6 +41,7 @@ import {
 import { fetchInsights, searchNominatimLocations } from '../../services/api';
 import HotspotDetailPanel from '../../components/admin/HotspotDetailPanel';
 import AnalyticsSection from '../../components/dashboard/AnalyticsSection';
+import PrintReport from './PrintReport.jsx';
 
 const TIER_STYLES = {
   critical: 'bg-red-50 text-red-700 border-red-200',
@@ -726,7 +727,7 @@ export default function AreaInsights() {
   }, [data?.receptorFlags]);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 print:space-y-4 print:p-0 max-w-7xl mx-auto print-full-width">
+    <div className="area-insights-page p-4 sm:p-6 lg:p-8 space-y-6 print:space-y-0 print:p-0 max-w-7xl mx-auto print-full-width">
       {/* 1. Official Letterhead Print Header (print only) */}
       <header className="print-report-header hidden print:block border-b-2 border-black pb-2.5 mb-4">
         <div className="flex items-start justify-between gap-4">
@@ -1046,6 +1047,29 @@ export default function AreaInsights() {
             <p className="text-red-700 mt-0.5">{error}</p>
           </div>
         </div>
+      )}
+
+      {data && (
+        <PrintReport
+          data={data}
+          reportTitle={reportTitle}
+          placeLabel={
+            scopeMode === 'province'
+              ? `Province: ${data.scope?.province || selectedProvince}`
+              : `City: ${data.scope?.city || selectedCity}`
+          }
+          windowDays={data.scope?.days ?? days}
+          recommendations={synthesizedPlan}
+          findings={[
+            ...operationalTakeaways.epicenters,
+            ...operationalTakeaways.dangerWindows,
+            ...operationalTakeaways.receptors,
+            ...operationalTakeaways.trends,
+            ...operationalTakeaways.other,
+          ]}
+          formatLocation={(h) => formatClusterLocation(h, h.area || h.city, scopeMode)}
+          formatCode={(h, i) => formatClusterCode(h, scopeMode, i)}
+        />
       )}
 
       {/* Main Content Sections */}
