@@ -283,7 +283,7 @@ Unified light theme for both User and Admin
 
   /* Completely suppress non-print chrome, sidebars, headers, floating modals, and toasts */
   aside,
-  header:not(.print-report-header),
+  header:not(.print-report-header):not(.print-report-head),
   nav,
   .no-print,
   [data-hot-toast],
@@ -510,7 +510,9 @@ Unified light theme for both User and Admin
     break-inside: avoid;
   }
 
-  .print-report-head {
+  .print-report-document .print-report-head {
+    display: block !important;
+    visibility: visible !important;
     border-bottom: 1.5pt solid #000;
     padding-bottom: 8pt;
     margin-bottom: 4pt;

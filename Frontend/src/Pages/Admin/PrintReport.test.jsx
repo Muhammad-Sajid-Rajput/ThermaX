@@ -2,6 +2,7 @@
 import { test, expect, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import PrintReport from './PrintReport.jsx';
+import { readFileSync } from 'node:fs';
 
 afterEach(cleanup);
 
@@ -228,4 +229,23 @@ test('print report says so plainly when there are no hotspots', () => {
   );
   expect(screen.getByText(/No hotspots were recorded/)).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Action plan' })).toBeTruthy();
+});
+
+test('title block is first and exempt from the print header suppression', () => {
+  const { container } = render(
+    <PrintReport
+      data={data}
+      reportTitle="ThermaX Punjab Thermal Report"
+      placeLabel="Province: Punjab"
+      windowDays={90}
+      recommendations={[]}
+    />
+  );
+  const doc = container.querySelector('.print-report-document');
+  expect(doc.firstElementChild.className).toContain('print-report-head');
+  expect(screen.getByText('ThermaX Punjab Thermal Report')).toBeTruthy();
+  expect(screen.getAllByText('Area').length).toBeGreaterThan(0);
+  expect(screen.getByText('Reference')).toBeTruthy();
+  const css = readFileSync('src/index.css', 'utf8');
+  expect(css).toContain('header:not(.print-report-header):not(.print-report-head)');
 });
